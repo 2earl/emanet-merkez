@@ -8,6 +8,7 @@ import {
   type OnboardingRow,
   type OnboardingStatus,
 } from './core';
+import { pageHead, tabs } from './dash';
 import { icon } from './icons';
 import {
   KIND_LABEL,
@@ -56,13 +57,14 @@ export function onboardingList(
   values: Record<string, string>,
   providerMissing: boolean,
 ): string {
-  const filters = [
-    `<a href="/onboarding"${filter === null ? ' aria-current="page"' : ''}>All</a>`,
-    ...ONBOARDING_STATUSES.map(
-      (s) =>
-        `<a href="/onboarding?status=${s}"${filter === s ? ' aria-current="page"' : ''}>${STATUS_LABEL[s]}</a>`,
-    ),
-  ].join(' · ');
+  const filters = tabs('Companies by status', [
+    { href: '/onboarding', label: 'All', current: filter === null },
+    ...ONBOARDING_STATUSES.map((st) => ({
+      href: `/onboarding?status=${st}`,
+      label: STATUS_LABEL[st],
+      current: filter === st,
+    })),
+  ]);
   const table =
     rows.length === 0
       ? '<p class="panel">No companies here.</p>'
@@ -80,7 +82,7 @@ export function onboardingList(
           .join('')}</tbody></table>`;
   const v = (key: string, fallback = '') => attr(values[key] ?? fallback);
   const form = canChange
-    ? `<h2>Invite a company</h2>
+    ? `<section class="card" id="invite"><div class="card-head"><h2>Invite a company</h2></div><div class="card-body">
        <p class="hint">Emanet emails the contact a link, valid for 14 days, with reminders after 3 and 7 days. They sign in with that address, create the company’s organization, give its details and documents, and accept the agreement with these fees. Another admin then approves it here.</p>
        ${error(message)}
        <form method="post" action="/onboarding" class="stack">
@@ -102,14 +104,22 @@ export function onboardingList(
          </fieldset>
          <label>Note for staff <input name="note" maxlength="500" value="${v('note')}"></label>
          <div><button type="submit">Send the invitation</button></div>
-       </form>`
+       </form></div></section>`
     : '';
   return layout(
     'Onboarding',
     { ...nav, current: 'onboarding' },
-    `<h1>Onboarding</h1>
+    `${pageHead({
+      title: 'Onboarding',
+      lede: 'Companies join by invitation: they accept the agreement, and a second staff member approves them.',
+      ...(canChange
+        ? {
+            actions: `<a class="button" href="#invite">${icon('plus')}<span>Invite a company</span></a>`,
+          }
+        : {}),
+    })}
      ${providerMissing ? '<p class="error">Companies can’t accept the agreement until 2earl’s company details are set. <a href="/settings">Set them in Settings</a></p>' : ''}
-     <p>${filters}</p>${table}${form}`,
+     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>${form}`,
   );
 }
 
