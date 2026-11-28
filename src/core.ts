@@ -537,6 +537,9 @@ export interface AnswerTimes {
   median: number | null;
   p75: number | null;
   within_day: number | null;
+  /** Answers the requester marked, and how many helped (absent before core has them). */
+  rated?: number;
+  helped?: number;
 }
 
 export interface TicketRow {
@@ -550,6 +553,8 @@ export interface TicketRow {
   updated_at: number;
   first_response_at: number | null;
   closed_at: number | null;
+  /** Whether the requester said the answer helped; absent before core has it. */
+  rating?: 'helped' | 'not_helped' | null;
   assigned_to: string | null;
   who: string | null;
   messages: number;

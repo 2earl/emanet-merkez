@@ -756,13 +756,14 @@ function answerTimesPanel(times: AnswerTimes[] | null): string {
         <td class="num">${took(t.median)}</td>
         <td class="num">${took(t.p75)}</td>
         <td class="num">${share}</td>
+        <td class="num">${t.rated ? data(L(`${String(t.helped ?? 0)} of ${String(t.rated)}`, `${String(t.rated)} işaretten ${String(t.helped ?? 0)}`)) : '—'}</td>
       </tr>`;
     })
     .join('');
   return card({
     title,
     flush: true,
-    body: `<div class="table-wrap"><table><thead><tr><th>${esc(L('From', 'Kimden'))}</th><th class="num">${esc(L('Opened', 'Açılan'))}</th><th class="num">${esc(L('Answered', 'Yanıtlanan'))}</th><th class="num">${esc(L('Waiting', 'Bekleyen'))}</th><th class="num">${esc(L('Median', 'Ortanca'))}</th><th class="num">${esc(L('3 in 4 within', '4’te 3’ü'))}</th><th class="num">${esc(L('Within a day', 'Bir gün içinde'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    body: `<div class="table-wrap"><table><thead><tr><th>${esc(L('From', 'Kimden'))}</th><th class="num">${esc(L('Opened', 'Açılan'))}</th><th class="num">${esc(L('Answered', 'Yanıtlanan'))}</th><th class="num">${esc(L('Waiting', 'Bekleyen'))}</th><th class="num">${esc(L('Median', 'Ortanca'))}</th><th class="num">${esc(L('3 in 4 within', '4’te 3’ü'))}</th><th class="num">${esc(L('Within a day', 'Bir gün içinde'))}</th><th class="num">${esc(L('Helped', 'İşe yaradı'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`,
     foot: `<span>${esc(L('Time to the first answer from staff. A question still waiting counts with how long it has waited so far; a note is not an answer; one the sender closed before any answer is left out.', 'Personelin ilk yanıtına kadar geçen süre. Hâlâ bekleyen bir soru, şimdiye kadar beklediği süreyle sayılır; iç not yanıt sayılmaz; yanıt verilmeden gönderenin kapattığı sorular dışarıda kalır.'))}</span>`,
   });
 }
@@ -1102,6 +1103,18 @@ export function supportThread(
            [esc(L('Kind', 'Tür')), esc(category(t.ticket.category))],
            [esc(L('Status', 'Durum')), esc(L(...TICKET_STATUS[t.ticket.status]))],
            [esc(L('Opened', 'Açıldı')), moment(t.ticket.created_at)],
+           ...(t.ticket.rating === undefined
+             ? []
+             : [
+                 [
+                   esc(L('Did it help?', 'İşe yaradı mı?')),
+                   t.ticket.rating === 'helped'
+                     ? `<span class="status active">${esc(L('Helped', 'İşe yaradı'))}</span>`
+                     : t.ticket.rating === 'not_helped'
+                       ? `<span class="status rejected">${esc(L('Didn’t help', 'İşe yaramadı'))}</span>`
+                       : esc(L('Not said yet', 'Henüz belirtilmedi')),
+                 ] as [string, string],
+               ]),
            [
              esc(L('Assigned', 'Atanan')),
              t.ticket.assigned_to

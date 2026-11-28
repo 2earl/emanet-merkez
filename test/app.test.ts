@@ -1488,6 +1488,7 @@ describe('support inbox', () => {
     expect(inbox).toContain('under 1 h');
     expect(inbox).toContain('30 h');
     expect(inbox).toContain('88%');
+    expect(inbox).toContain('3 of 4');
     expect(inbox).toContain('Ödemem gelmedi');
     expect(inbox).toContain('Fatura sorusu');
     const agentsOnly = await (

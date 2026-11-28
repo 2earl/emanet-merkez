@@ -553,7 +553,7 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async supportTimes() {
     return ok([
-      { kind: 'agent', category: null, opened: 12, answered: 10, waiting: 2, median: 5400, p75: 30 * 3600, within_day: 0.75 },
+      { kind: 'agent', category: null, opened: 12, answered: 10, waiting: 2, median: 5400, p75: 30 * 3600, within_day: 0.75, rated: 4, helped: 3 },
       { kind: 'agent', category: 'payment', opened: 8, answered: 7, waiting: 1, median: 1800, p75: 4 * 3600, within_day: 0.875 },
       { kind: 'partner', category: null, opened: 0, answered: 0, waiting: 0, median: null, p75: null, within_day: null },
     ]);
