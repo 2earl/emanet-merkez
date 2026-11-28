@@ -64,6 +64,7 @@ export type Section =
   | 'onboarding'
   | 'support'
   | 'partners'
+  | 'vehicles'
   | 'agents'
   | 'money'
   | 'settings'
@@ -129,6 +130,7 @@ const SECTION_LABEL: Record<Section, string> = {
   onboarding: 'Onboarding',
   support: 'Support',
   partners: 'Partners',
+  vehicles: 'Vehicles',
   agents: 'Agents',
   money: 'Money',
   settings: 'Settings',
@@ -145,6 +147,7 @@ const SECTION_GROUP: Record<Section, string> = {
   onboarding: 'Work',
   support: 'Work',
   partners: 'Records',
+  vehicles: 'Records',
   agents: 'Records',
   money: 'Records',
   settings: 'Control',
@@ -172,6 +175,7 @@ export function layout(title: string, nav: Nav, body: string): string {
         ${link('support', '/support', 'mail')}
         ${group('Records')}
         ${link('partners', '/partners', 'partners')}
+        ${link('vehicles', '/vehicles', 'car')}
         ${link('agents', '/agents', 'agents')}
         ${link('money', '/money', 'money')}
         ${group('Control')}
@@ -293,12 +297,14 @@ const REVIEW_LABEL: Record<ReviewItem['kind'], string> = {
   delivery: 'Deliveries to confirm',
   missing_vin: 'Vehicles without a chassis number',
   plate_conflict: 'Plates on another vehicle',
+  in_custody: 'Cases for vehicles already in custody',
 };
 
 const REVIEW_KIND: Record<ReviewItem['kind'], string> = {
   delivery: 'Delivery',
   missing_vin: 'No chassis number',
   plate_conflict: 'Plate conflict',
+  in_custody: 'Already in custody',
 };
 
 /** Turkish law wants an invoice within seven days of the service (VUK 231/5). */
@@ -402,7 +408,8 @@ export function today(
   });
   const late = t.uninvoiced.filter((u) => now - u.oldest_delivery > (INVOICE_DAYS - 2) * 86_400);
   const overdue = queues.reduce((sum, q) => sum + q.overdue, 0);
-  const reviews = t.reviews.delivery + t.reviews.missing_vin + t.reviews.plate_conflict;
+  const reviews =
+    t.reviews.delivery + t.reviews.missing_vin + t.reviews.plate_conflict + t.reviews.in_custody;
   const support = t.supportWaiting ?? 0;
   const toInvoice = t.uninvoiced.reduce((sum, u) => sum + u.cases, 0);
   const summary =
@@ -420,6 +427,7 @@ export function today(
       REVIEW_LABEL.plate_conflict,
       'alert',
     ),
+    row('/reviews?kind=in_custody', t.reviews.in_custody, REVIEW_LABEL.in_custody, 'lock'),
     row('/support?status=open', support, 'Support messages to answer', 'mail'),
     row('/onboarding?status=signed', t.onboardingsSigned, 'Companies to approve', 'onboarding'),
     row(
@@ -550,7 +558,7 @@ export function reviewList(
   };
   const filters = tabs('Kinds of review', [
     { href: '/reviews', label: 'All', count: items.length, current: kind === null },
-    ...(['delivery', 'missing_vin', 'plate_conflict'] as const).map((k) => ({
+    ...(['delivery', 'missing_vin', 'plate_conflict', 'in_custody'] as const).map((k) => ({
       href: `/reviews?kind=${k}`,
       label: REVIEW_KIND[k],
       count: items.filter((i) => i.kind === k).length,
@@ -662,6 +670,14 @@ function deliveryChecklist(): string {
 }
 
 /** Usual reasons, offered as suggestions; staff can always write their own. */
+/** Ways a vehicle leaves a custodian car park, offered when staff record it. */
+const LEFT_CUSTODY: [string, string][] = [
+  ['Released to the owner by the enforcement office', 'İcra dairesi araç sahibine teslim etti'],
+  ['Sold at auction', 'İhalede satıldı'],
+  ['The seizure was lifted', 'Yakalama kaldırıldı'],
+  ['Moved under another order', 'Başka bir kararla çıkarıldı'],
+];
+
 const REFUSAL_REASONS: [string, string][] = [
   [
     'The plate in the photos is not this case’s plate.',
@@ -788,6 +804,58 @@ export function reviewDetail(
                   <div><button class="secondary" type="submit">Don’t accept this delivery</button></div>
                 </form>`
       }`;
+  } else if (kind === 'in_custody') {
+    const c = r.case;
+    const v = r.vehicle;
+    const deliveries = r.custody?.deliveries ?? [];
+    // The partner's own delivery may be named; anyone else's would tell it about another
+    // creditor (the no-oracle rule, DESIGN §4.3).
+    const own = c ? deliveries.find((dl) => dl.legal_name === c.legal_name) : undefined;
+    const closeReason = own
+      ? L(
+          `This vehicle is already in a custodian car park: it was delivered for your case ${own.external_ref}.`,
+          `Bu araç zaten bir yediemin otoparkında: ${own.external_ref} numaralı dosyanız için teslim edildi.`,
+        )
+      : L('We can’t search for this vehicle at the moment.', 'Bu aracı şu anda arayamıyoruz.');
+    body = `<p>${plate(c?.vehicle_snapshot.plate ?? v?.plate ?? null, 'large')}</p>
+      <h1>${REVIEW_KIND[kind]}</h1>
+      <p class="lede">This vehicle went to a custodian car park ${day(r.custody?.since ?? null)}. Agents don’t see vehicles in custody, so this case waits for you: has it left the car park since?</p>
+      <div class="grid2">
+        <div class="panel"><h2>The new case</h2><dl class="facts">
+          <dt>Partner</dt><dd>${c ? data(c.legal_name) : '—'}</dd>
+          <dt>Their reference</dt><dd>${c ? data(c.external_ref) : '—'}</dd>
+          <dt>Vehicle</dt><dd>${c ? data(`${c.vehicle_snapshot.make} ${c.vehicle_snapshot.model}`) : '—'}</dd>
+          <dt>Chassis number (VIN)</dt><dd>${v?.vin ? data(v.vin) : '—'}</dd>
+        </dl></div>
+        <div class="panel"><h2>In custody because of</h2>${
+          deliveries.length === 0
+            ? '<p class="hint">No delivery recorded.</p>'
+            : `<ul class="plain">${deliveries
+                .map(
+                  (dl) =>
+                    `<li>${data(dl.legal_name)} · ${data(dl.external_ref)} · ${day(dl.delivered_at)}</li>`,
+                )
+                .join('')}</ul>`
+        }${v ? `<p><a href="/vehicles/${attr(v.id)}">All cases on this vehicle</a></p>` : ''}</div>
+      </div>
+      ${error(errorText)}
+      <h2>It has left the car park</h2>
+      <form method="post" action="/reviews/${attr(r.item.id)}/accept" class="stack">
+        <label>How do you know? <input name="reason" required maxlength="200" list="left-custody"></label>
+        ${reasonList('left-custody', LEFT_CUSTODY)}
+        <p class="hint">Recorded in the audit log. Every case waiting for this vehicle goes to agents, and the vehicle is on their lists again.</p>
+        <div><button type="submit">Let agents look for it again</button></div>
+      </form>
+      <h2>It is still there</h2>
+      <form method="post" action="/reviews/${attr(r.item.id)}/reject" class="stack">
+        <label>Reason for the partner <input name="reason" required maxlength="200" value="${attr(closeReason)}"></label>
+        <p class="hint">${
+          own
+            ? 'The vehicle was delivered for this partner’s own case, so you may say so.'
+            : 'Don’t mention custody or another creditor: that would tell this partner about someone else’s debt.'
+        } The case closes and costs the partner nothing.</p>
+        <div><button class="secondary" type="submit">Close the case</button></div>
+      </form>`;
   } else {
     const c = r.case;
     const v = r.vehicle;
@@ -1350,6 +1418,183 @@ const PAYOUT_STATUS: Record<PayoutRow['status'], string> = {
   cancelled: 'Cancelled',
 };
 
+/** Whose move a payout is: the reader's, another admin's, or the partners' (their payment). */
+type PayoutTurn = 'order' | 'send' | 'other' | 'blocked' | 'payment' | 'done';
+
+function payoutTurn(p: PayoutRow, staffId: string): PayoutTurn {
+  if (p.status === 'awaiting_receipt') return 'payment';
+  if (p.status === 'sent' || p.status === 'cancelled') return 'done';
+  if (p.status === 'approved') return p.iban_changed ? 'blocked' : 'send';
+  // Ready: ordered by this admin (a second must approve), or the delivery they confirmed.
+  if (p.ordered_by === staffId || p.confirmed_by === staffId) return 'other';
+  return 'order';
+}
+
+/**
+ * The payouts, grouped by whose move it is, so an admin sees at once what is theirs: to order or
+ * approve (pick several, one click each row, then one button), to send from the bank, waiting
+ * for someone else, waiting for the partners' payment, and done.
+ */
+function payoutBoard(
+  payouts: PayoutRow[],
+  staffId: string,
+  act: boolean,
+  dualApprovalKurus: number,
+): string {
+  const by = (turn: PayoutTurn) => payouts.filter((p) => payoutTurn(p, staffId) === turn);
+  const who = (p: PayoutRow) =>
+    `<span class="payout-who">${p.legal_name ? data(p.legal_name) : '—'}${p.plate ? ` ${plate(p.plate)}` : ''}</span>`;
+  const money = (p: PayoutRow) =>
+    `<span class="payout-net">${lira(p.net_kurus)}</span><span class="hint" translate="no">${esc(L('gross', 'brüt'))} ${lira(p.gross_kurus)}${p.withholding_kurus > 0 ? ` · ${esc(L('withholding', 'stopaj'))} ${lira(p.withholding_kurus)}` : ''}</span>`;
+  const creditors = (p: PayoutRow) =>
+    (p.creditors ?? []).length === 0
+      ? ''
+      : `<span class="payout-creditors" translate="no">${(p.creditors ?? [])
+          .map(
+            (c) =>
+              `<span class="status ${c.paid ? 'paid' : 'issued'}">${esc(c.legal_name)} · ${esc(c.paid ? L('paid', 'ödedi') : L('not paid yet', 'henüz ödemedi'))}</span>`,
+          )
+          .join(' ')}</span>`;
+  const iban = (p: PayoutRow) =>
+    p.iban
+      ? `<code class="payout-iban" translate="no">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</code>`
+      : '—';
+
+  // Yours to order or approve: each row is one big target; tick several, then one button.
+  const toOrder = by('order');
+  const orderRows = toOrder
+    .map((p) => {
+      const second = p.ordered_by !== null;
+      const tag = second
+        ? `<span class="status approved" translate="no">${esc(L('Approve: another admin ordered it', 'Onayla: başka bir yönetici talimat verdi'))}</span>`
+        : `<span class="status ready" translate="no">${esc(L('Order', 'Talimat ver'))}</span>`;
+      const body = `${who(p)}<span class="payout-money">${money(p)}</span>${tag}${creditors(p)}`;
+      return act
+        ? `<li><label class="payout-row pick"><input type="checkbox" name="ids" value="${attr(p.id)}">${body}</label></li>`
+        : `<li><div class="payout-row">${body}</div></li>`;
+    })
+    .join('');
+  const orderBlock =
+    toOrder.length === 0
+      ? ''
+      : act
+        ? `<form method="post" action="/money/payouts/order" class="payout-pick">
+             <ul class="payout-list">${orderRows}</ul>
+             <div class="payout-bar" translate="no">
+               <span class="payout-count"><span class="payout-counter"></span> ${esc(L('selected', 'seçili'))}</span>
+               <button type="submit">${esc(L('Order the selected payouts', 'Seçili ödemelere talimat ver'))}</button>
+             </div>
+           </form>`
+        : `<ul class="payout-list">${orderRows}</ul>`;
+
+  // Yours to send: approved, with the IBAN fixed at ordering and the bank's reference to record.
+  const toSend = by('send');
+  const sendBlock = toSend
+    .map(
+      (p) => `<li><div class="payout-row">
+        ${who(p)}<span class="payout-money">${money(p)}</span>
+        <span class="payout-to" translate="no">${esc(L('To', 'Alıcı IBAN'))} ${iban(p)}</span>
+        ${
+          act
+            ? `<form method="post" action="/money/payouts/${attr(p.id)}/sent" class="inline payout-send" translate="no">
+                 <label><span class="visually-hidden">${esc(L('Bank reference', 'Banka referansı'))}</span><input name="bank_ref" required maxlength="100" placeholder="${attr(L('Bank reference', 'Banka referansı'))}" autocomplete="off"></label>
+                 <button type="submit">${esc(L('Mark as sent', 'Gönderildi olarak işaretle'))}</button></form>`
+            : ''
+        }
+      </div></li>`,
+    )
+    .join('');
+
+  const others = [...by('other'), ...by('blocked')];
+  const otherRows = others
+    .map((p) => {
+      const why =
+        p.status === 'approved'
+          ? `<span class="error" translate="no">${esc(L('The agent’s IBAN changed after approval. Don’t send: ask the agent and verify the new IBAN.', 'Onaydan sonra görevlinin IBAN’ı değişti. Göndermeyin: görevliye sorun ve yeni IBAN’ı doğrulayın.'))}</span>`
+          : p.ordered_by === staffId
+            ? `<span class="hint" translate="no">${esc(L('You ordered it: a second admin approves.', 'Talimatı siz verdiniz: ikinci bir yönetici onaylar.'))}</span>`
+            : `<span class="hint" translate="no">${esc(L('You confirmed this delivery: another admin orders its payout.', 'Bu teslimi siz onayladınız: ödeme talimatını başka bir yönetici verir.'))}</span>`;
+      const to =
+        p.status === 'approved'
+          ? `<span class="payout-to" translate="no">${esc(L('To', 'Alıcı IBAN'))} ${iban(p)}</span>`
+          : '';
+      return `<li><div class="payout-row">${who(p)}<span class="payout-money">${money(p)}</span>${to}${why}</div></li>`;
+    })
+    .join('');
+
+  const waiting = by('payment');
+  const waitingRows = waiting
+    .map(
+      (p) =>
+        `<li><div class="payout-row">${who(p)}<span class="payout-money">${money(p)}</span>${creditors(p)}</div></li>`,
+    )
+    .join('');
+
+  const finished = by('done');
+  const doneTable =
+    finished.length === 0
+      ? ''
+      : `<details class="payout-done"><summary translate="no">${esc(L(`Sent and cancelled (${String(finished.length)})`, `Gönderilen ve iptal edilen (${String(finished.length)})`))}</summary>
+          <div class="table-wrap"><table><thead><tr><th>Created</th><th>Agent</th><th class="num">Net</th><th>Status</th><th>Send to IBAN</th><th>Bank reference</th></tr></thead><tbody>${finished
+            .map(
+              (
+                p,
+              ) => `<tr><td>${day(p.created_at)}</td><td>${p.legal_name ? data(p.legal_name) : '—'}</td>
+                <td class="num">${lira(p.net_kurus)}</td><td><span class="status ${p.status}">${PAYOUT_STATUS[p.status]}</span></td>
+                <td>${iban(p)}</td><td>${p.bank_ref ? data(p.bank_ref) : '—'}</td></tr>`,
+            )
+            .join('')}</tbody></table></div></details>`;
+
+  const group = (title: string, hint: string, count: number, body: string, tone: string) =>
+    count === 0
+      ? ''
+      : `<section class="payout-group ${tone}" translate="no"><h3>${esc(title)} <span class="count">${String(count)}</span></h3><p class="hint">${esc(hint)}</p>${body}</section>`;
+  const yours = act ? L('Your turn: ', 'Sıra sizde: ') : '';
+  const body =
+    payouts.length === 0
+      ? '<p class="panel">No payouts yet.</p>'
+      : `${group(
+          `${yours}${L('order or approve', 'talimat ver ya da onayla')}`,
+          L(
+            'Click the rows to pick them, then order them together. Each needs its own admin: not the one who confirmed the delivery.',
+            'Satırlara tıklayarak seçin, ardından birlikte talimat verin. Teslimi onaylayan kişi o ödemeye talimat veremez.',
+          ),
+          toOrder.length,
+          orderBlock,
+          'is-yours',
+        )}${group(
+          `${yours}${L('send from the bank', 'bankadan gönder')}`,
+          L(
+            'Send each to the IBAN shown (fixed when it was ordered), then record the bank’s reference.',
+            'Her birini gösterilen IBAN’a gönderin (talimatta sabitlendi), ardından bankanın referansını kaydedin.',
+          ),
+          toSend.length,
+          `<ul class="payout-list">${sendBlock}</ul>`,
+          'is-yours',
+        )}${group(
+          L('Waiting for another admin', 'Başka bir yönetici bekleniyor'),
+          L('Nothing for you to do on these.', 'Bunlarda size düşen bir şey yok.'),
+          others.length,
+          `<ul class="payout-list">${otherRows}</ul>`,
+          'is-others',
+        )}${group(
+          L('Waiting for the partners’ payment', 'Kurumların ödemesi bekleniyor'),
+          L(
+            'Ready once the invoice of the case it was priced on is paid, or once paid invoices for this vehicle cover it.',
+            'Ücretin dayandığı dosyanın faturası ödenince ya da bu araç için ödenen faturalar ödemeyi karşılayınca hazır olur.',
+          ),
+          waiting.length,
+          `<ul class="payout-list">${waitingRows}</ul>`,
+          'is-waiting-payment',
+        )}${doneTable}`;
+  return card({
+    id: 'payouts',
+    title: 'Payouts',
+    body,
+    foot: `<span>Payouts of ${lira(dualApprovalKurus)} or more need a second admin to approve them.</span>`,
+  });
+}
+
 export interface Money {
   uninvoiced: UninvoicedRow[];
   invoices: InvoiceRow[];
@@ -1413,44 +1658,7 @@ export function money(
          <div><button type="submit"${open.length === 0 ? ' disabled' : ''}>Record payment</button></div>
        </form>`
     : '';
-  const payoutAction = (p: PayoutRow) => {
-    if (!act) return '';
-    if (p.status === 'ready') {
-      const second = p.ordered_by !== null;
-      if (second && p.ordered_by === staffId)
-        return '<span class="hint">Waiting for a second admin</span>';
-      if (p.confirmed_by === staffId)
-        return '<span class="hint">You confirmed this delivery: another admin orders the payout</span>';
-      return `<form method="post" action="/money/payouts/${attr(p.id)}/order" class="inline">
-          <button type="submit">${second ? 'Approve' : 'Order'}</button></form>`;
-    }
-    if (p.status === 'approved') {
-      if (p.iban_changed)
-        return '<span class="error">The agent’s IBAN changed after approval. Don’t send: ask the agent and verify the new IBAN.</span>';
-      return `<form method="post" action="/money/payouts/${attr(p.id)}/sent" class="inline">
-          <label class="sr">Bank reference <input name="bank_ref" required maxlength="100" placeholder="Bank reference" autocomplete="off"></label>
-          <button type="submit">Mark as sent</button></form>`;
-    }
-    return '';
-  };
-  const payouts =
-    m.payouts.length === 0
-      ? '<p class="panel">No payouts yet.</p>'
-      : `<table><thead><tr><th>Created</th><th>Agent</th><th class="num">Gross</th><th class="num">Withholding</th><th class="num">Net</th><th>Status</th><th>Send to IBAN</th><th>Bank reference</th>${act ? '<th></th>' : ''}</tr></thead><tbody>${m.payouts
-          .map(
-            (p) => `<tr>
-              <td>${day(p.created_at)}</td>
-              <td>${p.legal_name ? data(p.legal_name) : '—'}</td>
-              <td class="num">${lira(p.gross_kurus)}</td>
-              <td class="num">${lira(p.withholding_kurus)}</td>
-              <td class="num">${lira(p.net_kurus)}</td>
-              <td><span class="status ${p.status}">${PAYOUT_STATUS[p.status]}</span></td>
-              <td>${p.iban ? `<code translate="no">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</code>` : '—'}</td>
-              <td>${p.bank_ref ? data(p.bank_ref) : '—'}</td>
-              ${act ? `<td>${payoutAction(p)}</td>` : ''}
-            </tr>`,
-          )
-          .join('')}</tbody></table>`;
+  const payouts = payoutBoard(m.payouts, staffId, act, m.dualApprovalKurus);
   const partnerFilter = `<form method="get" action="/money" class="inline">
       <label>Partner <select name="partner"><option value="">All partners</option>${m.partners
         .map(
@@ -1512,13 +1720,7 @@ export function money(
        body: m.invoices.length === 0 ? invoices : `<div class="table-wrap">${invoices}</div>`,
      })}
      ${receipt ? card({ title: 'Record a payment from a partner', body: receipt }) : ''}
-     ${card({
-       id: 'payouts',
-       title: 'Payouts',
-       flush: true,
-       body: m.payouts.length === 0 ? payouts : `<div class="table-wrap">${payouts}</div>`,
-       foot: `<span>Payouts of ${lira(m.dualApprovalKurus)} or more need a second admin to approve them.</span>`,
-     })}`,
+     ${payouts}`,
   );
 }
 

@@ -12,6 +12,7 @@ import type {
   PartnerRow,
   Readiness,
   ReadinessCheck,
+  VehicleRow,
 } from './core';
 import { icon, scene, type IconName } from './icons';
 import { DOCUMENT_NAME } from './pages-requests';
@@ -521,14 +522,21 @@ export function searchPage(
   q: string,
   agents: AgentRow[],
   partners: PartnerRow[],
+  vehicles: VehicleRow[] = [],
 ): string {
-  const none = q.length >= 2 && agents.length === 0 && partners.length === 0;
+  const none =
+    q.length >= 2 && agents.length === 0 && partners.length === 0 && vehicles.length === 0;
   return layout(
     'Search',
     nav,
     `<div translate="no"><h1>${esc(L('Search', 'Ara'))}</h1>
-       <form method="get" action="/search" class="inline"><label>${esc(L('A name, a phone, an email, a tax number', 'Ad, telefon, e-posta, vergi numarası'))} <input name="q" value="${attr(q)}" minlength="2" required autofocus></label><button type="submit">${esc(L('Search', 'Ara'))}</button></form>
+       <form method="get" action="/search" class="inline"><label>${esc(L('A name, a phone, an email, a tax number, a plate', 'Ad, telefon, e-posta, vergi numarası, plaka'))} <input name="q" value="${attr(q)}" minlength="2" required autofocus></label><button type="submit">${esc(L('Search', 'Ara'))}</button></form>
        ${none ? `<div class="panel empty">${scene('inbox')}<p>${esc(L('Nothing found among agents and partners.', 'Görevliler ve kurumlar arasında sonuç yok.'))}</p></div>` : ''}
+       ${
+         vehicles.length > 0
+           ? `<h2>${esc(L('Vehicles', 'Araçlar'))}</h2><ul class="results">${vehicles.map((v) => `<li><a href="/vehicles/${attr(v.id)}">${icon('car')}<strong>${esc(v.plate ?? '—')}</strong><span>${esc(`${v.make} ${v.model}`)}</span></a></li>`).join('')}</ul>`
+           : ''
+       }
        ${
          partners.length > 0
            ? `<h2>${esc(L('Partners', 'Kurumlar'))}</h2><ul class="results">${partners.map((p) => `<li><a href="/partners/${attr(p.id)}">${icon('partners')}<strong>${esc(p.legal_name)}</strong><span>${esc(p.vkn ?? '')}</span></a></li>`).join('')}</ul>`
@@ -539,7 +547,7 @@ export function searchPage(
            ? `<h2>${esc(L('Agents', 'Saha görevlileri'))}</h2><ul class="results">${agents.map((a) => `<li><a href="/agents/${attr(a.user_id)}">${icon('agents')}<strong>${esc(a.legal_name ?? '—')}</strong><span>${esc([a.city, a.phone, a.email].filter(Boolean).join(' · '))}</span></a></li>`).join('')}</ul>`
            : ''
        }
-       ${q.length >= 2 ? `<p class="hint">${esc(L('Looking for a vehicle, a plate or a person’s data?', 'Araç, plaka ya da bir kişinin verisini mi arıyorsunuz?'))} <a href="/privacy?q=${encodeURIComponent(q)}">${esc(L('Search the records on the Privacy page (recorded)', 'Gizlilik sayfasında kayıtlarda arayın (kaydedilir)'))}</a></p>` : ''}
+       ${q.length >= 2 ? `<p class="hint">${esc(L('Looking for a person’s data?', 'Bir kişinin verisini mi arıyorsunuz?'))} <a href="/privacy?q=${encodeURIComponent(q)}">${esc(L('Search the records on the Privacy page (recorded)', 'Gizlilik sayfasında kayıtlarda arayın (kaydedilir)'))}</a></p>` : ''}
      </div>`,
   );
 }
