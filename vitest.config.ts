@@ -207,6 +207,7 @@ function seed() {
     invitationRequests: new Map([
       ['req-new', invitationRequest('req-new', 'new', t)],
       ['req-old', { ...invitationRequest('req-old', 'declined', t), handled_by: 'admin-2', handled_at: t - 3600, staff_note: 'Not a creditor' }],
+      ['req-free', { ...invitationRequest('req-free', 'new', t), contact_email: 'someone@gmail.com', company: 'Başka Leasing' }],
     ]),
     mailRoute: null,
   };
@@ -800,7 +801,15 @@ export class ControlApi extends WorkerEntrypoint {
   async invitationRequests(status) {
     return ok([...s.invitationRequests.values()].filter((r) => !status || r.status === status));
   }
-  async invitationRequest(id) { const r = s.invitationRequests.get(id); return r ? ok(r) : fail('not_found'); }
+  async invitationRequest(id) {
+    const r = s.invitationRequests.get(id);
+    if (!r) return fail('not_found');
+    const matches = id === 'req-new'
+      ? { partners: [{ id: 'p-1', legal_name: 'Firma Varlık', status: 'active' }],
+          onboardings: [{ id: 'ob-invited', company: 'Örnek Bank', status: 'invited' }], earlier: 2 }
+      : { partners: [], onboardings: [], earlier: 0 };
+    return ok({ ...r, matches });
+  }
   async declineInvitationRequest(staffId, id, input) {
     log('declineInvitationRequest', [staffId, id, input]);
     const r = s.invitationRequests.get(id);

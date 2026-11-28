@@ -18,6 +18,23 @@ export const tr: Catalog = {
   ],
   monthsShort: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
   messages: {
+    'A partner with a similar name is already on Emanet: <0><1/></0>. Ask that partner’s administrator instead of making a second one.':
+      'Emanet’te benzer adlı bir iş ortağı zaten var: <0><1/></0>. İkincisini oluşturmak yerine o iş ortağının yöneticisine sorun.',
+    'An onboarding is open for a similar name or this address: <0><1/></0>.':
+      'Benzer bir ad ya da bu adres için açık bir başvuru var: <0><1/></0>.',
+    'Anyone with a 2earl account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.':
+      '2earl hesabı olan herkes herhangi bir kurum adına isteyebilir. Davet yalnızca bu kişinin kendi adresine gider ve onay için şirketin belgeleri ve sözleşmesi gerekir; yine de davet etmeden önce kim olduğunu doğrulayın.',
+    'Before inviting': 'Davet etmeden önce',
+    'The address is a free email account, not the organization’s own domain. Confirm by phone, on a number you find yourself, that <0/> works there.':
+      'Adres, kurumun kendi alan adı değil, ücretsiz bir e-posta hesabı. <0/> kişisinin orada çalıştığını, numarasını kendiniz bulduğunuz bir telefonla doğrulayın.',
+    'This account asked before: <0/> earlier requests.':
+      'Bu hesap daha önce de istedi: <0/> önceki istek.',
+    'Nothing on Emanet looks like this organization, and the address isn’t a free email account.':
+      'Emanet’te bu kuruma benzeyen bir kayıt yok ve adres ücretsiz bir e-posta hesabı değil.',
+    'No partner on Emanet already has this tax number.':
+      'Emanet’te bu vergi numarasıyla başka bir iş ortağı yok.',
+    'A partner with this tax number is already on Emanet. One company is one partner: check who this is.':
+      'Bu vergi numarasıyla bir iş ortağı Emanet’te zaten var. Bir şirket tek bir iş ortağıdır: bunun kim olduğunu kontrol edin.',
     'Answered by': 'Yanıtlayan',
     'Answered on': 'Yanıt tarihi',
     '100 to 1,000 a year': 'Yılda 100 ile 1.000',

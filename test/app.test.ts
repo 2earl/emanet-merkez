@@ -35,6 +35,20 @@ describe('who gets in', () => {
     expect(response.headers.get('Location')).toBe('/signin?return=%2Fmoney');
   });
 
+  it('closes every path that isn’t one of the few public ones, even one nobody added yet', async () => {
+    for (const path of ['/not-a-page-yet', '/money/x', '/onboarding/requests/req-new']) {
+      const response = await request(path);
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location')).toMatch(/^\/signin\?return=/);
+    }
+    const outsider = await signIn('outsider!aal2');
+    const unknown = await request('/not-a-page-yet', { headers: { Cookie: outsider } });
+    expect(unknown.status).toBe(403);
+    // The public ones stay open.
+    expect((await request('/app.css')).status).toBe(200);
+    expect((await request('/signin')).status).not.toBe(403);
+  });
+
   it('refuses a sign-in without a second factor', async () => {
     const response = await callback('admin-1');
     expect(response.status).toBe(403);

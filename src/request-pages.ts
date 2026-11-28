@@ -1,6 +1,7 @@
 import {
   REQUEST_STATUSES,
   type InvitationRequest,
+  type RequestMatches,
   type RequestStatus,
   type RequestVolume,
 } from './core';
@@ -49,6 +50,67 @@ export const requestStatus = (s: RequestStatus) =>
 
 const volume = (v: RequestVolume | null) => (v ? VOLUME_LABEL[v] : 'Not said');
 
+/** Addresses anyone can open: not evidence that the person works for the organization. */
+const FREE_MAIL = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'hotmail.com',
+  'hotmail.com.tr',
+  'outlook.com',
+  'outlook.com.tr',
+  'live.com',
+  'msn.com',
+  'yahoo.com',
+  'yahoo.com.tr',
+  'icloud.com',
+  'me.com',
+  'yandex.com',
+  'yandex.com.tr',
+  'yandex.ru',
+  'mail.ru',
+  'proton.me',
+  'protonmail.com',
+  'gmx.de',
+  'gmx.net',
+  'gmx.com',
+  'aol.com',
+  'zoho.com',
+  'mynet.com',
+]);
+
+export const isFreeMail = (email: string) =>
+  FREE_MAIL.has(email.slice(email.lastIndexOf('@') + 1).toLowerCase());
+
+/** What to check before inviting: who this may already be, and whose address it is. */
+function checks(r: InvitationRequest, m: RequestMatches | undefined): string {
+  const items: string[] = [];
+  if (isFreeMail(r.contact_email)) {
+    items.push(
+      `<li>The address is a free email account, not the organization’s own domain. Confirm by phone, on a number you find yourself, that ${data(r.contact_name)} works there.</li>`,
+    );
+  }
+  for (const p of m?.partners ?? []) {
+    items.push(
+      `<li>A partner with a similar name is already on Emanet: <a href="/partners/${attr(p.id)}">${data(p.legal_name)}</a>. Ask that partner’s administrator instead of making a second one.</li>`,
+    );
+  }
+  for (const o of m?.onboardings ?? []) {
+    items.push(
+      `<li>An onboarding is open for a similar name or this address: <a href="/onboarding/${attr(o.id)}">${data(o.company)}</a>.</li>`,
+    );
+  }
+  if ((m?.earlier ?? 0) > 0) {
+    items.push(
+      `<li>This account asked before: <span translate="no">${String(m?.earlier ?? 0)}</span> earlier requests.</li>`,
+    );
+  }
+  return card({
+    title: 'Before inviting',
+    body: `${items.length ? `<ul class="warnings">${items.join('')}</ul>` : '<p>Nothing on Emanet looks like this organization, and the address isn’t a free email account.</p>'}
+      <p class="hint">Anyone with a 2earl account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.</p>`,
+  });
+}
+
 /** The table of requests, shared by the list page and the onboarding page's card. */
 export function requestTable(rows: InvitationRequest[]): string {
   return `<table><thead><tr><th>Organization</th><th>Kind</th><th>Vehicles</th><th>Contact</th><th>Asked</th><th>Status</th></tr></thead><tbody>${rows
@@ -96,7 +158,7 @@ export function requestList(
 
 export function requestDetail(
   nav: Nav,
-  r: InvitationRequest,
+  r: InvitationRequest & { matches?: RequestMatches },
   canChange: boolean,
   done: string | null,
   message: string | null,
@@ -111,7 +173,7 @@ export function requestDetail(
       <dt>Language</dt><dd translate="no">${r.locale === 'en' ? 'English' : 'Türkçe'}</dd>
       <dt>Asked</dt><dd>${moment(r.created_at)}</dd>
     </dl>`;
-  const main = `${card({ title: 'Who is asking', body: facts })}
+  const main = `${r.status === 'new' ? checks(r, r.matches) : ''}${card({ title: 'Who is asking', body: facts })}
     ${card({
       title: 'What they wrote',
       body: r.message

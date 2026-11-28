@@ -246,6 +246,15 @@ describe('partner email notices', () => {
     ).text();
     expect(detail).toContain('zeynep@firma.example');
     expect(detail).toContain('Yaklaşık 300 dosyamız var.');
+    // What to check first: a look-alike partner, an open onboarding, earlier requests.
+    expect(detail).toContain('A partner with a similar name is already on Emanet');
+    expect(detail).toContain('href="/partners/p-1"');
+    expect(detail).toContain('earlier requests');
+    expect(detail).not.toContain('free email account, not');
+    const free = await (
+      await request('/onboarding/requests/req-free', { headers: { Cookie: cookie } })
+    ).text();
+    expect(free).toContain('free email account, not');
     // Support reads; only owners and admins act.
     expect(detail).not.toContain('Decline the request');
     expect((await post('/onboarding/requests/req-new/decline', cookie, {})).status).toBe(403);
