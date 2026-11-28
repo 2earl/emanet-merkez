@@ -134,6 +134,8 @@ const ERROR_TEXT: Record<string, string> = {
   invalid_email: 'The contact email isn’t an email address.',
   invalid_locale: 'Choose a language.',
   already_invited: 'This address already has an open invitation.',
+  already_handled: 'This request was already handled.',
+  unknown_route: 'There is no such email route.',
   not_open: 'This invitation is closed.',
   sent_recently: 'A link went out less than ten minutes ago.',
   not_signed: 'The company hasn’t accepted the agreement (or it was decided already).',
@@ -212,6 +214,9 @@ const DONE: Record<string, string> = {
   onboarded: 'Approved. The partner is active and the contact is told.',
   declined: 'Rejected. The contact is told why.',
   cancelled: 'Cancelled.',
+  request_declined: 'Declined. They are emailed that 2earl can’t go ahead now.',
+  request_declined_quietly: 'Declined. They were not emailed.',
+  route_saved: 'Saved. Emails go to the new address from now on.',
 };
 const done = (c: AppContext) => DONE[c.req.query('done') ?? ''] ?? null;
 
@@ -438,6 +443,7 @@ export function createApp(now: () => number) {
     const readiness = await core(c.env).readiness();
     const answered = await core(c.env).answeredRequests();
     const support = await core(c.env).supportTickets({ status: 'open' });
+    const asking = await core(c.env).invitationRequests('new');
     const reviews = { delivery: 0, missing_vin: 0, plate_conflict: 0 };
     for (const item of unwrap(queue)) reviews[item.kind]++;
     return c.html(
@@ -451,6 +457,7 @@ export function createApp(now: () => number) {
           agentsWaiting: unwrap(waiting).length,
           onboardingsSigned: unwrap(signed).length,
           supportWaiting: support.ok ? support.value.length : 0,
+          requestsWaiting: asking.ok ? asking.value.length : 0,
         },
         c.get('now'),
         queues.ok ? queues.value : [],
@@ -1320,11 +1327,12 @@ export function createApp(now: () => number) {
     status: 200 | 422 = 200,
     providerValues: Record<string, string> | null = null,
   ) => {
-    const [settings, rule, provider, dev] = await Promise.all([
+    const [settings, rule, provider, dev, routes] = await Promise.all([
       core(c.env).settingsInfo(),
       core(c.env).payoutRule(),
       core(c.env).provider(),
       core(c.env).devMode(),
+      core(c.env).mailRoutes(),
     ]);
     return c.html(
       more.settingsPage(
@@ -1338,10 +1346,26 @@ export function createApp(now: () => number) {
         unwrap(provider),
         providerValues,
         role(c) === 'owner' ? { until: dev.ok ? dev.value.until : null, act: fresh(c) } : null,
+        routes.ok ? routes.value : [],
       ),
       status,
     );
   };
+
+  app.post('/settings/mail-route', async (c) => {
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const result = await core(c.env).setMailRoute(uid(c), v.key ?? '', (v.address ?? '').trim());
+    if (!result.ok) {
+      return showSettings(
+        c,
+        result.error === 'invalid_email' ? 'That isn’t an email address.' : errorText(result.error),
+        422,
+      );
+    }
+    return c.redirect('/settings?done=route_saved#g-mail', 303);
+  });
 
   app.post('/settings/provider', async (c) => {
     const denied = sensitive(c, '/settings', 'emanet:control.settings');

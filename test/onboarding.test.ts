@@ -228,4 +228,97 @@ describe('partner email notices', () => {
     const support = await signIn('support-1!aal2');
     expect((await post('/partners/p-1/notices', support, { on: '1' })).status).toBe(403);
   });
+
+  it('lists invitation requests on today’s page and the onboarding page', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const today = await (await request('/', { headers: { Cookie: cookie } })).text();
+    expect(today).toContain('Invitation requests to answer');
+    const list = await (await request('/onboarding', { headers: { Cookie: cookie } })).text();
+    expect(list).toContain('New invitation requests');
+    expect(list).toContain('href="/onboarding/requests/req-new"');
+    const requests = await (
+      await request('/onboarding/requests', { headers: { Cookie: cookie } })
+    ).text();
+    expect(requests).toContain('Firma Varlık A.Ş.');
+    expect(requests).not.toContain('req-old');
+    const detail = await (
+      await request('/onboarding/requests/req-new', { headers: { Cookie: cookie } })
+    ).text();
+    expect(detail).toContain('zeynep@firma.example');
+    expect(detail).toContain('Yaklaşık 300 dosyamız var.');
+    // Support reads; only owners and admins act.
+    expect(detail).not.toContain('Decline the request');
+    expect((await post('/onboarding/requests/req-new/decline', cookie, {})).status).toBe(403);
+    expect(
+      (await request('/onboarding/requests/nope', { headers: { Cookie: cookie } })).status,
+    ).toBe(404);
+  });
+
+  it('invites from a request with the form filled in, and links them', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const form = await (
+      await request('/onboarding?request=req-new', { headers: { Cookie: cookie } })
+    ).text();
+    expect(form).toContain('Filled in from the request');
+    expect(form).toContain('name="request_id" value="req-new"');
+    expect(form).toContain('value="zeynep@firma.example"');
+    const sent = await post('/onboarding', cookie, {
+      ...invite,
+      company: 'Firma Varlık A.Ş.',
+      contact_email: 'zeynep@firma.example',
+      request_id: 'req-new',
+    });
+    expect(sent.status).toBe(303);
+    const [call] = await callsOf('inviteCompany');
+    expect(call?.[2]).toBe('req-new');
+    const detail = await (
+      await request('/onboarding/requests/req-new', { headers: { Cookie: cookie } })
+    ).text();
+    expect(detail).toContain('Open the onboarding');
+    expect(detail).not.toContain('Decline the request');
+    // A handled request no longer fills the form.
+    const again = await (
+      await request('/onboarding?request=req-new', { headers: { Cookie: cookie } })
+    ).text();
+    expect(again).not.toContain('Filled in from the request');
+  });
+
+  it('declines a request with an internal note, emailing them or not', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const declined = await post('/onboarding/requests/req-new/decline', cookie, {
+      note: 'Not a creditor',
+    });
+    expect(declined.headers.get('Location')).toBe(
+      '/onboarding/requests/req-new?done=request_declined_quietly',
+    );
+    expect(await callsOf('declineInvitationRequest')).toEqual([
+      ['admin-1', 'req-new', { note: 'Not a creditor', tell: false }],
+    ]);
+    const twice = await post('/onboarding/requests/req-new/decline', cookie, { tell: '1' });
+    expect(twice.status).toBe(409);
+    expect(await twice.text()).toContain('already handled');
+  });
+
+  it('sets where invitation request emails go', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const page = await (await request('/settings', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('kurumsal-ekip@emanet.dev');
+    expect(page).toContain('action="/settings/mail-route"');
+    const bad = await post('/settings/mail-route', cookie, {
+      key: 'invitation_requests',
+      address: 'nope',
+    });
+    expect(bad.status).toBe(422);
+    expect(await bad.text()).toContain('isn’t an email address');
+    const saved = await post('/settings/mail-route', cookie, {
+      key: 'invitation_requests',
+      address: ' Ekip@Emanet.dev ',
+    });
+    expect(saved.headers.get('Location')).toBe('/settings?done=route_saved#g-mail');
+    expect(await callsOf('setMailRoute')).toContainEqual([
+      'admin-1',
+      'invitation_requests',
+      'Ekip@Emanet.dev',
+    ]);
+  });
 });
