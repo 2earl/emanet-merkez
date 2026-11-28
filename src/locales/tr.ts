@@ -842,5 +842,12 @@ export const tr: Catalog = {
     'Vehicle {0}': 'Araç {0}',
     'This company hasn’t accepted the agreement. Invite it under Onboarding; it becomes active when its onboarding is approved.':
       'Bu şirket sözleşmeyi onaylamadı. Katılım bölümünden davet edin; başvurusu onaylandığında etkinleşir.',
+    Places: 'Yerler',
+    District: 'İlçe',
+    'Every case place is a province and one of its districts.':
+      'Her dosya yeri bir il ve o ilin ilçelerinden biri.',
+    'Places not in the list': 'Listede olmayan yerler',
+    'Case places whose city isn’t one of Turkey’s 81 provinces, or whose district isn’t in that province. Other spellings are corrected once a day; these match nothing. Agents filtering by place miss them. Ask the company to send the case again with the right place.':
+      'İli Türkiye’nin 81 ilinden biri olmayan ya da ilçesi o ilde bulunmayan dosya yerleri. Farklı yazımlar günde bir kez düzeltilir; bunlar hiçbir şeyle eşleşmiyor. Yere göre arayan görevliler bunları kaçırır. Şirketten dosyayı doğru yerle yeniden göndermesini isteyin.',
   },
 };

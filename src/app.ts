@@ -21,6 +21,7 @@ import {
   staff,
   type AgentRow,
   type AnswerTimes,
+  type UnmatchedPlace,
   type NewField,
   type ReviewItem,
 } from './core';
@@ -1864,9 +1865,19 @@ export function createApp(now: () => number) {
 
   // ---- System: are the jobs running, what failed ------------------------------------------------
 
-  app.get('/system', async (c) =>
-    c.html(pages.systemPage(nav(c), unwrap(await core(c.env).ops()), c.get('now'))),
-  );
+  app.get('/system', async (c) => {
+    // Before core has the list of places (or if it fails), the page shows without them.
+    let unmatched: UnmatchedPlace[] | null = null;
+    try {
+      const result = await core(c.env).unmatchedPlaces();
+      if (result.ok) unmatched = result.value;
+    } catch {
+      unmatched = null;
+    }
+    return c.html(
+      pages.systemPage(nav(c), unwrap(await core(c.env).ops()), c.get('now'), unmatched),
+    );
+  });
 
   // Static files (styles, icon); anything else is not found.
   app.get('*', async (c) => {
