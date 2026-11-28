@@ -5,6 +5,7 @@
  */
 import type {
   AgentRequest,
+  AnswerTimes,
   AgentRow,
   AnsweredRequest,
   ArchiveEntry,
@@ -717,6 +718,48 @@ const TICKET_STATUS: Record<TicketRow['status'], [string, string]> = {
 const who = (kind: TicketRow['requester_kind']) =>
   kind === 'agent' ? L('Agent', 'Görevli') : L('Company', 'Şirket');
 
+/** A first-answer time, rounded so it reads at a glance. */
+function took(seconds: number | null): string {
+  if (seconds === null) return '—';
+  if (seconds < 3600) return data(L('under 1 h', '1 saatten az'));
+  const hours = Math.round(seconds / 3600);
+  if (hours < 48) return data(`${String(hours)} ${L('h', 'sa')}`);
+  return data(`${String(Math.round(seconds / 86_400))} ${L('d', 'gün')}`);
+}
+
+/**
+ * How soon each side and category got a first answer, last 30 days (core `answerTimes`). A
+ * ticket still waiting counts with its wait so far, so a backlog shows here at once.
+ */
+function answerTimesPanel(times: AnswerTimes[] | null): string {
+  if (times === null) return '';
+  const head = `<h2>${esc(L('Answer times, last 30 days', 'Yanıt süreleri, son 30 gün'))}</h2>`;
+  if (times.every((t) => t.opened === 0)) {
+    return `${head}<p class="panel">${esc(L('No questions in the last 30 days.', 'Son 30 günde soru gelmedi.'))}</p>`;
+  }
+  const rows = times
+    .filter((t) => t.opened > 0)
+    .map((t) => {
+      const name =
+        t.category === null ? `<strong>${esc(who(t.kind))}</strong>` : esc(category(t.category));
+      const share =
+        t.within_day === null ? '—' : data(`${String(Math.round(t.within_day * 100))}%`);
+      return `<tr${t.category === null ? ' class="total"' : ''}>
+        <td>${name}</td>
+        <td class="num">${String(t.opened)}</td>
+        <td class="num">${String(t.answered)}</td>
+        <td class="num">${t.waiting > 0 ? `<span class="status open">${String(t.waiting)}</span>` : '0'}</td>
+        <td class="num">${took(t.median)}</td>
+        <td class="num">${took(t.p75)}</td>
+        <td class="num">${share}</td>
+      </tr>`;
+    })
+    .join('');
+  return `${head}
+    <p class="hint">${esc(L('Time to the first answer from staff. A question still waiting counts with how long it has waited so far; a note is not an answer; one the sender closed before any answer is left out.', 'Personelin ilk yanıtına kadar geçen süre. Hâlâ bekleyen bir soru, şimdiye kadar beklediği süreyle sayılır; iç not yanıt sayılmaz; yanıt verilmeden gönderenin kapattığı sorular dışarıda kalır.'))}</p>
+    <div class="table-wrap"><table><thead><tr><th>${esc(L('From', 'Kimden'))}</th><th class="num">${esc(L('Opened', 'Açılan'))}</th><th class="num">${esc(L('Answered', 'Yanıtlanan'))}</th><th class="num">${esc(L('Waiting', 'Bekleyen'))}</th><th class="num">${esc(L('Median', 'Ortanca'))}</th><th class="num">${esc(L('3 in 4 within', '4’te 3’ü'))}</th><th class="num">${esc(L('Within a day', 'Bir gün içinde'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 /** The support inbox: what waits for staff first, the oldest on top. */
 export function supportInbox(
   nav: Nav,
@@ -725,6 +768,7 @@ export function supportInbox(
   staffId: string,
   now: number,
   noticeText: string | null,
+  times: AnswerTimes[] | null = null,
 ): string {
   const link = (label: string, query: Record<string, string>, on: boolean) => {
     const q = new URLSearchParams(query).toString();
@@ -772,6 +816,7 @@ export function supportInbox(
            ? `<p class="panel">${esc(L('Nothing here.', 'Burada bir şey yok.'))}</p>`
            : `<div class="table-wrap"><table><thead><tr><th>${esc(L('Subject', 'Konu'))}</th><th>${esc(L('From', 'Kimden'))}</th><th>${esc(L('Kind', 'Tür'))}</th><th>${esc(L('Status', 'Durum'))}</th><th>${esc(L('Assigned', 'Atanan'))}</th><th>${esc(L('Messages', 'Mesaj'))}</th><th>${esc(L('Updated', 'Güncelleme'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
        }
+       ${answerTimesPanel(times)}
      </div>`,
   );
 }

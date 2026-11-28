@@ -20,6 +20,7 @@ import {
   core,
   staff,
   type AgentRow,
+  type AnswerTimes,
   type NewField,
   type ReviewItem,
 } from './core';
@@ -1528,6 +1529,14 @@ export function createApp(now: () => number) {
         ...(mine ? { mine: uid(c) } : {}),
       }),
     );
+    // Before core has answer times (or if they fail), the inbox shows without them.
+    let times: AnswerTimes[] | null = null;
+    try {
+      const result = await core(c.env).supportTimes();
+      if (result.ok) times = result.value;
+    } catch {
+      times = null;
+    }
     return c.html(
       asks.supportInbox(
         nav(c),
@@ -1536,6 +1545,7 @@ export function createApp(now: () => number) {
         uid(c),
         c.get('now'),
         done(c),
+        times,
       ),
     );
   });

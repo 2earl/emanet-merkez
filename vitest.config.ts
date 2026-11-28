@@ -532,6 +532,13 @@ export class ControlApi extends WorkerEntrypoint {
     const all = s.tickets ?? [];
     return ok(all.filter((t) => (filter.status === 'active' ? t.status !== 'closed' : !filter.status || t.status === filter.status)).filter((t) => !filter.kind || t.requester_kind === filter.kind).filter((t) => !filter.mine || t.assigned_to === filter.mine));
   }
+  async supportTimes() {
+    return ok([
+      { kind: 'agent', category: null, opened: 12, answered: 10, waiting: 2, median: 5400, p75: 30 * 3600, within_day: 0.75 },
+      { kind: 'agent', category: 'payment', opened: 8, answered: 7, waiting: 1, median: 1800, p75: 4 * 3600, within_day: 0.875 },
+      { kind: 'partner', category: null, opened: 0, answered: 0, waiting: 0, median: null, p75: null, within_day: null },
+    ]);
+  }
   async supportTicket(id) {
     const t = (s.tickets ?? []).find((x) => x.id === id);
     if (!t) return fail('not_found');

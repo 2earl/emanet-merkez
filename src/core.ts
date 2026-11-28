@@ -512,6 +512,18 @@ export interface ActivationChecklist {
 export type TicketStatus = 'open' | 'answered' | 'closed';
 export type RequesterKind = 'agent' | 'partner';
 
+/** First-answer times over the last 30 days (core `answerTimes`); category null is the whole side. */
+export interface AnswerTimes {
+  kind: RequesterKind;
+  category: string | null;
+  opened: number;
+  answered: number;
+  waiting: number;
+  median: number | null;
+  p75: number | null;
+  within_day: number | null;
+}
+
 export interface TicketRow {
   id: string;
   requester_kind: RequesterKind;
@@ -1001,6 +1013,7 @@ export interface ControlApi {
     mine?: string;
   }): Promise<Result<TicketRow[]>>;
   supportTicket(ticketId: string): Promise<Result<TicketThread>>;
+  supportTimes(): Promise<Result<AnswerTimes[]>>;
   supportReply(
     staffId: string,
     ticketId: string,
