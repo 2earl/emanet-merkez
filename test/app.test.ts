@@ -864,6 +864,8 @@ describe('system', () => {
     expect(page).toContain('Failing');
     expect(page).toContain('Not running');
     expect(page).toContain('webhook.disabled');
+    expect(page).toContain('Places not in the list');
+    expect(page).toContain('Atlantis');
     expect((await request('/system')).headers.get('Location')).toBe('/signin?return=%2Fsystem');
   });
 

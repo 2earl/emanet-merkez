@@ -521,6 +521,13 @@ export type TicketStatus = 'open' | 'answered' | 'closed';
 export type RequesterKind = 'agent' | 'partner';
 
 /** First-answer times over the last 30 days (core `answerTimes`); category null is the whole side. */
+/** A case place core can't match to a province and district (core `unmatchedPlaces`). */
+export interface UnmatchedPlace {
+  city: string;
+  district: string;
+  cases: number;
+}
+
 export interface AnswerTimes {
   kind: RequesterKind;
   category: string | null;
@@ -1022,6 +1029,7 @@ export interface ControlApi {
   }): Promise<Result<TicketRow[]>>;
   supportTicket(ticketId: string): Promise<Result<TicketThread>>;
   supportTimes(): Promise<Result<AnswerTimes[]>>;
+  unmatchedPlaces(): Promise<Result<UnmatchedPlace[]>>;
   supportReply(
     staffId: string,
     ticketId: string,

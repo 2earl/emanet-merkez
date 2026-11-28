@@ -548,6 +548,9 @@ export class ControlApi extends WorkerEntrypoint {
     const all = s.tickets ?? [];
     return ok(all.filter((t) => (filter.status === 'active' ? t.status !== 'closed' : !filter.status || t.status === filter.status)).filter((t) => !filter.kind || t.requester_kind === filter.kind).filter((t) => !filter.mine || t.assigned_to === filter.mine));
   }
+  async unmatchedPlaces() {
+    return ok([{ city: 'Atlantis', district: 'Merkez', cases: 2 }]);
+  }
   async supportTimes() {
     return ok([
       { kind: 'agent', category: null, opened: 12, answered: 10, waiting: 2, median: 5400, p75: 30 * 3600, within_day: 0.75 },

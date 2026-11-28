@@ -4,6 +4,7 @@ import type {
   Inventory,
   KycCheck,
   OpsOverview,
+  UnmatchedPlace,
   PrivacyRequest,
   BalanceRow,
   EvidenceKind,
@@ -1631,7 +1632,26 @@ export function privacyPage(
 /** Jobs run every 5 or 10 minutes: one silent for longer than this has stopped. */
 const STALE_SECONDS = 30 * 60;
 
-export function systemPage(nav: Nav, o: OpsOverview, now: number): string {
+/** Places written before the list of provinces that still match nothing in it. */
+function placesPanel(unmatched: UnmatchedPlace[] | null): string {
+  if (unmatched === null) return '';
+  if (unmatched.length === 0) {
+    return `<h2>Places</h2><p class="panel">Every case place is a province and one of its districts.</p>`;
+  }
+  return `<h2>Places not in the list</h2>
+    <p class="hint">Case places whose city isn’t one of Turkey’s 81 provinces, or whose district isn’t in that province. Other spellings are corrected once a day; these match nothing. Agents filtering by place miss them. Ask the company to send the case again with the right place.</p>
+    <div class="table-wrap"><table><thead><tr><th>City</th><th>District</th><th class="num">Cases</th></tr></thead><tbody>
+      ${unmatched.map((p) => `<tr><td>${data(p.city)}</td><td>${data(p.district)}</td><td class="num" translate="no">${String(p.cases)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+export function systemPage(
+  nav: Nav,
+  o: OpsOverview,
+  now: number,
+  /** Case places core can't match to a province and district; null before core offers them. */
+  unmatched: UnmatchedPlace[] | null = null,
+): string {
   const jobs =
     o.heartbeats.length === 0
       ? '<p class="panel">No job has reported yet.</p>'
@@ -1677,6 +1697,7 @@ export function systemPage(nav: Nav, o: OpsOverview, now: number): string {
        ${tile(o.queues.files_due, 'Files waiting to be deleted')}
      </div>
      <h2>Jobs</h2>${jobs}
-     <h2>Errors and warnings</h2>${events}`,
+     <h2>Errors and warnings</h2>${events}
+     ${placesPanel(unmatched)}`,
   );
 }
