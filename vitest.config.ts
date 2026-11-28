@@ -102,7 +102,7 @@ const SPECS = {
   withholding_individual_bp: ['money', 'bp', 0, 0, 5000], withholding_sole_trader_bp: ['money', 'bp', 0, 0, 5000],
   withholding_company_bp: ['money', 'bp', 0, 0, 5000],
   evidence_retention_days: ['privacy', 'days', 3650, 365, 7300], failed_claim_evidence_days: ['privacy', 'days', 30, 7, 365],
-  place_retention_days: ['privacy', 'days', 30, 1, 365], erasure_archive_days: ['privacy', 'days', 3650, 180, 3650], abandoned_onboarding_days: ['privacy', 'days', 90, 7, 365], support_retention_days: ['privacy', 'days', 730, 90, 3650],
+  place_retention_days: ['privacy', 'days', 30, 1, 365], erasure_archive_days: ['privacy', 'days', 3650, 180, 3650], abandoned_onboarding_days: ['privacy', 'days', 90, 7, 365], support_retention_days: ['privacy', 'days', 730, 90, 3650], invitation_request_days: ['privacy', 'days', 365, 30, 3650],
   privacy_request_days: ['privacy', 'days', 30, 1, 30],
   alert_interval_minutes: ['operations', 'minutes', 60, 15, 1440], ops_keep_days: ['operations', 'days', 30, 7, 365],
   require_signoffs: ['operations', 'switch', 1, 0, 1],
@@ -204,7 +204,18 @@ function seed() {
       ['ob-progress', onboarding('ob-progress', 'in_progress', 'admin-1', t)],
       ['ob-invited', onboarding('ob-invited', 'invited', 'admin-1', t)],
     ]),
+    invitationRequests: new Map([
+      ['req-new', invitationRequest('req-new', 'new', t)],
+      ['req-old', { ...invitationRequest('req-old', 'declined', t), handled_by: 'admin-2', handled_at: t - 3600, staff_note: 'Not a creditor' }],
+    ]),
+    mailRoute: null,
   };
+}
+function invitationRequest(id, status, t) {
+  return { id, user_id: 'asker-1', company: 'Firma Varlık A.Ş.', kind: 'vys', contact_name: 'Zeynep Kaya',
+    contact_email: 'zeynep@firma.example', phone: '+90 212 555 00 00', job_title: 'Hukuk Müdürü', volume: 'medium',
+    message: 'Yaklaşık 300 dosyamız var.', locale: 'tr', status, handled_by: null, handled_at: null,
+    staff_note: null, onboarding_id: null, created_at: t - 7200 };
 }
 function onboarding(id, status, invitedBy, t) {
   const signed = status === 'signed';
@@ -624,6 +635,7 @@ export class ControlApi extends WorkerEntrypoint {
         { key: 'case_places', days: 30, due: 5, held: 1 },
         { key: 'archive', days: 3650, due: 0, held: 0 },
         { key: 'support', days: 730, due: 0, held: 0 },
+        { key: 'invitation_requests', days: 365, due: 0, held: 0 },
       ],
       files_waiting: 3,
       open_holds: 1,
@@ -785,14 +797,40 @@ export class ControlApi extends WorkerEntrypoint {
     s.provider = { details: input, updated_by: staffId, updated_at: now() };
     return ok(input);
   }
-  async inviteCompany(staffId, input) {
-    log('inviteCompany', [staffId, input]);
+  async invitationRequests(status) {
+    return ok([...s.invitationRequests.values()].filter((r) => !status || r.status === status));
+  }
+  async invitationRequest(id) { const r = s.invitationRequests.get(id); return r ? ok(r) : fail('not_found'); }
+  async declineInvitationRequest(staffId, id, input) {
+    log('declineInvitationRequest', [staffId, id, input]);
+    const r = s.invitationRequests.get(id);
+    if (!r) return fail('not_found');
+    if (r.status !== 'new') return fail('already_handled');
+    Object.assign(r, { status: 'declined', handled_by: staffId, handled_at: now(), staff_note: input.note ?? null });
+    return ok(null);
+  }
+  async mailRoutes() {
+    const m = s.mailRoute;
+    return ok([{ key: 'invitation_requests', address: m ? m.address : 'kurumsal-ekip@emanet.dev', default: 'kurumsal-ekip@emanet.dev',
+      updated_by: m ? m.by : null, updated_at: m ? m.at : null }]);
+  }
+  async setMailRoute(staffId, key, address) {
+    log('setMailRoute', [staffId, key, address]);
+    if (key !== 'invitation_requests') return fail('unknown_route');
+    if (!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(address)) return fail('invalid_email');
+    s.mailRoute = { address: address.toLowerCase(), by: staffId, at: now() };
+    return ok(null);
+  }
+  async inviteCompany(staffId, input, requestId) {
+    log('inviteCompany', [staffId, input, requestId]);
     if (!input.company) return fail('missing_company');
     for (const o of s.onboardings.values()) if (o.contact_email === input.contactEmail && ['invited', 'in_progress', 'signed'].includes(o.status)) return fail('already_invited');
     const id = 'ob-' + crypto.randomUUID().slice(0, 8);
     const o = onboarding(id, 'invited', staffId, now());
     Object.assign(o, { company: input.company, contact_name: input.contactName, contact_email: input.contactEmail, price_list: input.priceList });
     s.onboardings.set(id, o);
+    const asked = requestId ? s.invitationRequests.get(requestId) : null;
+    if (asked && asked.status === 'new') Object.assign(asked, { status: 'invited', handled_by: staffId, handled_at: now(), onboarding_id: id });
     return ok({ id, emailed: true });
   }
   async onboardings(status) {

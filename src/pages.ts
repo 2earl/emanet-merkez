@@ -285,6 +285,7 @@ export interface Today {
   onboardingsSigned: number;
   /** Support messages waiting for staff. */
   supportWaiting?: number;
+  requestsWaiting?: number;
 }
 
 const REVIEW_LABEL: Record<ReviewItem['kind'], string> = {
@@ -420,6 +421,12 @@ export function today(
     ),
     row('/support?status=open', support, 'Support messages to answer', 'mail'),
     row('/onboarding?status=signed', t.onboardingsSigned, 'Companies to approve', 'onboarding'),
+    row(
+      '/onboarding/requests',
+      t.requestsWaiting ?? 0,
+      'Invitation requests to answer',
+      'onboarding',
+    ),
     row('/agents?status=kyc_pending', t.agentsWaiting, 'Agents waiting for KYC', 'agents'),
     row('/money#payouts', t.payoutsReady, 'Payouts to order', 'wallet'),
     row('/money#payouts', t.payoutsApproved, 'Payouts to send', 'money'),

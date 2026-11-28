@@ -2,6 +2,9 @@ import type { Hono } from 'hono';
 import {
   ONBOARDING_STATUSES,
   PARTNER_KINDS,
+  REQUEST_STATUSES,
+  type InvitationRequest,
+  type RequestStatus,
   type Permission,
   core,
   type OnboardingStatus,
@@ -11,6 +14,7 @@ import {
 import { parsePriceList } from './forms';
 import type { AppContext, AppEnv } from './http';
 import * as pages from './onboarding-pages';
+import * as requests from './request-pages';
 import type { Nav } from './pages';
 
 /**
@@ -44,11 +48,27 @@ export function registerOnboarding(app: Hono<AppEnv>, d: Deps): void {
     status: 200 | 409 | 422 = 200,
   ) => {
     const filter = statusOf(c.req.query('status'));
-    const [rows, provider] = await Promise.all([
+    const requestId = values.request_id ?? c.req.query('request') ?? '';
+    const [rows, provider, waiting, asked] = await Promise.all([
       core(c.env).onboardings(filter),
       core(c.env).provider(),
+      core(c.env).invitationRequests('new'),
+      requestId ? core(c.env).invitationRequest(requestId) : null,
     ]);
     if (!rows.ok) throw new Error(`core: ${rows.error}`);
+    // Inviting from a request: its organization and contact fill the form, unless already sent.
+    const fromRequest: InvitationRequest | null =
+      asked?.ok && asked.value.status === 'new' ? asked.value : null;
+    const filled =
+      fromRequest && Object.keys(values).length === 0
+        ? {
+            company: fromRequest.company,
+            kind: fromRequest.kind,
+            contact_name: fromRequest.contact_name,
+            contact_email: fromRequest.contact_email,
+            locale: fromRequest.locale,
+          }
+        : values;
     return c.html(
       pages.onboardingList(
         d.nav(c),
@@ -56,8 +76,10 @@ export function registerOnboarding(app: Hono<AppEnv>, d: Deps): void {
         filter,
         d.may(c, 'emanet:control.partners'),
         message,
-        values,
+        filled,
         provider.ok && provider.value === null,
+        waiting.ok ? waiting.value : [],
+        fromRequest,
       ),
       status,
     );
@@ -71,16 +93,20 @@ export function registerOnboarding(app: Hono<AppEnv>, d: Deps): void {
     const v = await d.formValues(c);
     const prices = parsePriceList(v.default ?? '', v.rules ?? '');
     if (!prices.ok) return showList(c, prices.error, v, 422);
-    const result = await core(c.env).inviteCompany(d.uid(c), {
-      company: v.company ?? '',
-      kind: PARTNER_KINDS.includes(v.kind as PartnerKind) ? (v.kind as PartnerKind) : 'other',
-      contactName: v.contact_name ?? '',
-      contactEmail: v.contact_email ?? '',
-      locale: v.locale === 'en' ? 'en' : 'tr',
-      priceList: prices.value,
-      reconfirmDays: Number(v.reconfirm_days) || 14,
-      ...(v.note ? { note: v.note } : {}),
-    });
+    const result = await core(c.env).inviteCompany(
+      d.uid(c),
+      {
+        company: v.company ?? '',
+        kind: PARTNER_KINDS.includes(v.kind as PartnerKind) ? (v.kind as PartnerKind) : 'other',
+        contactName: v.contact_name ?? '',
+        contactEmail: v.contact_email ?? '',
+        locale: v.locale === 'en' ? 'en' : 'tr',
+        priceList: prices.value,
+        reconfirmDays: Number(v.reconfirm_days) || 14,
+        ...(v.note ? { note: v.note } : {}),
+      },
+      ...(v.request_id ? [v.request_id] : []),
+    );
     if (!result.ok) {
       return showList(
         c,
@@ -91,6 +117,57 @@ export function registerOnboarding(app: Hono<AppEnv>, d: Deps): void {
     }
     return c.redirect(
       `/onboarding/${result.value.id}?done=${result.value.emailed ? 'invited' : 'invited_unsent'}`,
+      303,
+    );
+  });
+
+  // ---- Invitation requests (before /onboarding/:id, which would take "requests") ----------------
+
+  app.get('/onboarding/requests', async (c) => {
+    const asked = c.req.query('status');
+    const filter: RequestStatus | null =
+      asked === 'all'
+        ? null
+        : REQUEST_STATUSES.includes(asked as RequestStatus)
+          ? (asked as RequestStatus)
+          : 'new';
+    const rows = await core(c.env).invitationRequests(filter);
+    if (!rows.ok) throw new Error(`core: ${rows.error}`);
+    return c.html(requests.requestList(d.nav(c), rows.value, filter));
+  });
+
+  const showRequest = async (c: AppContext, message: string | null, status: 200 | 409 = 200) => {
+    const found = await core(c.env).invitationRequest(c.req.param('id') ?? '');
+    if (!found.ok) return d.notFound(c);
+    return c.html(
+      requests.requestDetail(
+        d.nav(c),
+        found.value,
+        d.may(c, 'emanet:control.partners'),
+        d.done(c),
+        message,
+      ),
+      status,
+    );
+  };
+
+  app.get('/onboarding/requests/:id', (c) => showRequest(c, null));
+
+  app.post('/onboarding/requests/:id/decline', async (c) => {
+    const denied = d.changer(c);
+    if (denied) return denied;
+    const v = await d.formValues(c);
+    const id = c.req.param('id');
+    const result = await core(c.env).declineInvitationRequest(d.uid(c), id, {
+      ...(v.note?.trim() ? { note: v.note.trim() } : {}),
+      tell: v.tell === '1',
+    });
+    if (!result.ok) {
+      if (result.error === 'not_found') return d.notFound(c);
+      return showRequest(c, d.errorText(result.error), 409);
+    }
+    return c.redirect(
+      `/onboarding/requests/${id}?done=${v.tell === '1' ? 'request_declined' : 'request_declined_quietly'}`,
       303,
     );
   });

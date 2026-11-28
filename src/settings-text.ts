@@ -35,6 +35,7 @@ export const SETTING_KEYS = [
   'place_retention_days',
   'erasure_archive_days',
   'support_retention_days',
+  'invitation_request_days',
   'abandoned_onboarding_days',
   'privacy_request_days',
   'alert_interval_minutes',
@@ -90,6 +91,7 @@ export const SETTING_UNITS: Record<SettingKey, SettingUnit> = {
   place_retention_days: 'days',
   erasure_archive_days: 'days',
   support_retention_days: 'days',
+  invitation_request_days: 'days',
   abandoned_onboarding_days: 'days',
   privacy_request_days: 'days',
   alert_interval_minutes: 'minutes',
@@ -475,6 +477,16 @@ export const SETTING_TEXT: Record<SettingKey, Both<Words>> = {
     tr: {
       label: 'Kapanan destek mesajını saklama süresi',
       help: 'Bir destek mesajı ve yanıtları, kapandıktan bu kadar süre sonra silinir. Görevli üzerinde yasal saklama varsa onun mesajları tutulur. İnsanlar mesajlara kişisel bilgi yazar; kısa süre daha güvenlidir. 730 gün, bir ödeme uyuşmazlığını karşılar.',
+    },
+  },
+  invitation_request_days: {
+    en: {
+      label: 'Keep an answered invitation request for',
+      help: 'What someone wrote when asking for an invitation (name, address, phone, message) is erased this long after staff invite or decline. An unanswered request stays until it is answered.',
+    },
+    tr: {
+      label: 'Yanıtlanan davet isteğini saklama süresi',
+      help: 'Davet isterken yazılanlar (ad, adres, telefon, mesaj), personel davet ettikten ya da reddettikten bu kadar süre sonra silinir. Yanıtlanmamış istek yanıtlanana kadar kalır.',
     },
   },
   abandoned_onboarding_days: {

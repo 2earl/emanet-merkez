@@ -7,7 +7,9 @@ import {
   type OnboardingDetail,
   type OnboardingRow,
   type OnboardingStatus,
+  type InvitationRequest,
 } from './core';
+import { waitingRequests } from './request-pages';
 import { pageHead, tabs } from './dash';
 import { icon } from './icons';
 import {
@@ -56,6 +58,8 @@ export function onboardingList(
   message: string | null,
   values: Record<string, string>,
   providerMissing: boolean,
+  requests: InvitationRequest[] = [],
+  fromRequest: InvitationRequest | null = null,
 ): string {
   const filters = tabs('Companies by status', [
     { href: '/onboarding', label: 'All', current: filter === null },
@@ -84,8 +88,10 @@ export function onboardingList(
   const form = canChange
     ? `<section class="card" id="invite"><div class="card-head"><h2>Invite a company</h2></div><div class="card-body">
        <p class="hint">Emanet emails the contact a link, valid for 14 days, with reminders after 3 and 7 days. They sign in with that address, create the company’s organization, give its details and documents, and accept the agreement with these fees. Another admin then approves it here.</p>
+       ${fromRequest ? `<p class="notice">Filled in from the request for ${data(fromRequest.company)}, sent by ${data(fromRequest.contact_name)}. Check the name and address, add the fees, then send.</p>` : ''}
        ${error(message)}
        <form method="post" action="/onboarding" class="stack">
+         ${fromRequest ? `<input type="hidden" name="request_id" value="${attr(fromRequest.id)}">` : ''}
          <div class="grid2">
            <label>Company <input name="company" required maxlength="200" value="${v('company')}"></label>
            <label>Kind <select name="kind">${PARTNER_KINDS.map(
@@ -114,11 +120,12 @@ export function onboardingList(
       lede: 'Companies join by invitation: they accept the agreement, and a second staff member approves them.',
       ...(canChange
         ? {
-            actions: `<a class="button" href="#invite">${icon('plus')}<span>Invite a company</span></a>`,
+            actions: `<a class="button secondary" href="/onboarding/requests">${icon('mail')}<span>Invitation requests</span>${requests.length ? ` <span class="count" translate="no">${String(requests.length)}</span>` : ''}</a><a class="button" href="#invite">${icon('plus')}<span>Invite a company</span></a>`,
           }
         : {}),
     })}
      ${providerMissing ? '<p class="error">Companies can’t accept the agreement until 2earl’s company details are set. <a href="/settings">Set them in Settings</a></p>' : ''}
+     ${waitingRequests(requests)}
      <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>${form}`,
   );
 }

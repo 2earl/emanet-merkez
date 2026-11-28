@@ -662,6 +662,12 @@ const RETENTION_TEXT: Record<RetentionRow['key'], [string, string, string, strin
     'After the ticket closes',
     'Talep kapandıktan sonra',
   ],
+  invitation_requests: [
+    'Invitation requests from people without an organization',
+    'Kurumu olmayanların davet istekleri',
+    'After staff answer the request',
+    'İstek yanıtlandıktan sonra',
+  ],
   archive: [
     'Sealed archive of erased agents',
     'Silinen görevlilerin mühürlü arşivi',

@@ -583,7 +583,8 @@ export interface RetentionRow {
     | 'agent_documents'
     | 'case_places'
     | 'archive'
-    | 'support';
+    | 'support'
+    | 'invitation_requests';
   days: number;
   due: number;
   held: number;
@@ -824,6 +825,40 @@ export interface Invitation {
   note?: string;
 }
 
+export type RequestStatus = 'new' | 'invited' | 'declined';
+export const REQUEST_STATUSES: readonly RequestStatus[] = ['new', 'invited', 'declined'];
+export type RequestVolume = 'small' | 'medium' | 'large';
+
+/** Someone without an organization asking to join (emanet-core src/invitation-requests.ts). */
+export interface InvitationRequest {
+  id: string;
+  user_id: string;
+  company: string;
+  kind: PartnerKind;
+  contact_name: string;
+  contact_email: string;
+  phone: string | null;
+  job_title: string | null;
+  volume: RequestVolume | null;
+  message: string | null;
+  locale: 'tr' | 'en';
+  status: RequestStatus;
+  handled_by: string | null;
+  handled_at: number | null;
+  staff_note: string | null;
+  onboarding_id: string | null;
+  created_at: number;
+}
+
+/** Where mail to a 2earl team goes (emanet-core src/mail-routes.ts). */
+export interface MailRouteView {
+  key: 'invitation_requests';
+  address: string;
+  default: string;
+  updated_by: string | null;
+  updated_at: number | null;
+}
+
 /** 2earl's own company details, as the agreement names it (emanet-core src/provider.ts). */
 export interface Provider {
   name: string;
@@ -851,7 +886,17 @@ export interface ControlApi {
   inviteCompany(
     staffId: string,
     input: Invitation,
+    requestId?: string,
   ): Promise<Result<{ id: string; emailed: boolean }>>;
+  invitationRequests(status: RequestStatus | null): Promise<Result<InvitationRequest[]>>;
+  invitationRequest(id: string): Promise<Result<InvitationRequest>>;
+  declineInvitationRequest(
+    staffId: string,
+    id: string,
+    input: { note?: string; tell?: boolean },
+  ): Promise<Result<null>>;
+  mailRoutes(): Promise<Result<MailRouteView[]>>;
+  setMailRoute(staffId: string, key: string, address: string): Promise<Result<null>>;
   onboardings(status: OnboardingStatus | null): Promise<Result<OnboardingRow[]>>;
   onboarding(id: string): Promise<Result<OnboardingDetail>>;
   resendInvitation(staffId: string, id: string): Promise<Result<{ emailed: boolean }>>;

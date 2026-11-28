@@ -3,7 +3,7 @@
  * both languages where they are used (src/settings-text.ts, src/guide.ts) and the blocks are
  * marked translate="no"; the short labels shared with other pages still come from the catalogue.
  */
-import type { PayoutRule, Provider, ProviderRecord, SettingInfo } from './core';
+import type { MailRouteView, PayoutRule, Provider, ProviderRecord, SettingInfo } from './core';
 import { CHAPTERS, withValues, type Chapter } from './guide';
 import { icon, scene, type IconName } from './icons';
 import { currentLocale } from './i18n';
@@ -96,6 +96,7 @@ export function settingsPage(
   provider: ProviderRecord | null,
   providerValues: Partial<Record<keyof Provider, string>> | null,
   dev: { until: number | null; act: boolean } | null = null,
+  routes: MailRouteView[] = [],
 ): string {
   const act = canChange && fresh;
   const l = locale();
@@ -134,6 +135,43 @@ export function settingsPage(
              </dl></div>`
            : ''
      }</section>`;
+
+  const routeName: Record<MailRouteView['key'], [string, string]> = {
+    invitation_requests: [
+      L('Invitation requests', 'Davet istekleri'),
+      L(
+        'A person without an organization asked for an invitation. The email names the organization and links to the request; it has no contact details.',
+        'Kurumu olmayan biri davet istedi. E-posta kurumu adlandırır ve isteğe bağlantı verir; iletişim bilgisi içermez.',
+      ),
+    ],
+  };
+  const mailSection = `<section id="g-mail" class="setting-group" translate="no"><h2>${icon('mail')}<span>${esc(L('Where emails go', 'E-postalar nereye gider'))}</span></h2>
+     <p class="hint">${esc(L('Emanet emails 2earl’s teams at these addresses. Use a shared team address, not one person’s, so nothing waits on someone’s holiday. A change is recorded in the audit log.', 'Emanet, 2earl ekiplerine bu adreslerden e-posta gönderir. Bir kişinin değil, ekibin ortak adresini kullanın; kimsenin izni yüzünden bir şey beklemesin. Her değişiklik denetim kaydına işlenir.'))}</p>
+     <div class="settings-form">${routes
+       .map((r) => {
+         const [name, help] = routeName[r.key];
+         const changed = r.address !== r.default;
+         const meta = `${esc(L('Default', 'Varsayılan'))}: ${esc(r.default)}${r.updated_at ? ` · ${esc(L('changed', 'değiştirildi'))} ${day(r.updated_at)}${r.updated_by ? ` · ${data(r.updated_by)}` : ''}` : ''}`;
+         return `<div class="setting wide${changed ? ' changed' : ''}" id="m-${r.key}">
+           <div class="setting-text">
+             <h3>${esc(name)}${changed ? ` <span class="status pending">${esc(L('Changed', 'Değiştirildi'))}</span>` : ''}</h3>
+             <p>${esc(help)}</p>
+             <p class="setting-meta">${meta}</p>
+           </div>
+           <div class="setting-value">${
+             act
+               ? `<form method="post" action="/settings/mail-route" class="stack">
+                   <input type="hidden" name="key" value="${r.key}">
+                   <label class="visually-hidden" for="m-${r.key}-address">${esc(name)}</label>
+                   <input id="m-${r.key}-address" type="email" name="address" required maxlength="254" value="${attr(r.address)}">
+                   <button type="submit">${esc(L('Save', 'Kaydet'))}</button>
+                 </form>`
+               : `<strong class="setting-now">${esc(r.address)}</strong>`
+           }</div>
+         </div>`;
+       })
+       .join('')}</div>
+   </section>`;
 
   const groups = SETTING_GROUPS.map((group) => {
     const words = GROUP_TEXT[group][l];
@@ -202,6 +240,7 @@ export function settingsPage(
   const toc = `<nav class="toc" aria-labelledby="toc-title" translate="no">
       <strong id="toc-title">${esc(L('On this page', 'Bu sayfada'))}</strong>
       <a href="#g-company">${esc(L('Company details', 'Şirket bilgileri'))}</a>
+      <a href="#g-mail">${esc(L('Where emails go', 'E-postalar nereye gider'))}</a>
       ${SETTING_GROUPS.map((g) => `<a href="#g-${g}">${esc(GROUP_TEXT[g][l].label)}</a>`).join('')}
       <a href="#g-pay">${esc(L('Agents’ pay', 'Görevli ödemesi'))}</a>
       ${dev ? `<a href="#g-dev">${esc(L('Development mode', 'Geliştirme modu'))}</a>` : ''}
@@ -218,6 +257,7 @@ export function settingsPage(
      ${canChange && !fresh ? confirmFirst('/settings') : ''}
      <div class="with-toc">${toc}<div class="toc-body">
        ${providerSection}
+       ${mailSection}
        ${groups}
        ${devSection}
        ${paySection}

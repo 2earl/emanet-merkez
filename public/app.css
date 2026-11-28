@@ -1972,6 +1972,11 @@ button:has(> .icon),
   border-bottom: 0;
 }
 
+/* An email address needs more room than a number. */
+.setting.wide {
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+}
+
 .setting:target {
   background: var(--tint);
 }
@@ -2033,7 +2038,8 @@ button:has(> .icon),
 }
 
 @media (max-width: 40rem) {
-  .setting {
+  .setting,
+  .setting.wide {
     grid-template-columns: 1fr;
   }
 }

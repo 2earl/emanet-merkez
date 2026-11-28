@@ -18,6 +18,54 @@ export const tr: Catalog = {
   ],
   monthsShort: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
   messages: {
+    'Answered by': 'Yanıtlayan',
+    'Answered on': 'Yanıt tarihi',
+    '100 to 1,000 a year': 'Yılda 100 ile 1.000',
+    'Up to 100 a year': 'Yılda 100’e kadar',
+    'More than 1,000 a year': 'Yılda 1.000’den fazla',
+    'Not said': 'Belirtilmedi',
+    'All requests': 'Tüm istekler',
+    Asked: 'İstendi',
+    Decline: 'Reddet',
+    'Decline the request': 'İsteği reddet',
+    Declined: 'Reddedildi',
+    'Declined. They are emailed that 2earl can’t go ahead now.':
+      'Reddedildi. Kendisine 2earl’ün şimdilik ilerleyemeyeceği e-postayla bildirildi.',
+    'Declined. They were not emailed.': 'Reddedildi. Kendisine e-posta gönderilmedi.',
+    'Email them that 2earl can’t go ahead now':
+      '2earl’ün şimdilik ilerleyemeyeceğini e-postayla bildir',
+    'Filled in from the request for <0/>, sent by <1/>. Check the name and address, add the fees, then send.':
+      '<0/> için <1/> tarafından gönderilen istekten dolduruldu. Adı ve adresi kontrol edin, ücretleri ekleyin, sonra gönderin.',
+    Handled: 'Yanıtlandı',
+    'Internal note': 'İç not',
+    'Internal note (optional)': 'İç not (isteğe bağlı)',
+    'Invitation requests': 'Davet istekleri',
+    'Invitation requests to answer': 'Yanıtlanacak davet istekleri',
+    'New invitation requests': 'Yeni davet istekleri',
+    Invite: 'Davet et',
+    'Invite this organization': 'Bu kurumu davet et',
+    New: 'Yeni',
+    'No new requests.': 'Yeni istek yok.',
+    'No requests here.': 'Burada istek yok.',
+    'Only owners and admins invite or decline.':
+      'Yalnızca sahipler ve yöneticiler davet eder ya da reddeder.',
+    'Only staff see it. The person is never told the reason.':
+      'Yalnızca personel görür. Kişiye gerekçe asla söylenmez.',
+    'Opens the invitation form with this organization and contact filled in. Add the fees, then send it. The request is marked invited when the invitation goes out.':
+      'Davet formunu bu kurum ve kişi doldurulmuş olarak açar. Ücretleri ekleyin, sonra gönderin. Davet gidince istek davet edildi olarak işaretlenir.',
+    'People who signed in to Emanet Kurumsal without an organization and asked 2earl to invite theirs. Invite the ones that fit; decline the rest.':
+      'Emanet Kurumsal’a kurumu olmadan giriş yapıp 2earl’den kurumunu davet etmesini isteyenler. Uygun olanları davet edin, diğerlerini reddedin.',
+    Phone: 'Telefon',
+    'Requests by status': 'Durumlarına göre istekler',
+    'Saved. Emails go to the new address from now on.':
+      'Kaydedildi. E-postalar bundan sonra yeni adrese gider.',
+    'That isn’t an email address.': 'Bu bir e-posta adresi değil.',
+    'There is no such email route.': 'Böyle bir e-posta yönü yok.',
+    'This request was already handled.': 'Bu istek zaten yanıtlandı.',
+    Vehicles: 'Araçlar',
+    'What they wrote': 'Ne yazdılar',
+    'Who is asking': 'Kim istiyor',
+    'Nothing beyond the form.': 'Formdakilerden başka bir şey yok.',
     'Give the reply a name of 2 to 60 characters, in both languages.':
       'Yanıta iki dilde de 2 ile 60 karakter arasında bir ad verin.',
     'Choose who the reply is offered for.': 'Yanıtın kimin için sunulacağını seçin.',

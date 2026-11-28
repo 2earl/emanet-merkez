@@ -269,6 +269,39 @@ describe('Turkish', () => {
     await send('/onboarding/ob-invited/resend', second);
     await get('/onboarding?status=expired', admin);
 
+    // Invitation requests: lists, a new one, a declined one, inviting from one, declining.
+    await get('/onboarding/requests', admin);
+    await get('/onboarding/requests?status=all', support);
+    await get('/onboarding/requests?status=invited', admin);
+    await get('/onboarding/requests/req-new', admin);
+    await get('/onboarding/requests/req-new', support);
+    await get('/onboarding/requests/req-old', admin);
+    await get('/onboarding?request=req-new', admin);
+    await send('/onboarding/requests/req-old/decline', second, { note: '' });
+    for (const done of ['request_declined', 'request_declined_quietly']) {
+      await get(`/onboarding/requests/req-old?done=${done}`, admin);
+    }
+    await send('/onboarding', second, {
+      company: 'Firma Varlık A.Ş.',
+      kind: 'vys',
+      contact_name: 'Zeynep Kaya',
+      contact_email: 'zeynep@firma.example',
+      locale: 'tr',
+      reconfirm_days: '14',
+      default: '100',
+      rules: '',
+      request_id: 'req-new',
+    });
+    await get('/onboarding/requests/req-new', admin);
+    await get('/onboarding/requests', admin);
+    await send('/settings/mail-route', second, { key: 'invitation_requests', address: 'nope' });
+    await send('/settings/mail-route', second, { key: 'other', address: 'a@b.example' });
+    await send('/settings/mail-route', second, {
+      key: 'invitation_requests',
+      address: 'ekip@emanet.dev',
+    });
+    await get('/settings?done=route_saved', second);
+
     // 2earl's company details: missing, a wrong field, set, read only.
     await get('/settings', support);
     const company = {
