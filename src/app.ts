@@ -214,6 +214,10 @@ const DONE: Record<string, string> = {
   resent: 'A new link was sent.',
   returned: 'Sent back. The contact is told what to change.',
   onboarded: 'Approved. The partner is active and the contact is told.',
+  onboarded_login:
+    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations on login.2earl.com.',
+  onboarded_paused:
+    'Approved, and the contact is told. The organization’s use of Emanet is paused in login: resume it there under Admin → Organizations.',
   declined: 'Rejected. The contact is told why.',
   cancelled: 'Cancelled.',
   request_declined: 'Declined. They are emailed that 2earl can’t go ahead now.',

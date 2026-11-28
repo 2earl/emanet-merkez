@@ -49,7 +49,17 @@ export class Authorization extends WorkerEntrypoint {
     return { permissions, roles: [], baseRole: role };
   }
   async testGive(uid, permissions) { extra.set(uid, permissions); }
+  // login's enrol: as the staff member who approved, if they may manage partners.
+  async enrol({ orgId, by }) {
+    const role = ROLES[by] ?? null;
+    const held = [...(role ? DEFAULTS[role] : []), ...(extra.get(by) ?? [])];
+    if (!held.includes('emanet:control.partners')) throw new Error('by doesn’t hold emanet:control.partners');
+    enrolled.push([orgId, by]);
+    return { status: 'active', enrolled: true };
+  }
+  async testEnrolled() { return enrolled; }
 }
+const enrolled = [];
 export class StaffDirectory extends WorkerEntrypoint {
   async roleOf(uid) { return ROLES[uid] ?? null; }
 }

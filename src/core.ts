@@ -49,6 +49,14 @@ export interface Authorization {
     orgId?: string;
     context?: { aal2At?: number | null; ip?: string | null };
   }): Promise<{ permissions: string[]; roles: string[]; baseRole: string | null }>;
+  /**
+   * Turns Emanet on for an organization in login (login DESIGN §4.35), as the staff member who
+   * approved it; login checks they hold emanet:control.partners.
+   */
+  enrol(query: {
+    orgId: string;
+    by: string;
+  }): Promise<{ status: 'active' | 'suspended'; enrolled: boolean }>;
 }
 export const authz = (env: Env): Authorization => env.AUTHZ as unknown as Authorization;
 
