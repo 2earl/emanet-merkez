@@ -1,3 +1,4 @@
+import { card, pageHead, split, stat, stats, tabs, wrapTables } from './dash';
 import type {
   AgentRow,
   AuditRow,
@@ -121,36 +122,77 @@ function devBanner(until: number): string {
   return `<p class="dev-banner" role="status" translate="no">${icon('alert')}<span><strong>${esc(L('Development mode is on.', 'Geliştirme modu açık.'))}</strong> ${esc(L(`Sign-off and document checks are lifted, and an inviter can approve their own company. It ends by itself at ${time} (Istanbul). Use test data only.`, `Onay ve belge kontrolleri kalktı; daveti gönderen kendi şirketini de onaylayabilir. Saat ${time} (İstanbul) olunca kendiliğinden kapanır. Yalnızca deneme verisi kullanın.`))} <a href="/settings#g-dev">${esc(L('Switch off', 'Kapat'))}</a></span></p>`;
 }
 
+const SECTION_LABEL: Record<Section, string> = {
+  home: 'Today',
+  reviews: 'Reviews',
+  onboarding: 'Onboarding',
+  support: 'Support',
+  partners: 'Partners',
+  agents: 'Agents',
+  money: 'Money',
+  settings: 'Settings',
+  audit: 'Audit',
+  privacy: 'Privacy',
+  system: 'System',
+  guide: 'Handbook',
+  readiness: 'Readiness',
+};
+
+const SECTION_GROUP: Record<Section, string> = {
+  home: 'Work',
+  reviews: 'Work',
+  onboarding: 'Work',
+  support: 'Work',
+  partners: 'Records',
+  agents: 'Records',
+  money: 'Records',
+  settings: 'Control',
+  audit: 'Control',
+  privacy: 'Control',
+  system: 'Control',
+  readiness: 'Control',
+  guide: 'Help',
+};
+
+/**
+ * Every staff page (2earl dashboard layout): the sections in a rail on the left (a menu on a
+ * phone), a top bar with where you are and the search, then the page.
+ */
 export function layout(title: string, nav: Nav, body: string): string {
-  const link = (key: Section, href: string, label: string, glyph: IconName) =>
-    `<a href="${href}"${nav.current === key ? ' aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`;
+  const link = (key: Section, href: string, glyph: IconName) =>
+    `<a href="${href}"${nav.current === key ? ' aria-current="page"' : ''}>${icon(glyph)}<span>${SECTION_LABEL[key]}</span></a>`;
   const group = (label: string) => `<span class="group">${label}</span>`;
   const sections = nav.role
-    ? `<form class="rail-search" method="get" action="/search" role="search"><label><span class="visually-hidden">Search</span>${icon('search')}<input name="q" type="search" minlength="2" placeholder="Search" autocomplete="off"></label></form>
-      <nav aria-label="Sections">
+    ? `<nav aria-label="Sections">
         ${group('Work')}
-        ${link('home', '/', 'Today', 'today')}
-        ${link('reviews', '/reviews', 'Reviews', 'reviews')}
-        ${link('onboarding', '/onboarding', 'Onboarding', 'onboarding')}
-        ${link('support', '/support', 'Support', 'mail')}
+        ${link('home', '/', 'today')}
+        ${link('reviews', '/reviews', 'reviews')}
+        ${link('onboarding', '/onboarding', 'onboarding')}
+        ${link('support', '/support', 'mail')}
         ${group('Records')}
-        ${link('partners', '/partners', 'Partners', 'partners')}
-        ${link('agents', '/agents', 'Agents', 'agents')}
-        ${link('money', '/money', 'Money', 'money')}
+        ${link('partners', '/partners', 'partners')}
+        ${link('agents', '/agents', 'agents')}
+        ${link('money', '/money', 'money')}
         ${group('Control')}
-        ${link('settings', '/settings', 'Settings', 'settings')}
-        ${link('audit', '/audit', 'Audit', 'audit')}
-        ${link('privacy', '/privacy', 'Privacy', 'privacy')}
-        ${link('system', '/system', 'System', 'system')}
-        ${link('readiness', '/readiness', 'Readiness', 'scale')}
+        ${link('settings', '/settings', 'settings')}
+        ${link('audit', '/audit', 'audit')}
+        ${link('privacy', '/privacy', 'privacy')}
+        ${link('system', '/system', 'system')}
+        ${link('readiness', '/readiness', 'scale')}
         ${group('Help')}
-        ${link('guide', '/guide', 'Handbook', 'guide')}
+        ${link('guide', '/guide', 'guide')}
       </nav>`
     : '';
-  const who = nav.signedIn
-    ? `<div class="who">${nav.role ? `<span class="role">${ROLE_LABEL[nav.role]}</span>` : ''}
+  const account = nav.signedIn
+    ? `<div class="account">${nav.role ? `<span><span class="who-name">2earl staff</span><span class="who-role">${ROLE_LABEL[nav.role]}</span></span>` : ''}
         <form method="post" action="/signout"><button class="link" type="submit">Sign out</button></form></div>`
-    : `<div class="who"><a class="button" href="/signin">Sign in</a></div>`;
+    : `<div class="account"><a class="button" href="/signin">Sign in</a></div>`;
+  const where = nav.current
+    ? `<p class="where">${SECTION_GROUP[nav.current]} / <strong>${SECTION_LABEL[nav.current]}</strong></p>`
+    : '';
+  const topbar = nav.role
+    ? `<div class="topbar">${where}<div class="tools"><form class="search" method="get" action="/search" role="search"><label><span class="visually-hidden">Search</span>${icon('search')}<input name="q" type="search" minlength="2" placeholder="Search plates, agents, companies" autocomplete="off"></label></form></div></div>`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -161,22 +203,28 @@ export function layout(title: string, nav: Nav, body: string): string {
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
-<body>
+<body class="shell">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
+<header class="rail">
   <a class="brand" href="/">${MARK}<span translate="no">Emanet Merkez</span></a>
-  ${sections}
-  ${who}
+  ${
+    nav.role
+      ? `<details class="menu"><summary>${icon('menu')}<span>Menu</span></summary></details><div class="menu-body">${sections}${account}</div>`
+      : account
+  }
 </header>
+<div class="frame">
+${topbar}
 <main id="main">
 ${nav.dev ? devBanner(nav.dev) : ''}
-${body}
+${wrapTables(body)}
 </main>
 <footer>
   <span>2earl staff only. Every change is recorded with your name. Times are Turkey time.</span>
   <span><a href="https://emanet.dev/gizlilik">Privacy notice</a> · <a href="https://emanet.dev/kullanim-sartlari">Terms of use</a></span>
   ${languageSwitcher()}
 </footer>
+</div>
 </body>
 </html>`;
 }
@@ -345,59 +393,99 @@ export function today(
   /** More to do, drawn elsewhere: answers from agents (src/pages-requests.ts). */
   extra = '',
 ): string {
-  // What has work in it comes first; empty tiles stay, dimmed, so the layout is familiar.
-  const tile = (href: string, count: number, label: string, glyph: IconName) => ({
+  // What has work in it comes first; empty rows stay, dimmed, so the list is familiar.
+  const row = (href: string, count: number, label: string, glyph: IconName) => ({
     count,
-    html: `<a href="${href}"${count === 0 ? ' class="zero"' : ''}>${icon(glyph)}<strong translate="no">${String(count)}</strong><span>${label}</span></a>`,
+    html: `<li${count === 0 ? ' class="is-quiet"' : ''}><a class="row-link" href="${href}"><span class="row-icon">${icon(glyph)}</span><span class="row-text"><strong>${label}</strong></span><span class="row-end"><span class="num" translate="no">${String(count)}</span></span></a></li>`,
   });
   const late = t.uninvoiced.filter((u) => now - u.oldest_delivery > (INVOICE_DAYS - 2) * 86_400);
   const overdue = queues.reduce((sum, q) => sum + q.overdue, 0);
+  const reviews = t.reviews.delivery + t.reviews.missing_vin + t.reviews.plate_conflict;
+  const support = t.supportWaiting ?? 0;
+  const toInvoice = t.uninvoiced.reduce((sum, u) => sum + u.cases, 0);
   const summary =
     queues.length === 0
-      ? ''
+      ? undefined
       : overdue > 0
-        ? `<p class="lede" translate="no">${esc(L(overdue === 1 ? 'One item is past its deadline. Take it first.' : `${String(overdue)} items are past their deadline. Take those first.`, `${String(overdue)} iş süresini aştı. Önce ${overdue === 1 ? 'onu' : 'onları'} alın.`))}</p>`
-        : `<p class="lede" translate="no">${esc(L('Everything is within its deadline.', 'Her şey süresi içinde.'))}</p>`;
+        ? `<span translate="no">${esc(L(overdue === 1 ? 'One item is past its deadline. Take it first.' : `${String(overdue)} items are past their deadline. Take those first.`, `${String(overdue)} iş süresini aştı. Önce ${overdue === 1 ? 'onu' : 'onları'} alın.`))}</span>`
+        : `<span translate="no">${esc(L('Everything is within its deadline.', 'Her şey süresi içinde.'))}</span>`;
+  const rows = [
+    row('/reviews?kind=delivery', t.reviews.delivery, REVIEW_LABEL.delivery, 'camera'),
+    row('/reviews?kind=missing_vin', t.reviews.missing_vin, REVIEW_LABEL.missing_vin, 'car'),
+    row(
+      '/reviews?kind=plate_conflict',
+      t.reviews.plate_conflict,
+      REVIEW_LABEL.plate_conflict,
+      'alert',
+    ),
+    row('/support?status=open', support, 'Support messages to answer', 'mail'),
+    row('/onboarding?status=signed', t.onboardingsSigned, 'Companies to approve', 'onboarding'),
+    row('/agents?status=kyc_pending', t.agentsWaiting, 'Agents waiting for KYC', 'agents'),
+    row('/money#payouts', t.payoutsReady, 'Payouts to order', 'wallet'),
+    row('/money#payouts', t.payoutsApproved, 'Payouts to send', 'money'),
+  ];
+  const busy = rows.filter((x) => x.count > 0);
+  const idle = rows.filter((x) => x.count === 0);
+  const todo = card({
+    title: esc('To do'),
+    flush: true,
+    body: `${busy.length === 0 ? '<p class="panel">Nothing to do here. Every list is empty.</p>' : ''}<ul class="rows">${[...busy, ...idle].map((x) => x.html).join('')}</ul>`,
+  });
+  const invoicing = card({
+    title: esc('To invoice'),
+    flush: true,
+    tools: `<a class="button secondary" href="/money">${esc('Open Money')}</a>`,
+    body:
+      t.uninvoiced.length === 0
+        ? `<div class="panel empty">${scene('inbox')}<p>Every delivered case is invoiced.</p></div>`
+        : `${late.length > 0 ? '<p class="error">Some deliveries are close to the seven-day invoicing limit.</p>' : ''}<div class="table-wrap">${uninvoicedTable(t.uninvoiced, now, false)}</div>`,
+  });
   return layout(
     'Today',
     { ...nav, current: 'home' },
-    `<header class="page-head"><div><h1>Today</h1>${summary}</div>
-       <a class="button secondary" href="/guide/operations">${icon('guide')}<span translate="no">${esc(L('How the day runs', 'Gün nasıl yürür'))}</span></a></header>
+    `${pageHead({
+      title: 'Today',
+      ...(summary ? { lede: summary } : {}),
+      actions: `<a class="button secondary" href="/guide/operations">${icon('guide')}<span translate="no">${esc(L('How the day runs', 'Gün nasıl yürür'))}</span></a>`,
+    })}
      ${ready === false ? `<a class="banner" href="/readiness" translate="no">${icon('scale')}<span><strong>${esc(L('Not ready for the first customer yet.', 'İlk müşteri için henüz hazır değil.'))}</strong> ${esc(L('Sign-offs or set-up are missing: companies can’t be approved and agents can’t be activated. See what is open.', 'Onaylar ya da kurulum eksik: kurum onaylanamaz, görevli etkinleştirilemez. Açık olanlara bakın.'))}</span>${icon('arrow')}</a>` : ''}
-     ${queues.length > 0 ? `<h2>Queues</h2>${queueCards(queues, now)}` : ''}
-     <h2>To do</h2>
-     ${(() => {
-       const tiles = [
-         tile('/reviews?kind=delivery', t.reviews.delivery, REVIEW_LABEL.delivery, 'camera'),
-         tile('/reviews?kind=missing_vin', t.reviews.missing_vin, REVIEW_LABEL.missing_vin, 'car'),
-         tile(
-           '/reviews?kind=plate_conflict',
-           t.reviews.plate_conflict,
-           REVIEW_LABEL.plate_conflict,
-           'alert',
-         ),
-         tile('/support?status=open', t.supportWaiting ?? 0, 'Support messages to answer', 'mail'),
-         tile(
-           '/onboarding?status=signed',
-           t.onboardingsSigned,
-           'Companies to approve',
-           'onboarding',
-         ),
-         tile('/agents?status=kyc_pending', t.agentsWaiting, 'Agents waiting for KYC', 'agents'),
-         tile('/money#payouts', t.payoutsReady, 'Payouts to order', 'wallet'),
-         tile('/money#payouts', t.payoutsApproved, 'Payouts to send', 'money'),
-       ];
-       const busy = tiles.filter((x) => x.count > 0);
-       const idle = tiles.filter((x) => x.count === 0);
-       return `${busy.length === 0 ? '<p class="panel">Nothing to do here. Every list is empty.</p>' : ''}<div class="counts">${[...busy, ...idle].map((x) => x.html).join('')}</div>`;
-     })()}
-     ${extra}
-     <h2>To invoice</h2>
-     ${
-       t.uninvoiced.length === 0
-         ? `<div class="panel empty">${scene('inbox')}<p>Every delivered case is invoiced.</p></div>`
-         : `${late.length > 0 ? '<p class="error">Some deliveries are close to the seven-day invoicing limit.</p>' : ''}${uninvoicedTable(t.uninvoiced, now, false)}`
-     }`,
+     ${stats([
+       stat({
+         label: esc('Past their deadline'),
+         value: String(overdue),
+         tone: overdue > 0 ? 'alert' : 'good',
+         note: esc(overdue > 0 ? 'Take these first' : 'All within time'),
+         icon: icon('clock'),
+       }),
+       stat({
+         label: esc('Reviews waiting'),
+         value: String(reviews),
+         tone: reviews > 0 ? 'wait' : 'quiet',
+         href: '/reviews',
+         icon: icon('reviews'),
+       }),
+       stat({
+         label: esc('Support to answer'),
+         value: String(support),
+         tone: support > 0 ? 'wait' : 'quiet',
+         href: '/support?status=open',
+         icon: icon('mail'),
+       }),
+       stat({
+         label: esc('Deliveries to invoice'),
+         value: String(toInvoice),
+         tone: late.length > 0 ? 'alert' : toInvoice > 0 ? 'info' : 'quiet',
+         ...(late.length > 0 ? { note: esc('Close to the 7-day limit') } : {}),
+         href: '/money',
+         icon: icon('invoice'),
+       }),
+     ])}
+     ${split(
+       `${queues.length > 0 ? card({ title: esc('Queues against their deadlines'), body: queueCards(queues, now) }) : ''}
+        ${extra}
+        ${invoicing}`,
+       todo,
+     )}`,
   );
 }
 
@@ -452,13 +540,15 @@ export function reviewList(
           : '';
     return `<span translate="no">${esc(lasting(seconds))}</span>${label ? ` <span class="status${state}" translate="no">${esc(label)}</span>` : ''}<br><span class="hint">${moment(i.created_at)}</span>`;
   };
-  const filters = [
-    `<a href="/reviews"${kind === null ? ' aria-current="page"' : ''}>All</a>`,
-    ...(['delivery', 'missing_vin', 'plate_conflict'] as const).map(
-      (k) =>
-        `<a href="/reviews?kind=${k}"${kind === k ? ' aria-current="page"' : ''}>${REVIEW_KIND[k]}</a>`,
-    ),
-  ].join(' · ');
+  const filters = tabs('Kinds of review', [
+    { href: '/reviews', label: 'All', count: items.length, current: kind === null },
+    ...(['delivery', 'missing_vin', 'plate_conflict'] as const).map((k) => ({
+      href: `/reviews?kind=${k}`,
+      label: REVIEW_KIND[k],
+      count: items.filter((i) => i.kind === k).length,
+      current: kind === k,
+    })),
+  ]);
   const shown = kind ? items.filter((i) => i.kind === kind) : items;
   const table =
     shown.length === 0
@@ -476,9 +566,11 @@ export function reviewList(
   return layout(
     'Reviews',
     { ...nav, current: 'reviews' },
-    `${notice(noticeText)}<h1>Reviews</h1>
-     <p class="lede">Cases wait here until their vehicle is certain, and deliveries until the evidence shows the vehicle in a custodian car park. Oldest first.</p>
-     <p>${filters}</p>${table}`,
+    `${notice(noticeText)}${pageHead({
+      title: 'Reviews',
+      lede: 'Cases wait here until their vehicle is certain, and deliveries until the evidence shows the vehicle in a custodian car park. Oldest first.',
+    })}
+     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>`,
   );
 }
 
@@ -1000,13 +1092,14 @@ export function agentList(
   filter: AgentRow['status'] | null,
   noticeText: string | null,
 ): string {
-  const filters = [
-    `<a href="/agents"${filter === null ? ' aria-current="page"' : ''}>All</a>`,
-    ...AGENT_STATUSES.map(
-      (s) =>
-        `<a href="/agents?status=${s}"${filter === s ? ' aria-current="page"' : ''}>${AGENT_STATUS[s]}</a>`,
-    ),
-  ].join(' · ');
+  const filters = tabs('Agents by status', [
+    { href: '/agents', label: 'All', current: filter === null },
+    ...AGENT_STATUSES.map((st) => ({
+      href: `/agents?status=${st}`,
+      label: AGENT_STATUS[st],
+      current: filter === st,
+    })),
+  ]);
   const table =
     agents.length === 0
       ? '<p class="panel">No agents here.</p>'
@@ -1027,9 +1120,11 @@ export function agentList(
   return layout(
     'Agents',
     { ...nav, current: 'agents' },
-    `${notice(noticeText)}<h1>Agents</h1>
-     <p class="lede">An agent can claim vehicles only when active: identity checked in a video call with their ID card, and an IBAN in their own name.</p>
-     <p>${filters}</p>${table}`,
+    `${notice(noticeText)}${pageHead({
+      title: 'Agents',
+      lede: 'An agent can claim vehicles only when active: identity checked in a video call with their ID card, and an IBAN in their own name.',
+    })}
+     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div><div class="card-foot"><span translate="no">${esc(`${String(agents.length)} shown`)}</span></div></section>`,
   );
 }
 
@@ -1181,8 +1276,17 @@ export function agentDetail(
     'Agent',
     { ...nav, current: 'agents' },
     `${notice(noticeText)}
-     ${crumbs([`<a href="/agents">Agents</a>`, a.legal_name ? data(a.legal_name) : '—'])}
-     <h1>${a.legal_name ? data(a.legal_name) : 'No name yet'} <span class="status ${a.status}">${AGENT_STATUS[a.status]}</span></h1>
+     ${pageHead({
+       above: crumbs([`<a href="/agents">Agents</a>`, a.legal_name ? data(a.legal_name) : '—']),
+       title: a.legal_name ? data(a.legal_name) : 'No name yet',
+       badge: `<span class="status ${a.status}">${AGENT_STATUS[a.status]}</span>`,
+       meta: [
+         a.city ? data(a.city) : '',
+         a.phone ? `<a href="tel:${attr(a.phone)}" translate="no">${esc(a.phone)}</a>` : '',
+       ]
+         .filter(Boolean)
+         .join(' · '),
+     })}
      ${error(errorText)}
      ${returned}
      ${erased ? `<p class="notice" translate="no">${icon('lock')} ${esc(L('This person’s data was erased on', 'Bu kişinin verileri silindi:'))} ${day(a.erased_at ?? null)}. ${esc(L('What remains here names nobody. Admins find the sealed record under Privacy → Sealed archive.', 'Burada kalanlar kimseyi göstermez. Yöneticiler mühürlü kaydı Gizlilik → Mühürlü arşiv altında bulur.'))}</p>` : ''}
@@ -1285,8 +1389,7 @@ export function money(
           .join('')}</tbody></table>`;
   const open = m.invoices.filter((i) => i.status === 'issued');
   const receipt = act
-    ? `<h3>Record a payment from a partner</h3>
-       <p class="hint">Copy it from the bank statement. The bank reference is recorded once, so the same payment can’t be counted twice.</p>
+    ? `<p class="hint">Copy it from the bank statement. The bank reference is recorded once, so the same payment can’t be counted twice.</p>
        <form method="post" action="/money/receipts" class="stack">
          <div class="grid2">
            <label>Invoice <select name="invoice_id" required>${open
@@ -1346,20 +1449,63 @@ export function money(
   return layout(
     'Money',
     { ...nav, current: 'money' },
-    `${notice(noticeText)}<header class="page-head"><h1>Money</h1><a class="button secondary" href="/money/accounting" translate="no">${icon('chart')}<span>${esc(L('Accounting: the month for the accountant', 'Muhasebe: mali müşavirin ayı'))}</span></a></header>
-     <p class="lede">Partners are invoiced for delivered vehicles. An agent is paid after the partner’s payment is in the bank: order the payout here, send it from the bank, then record its reference.</p>
+    `${notice(noticeText)}${pageHead({
+      title: 'Money',
+      lede: 'Partners are invoiced for delivered vehicles. An agent is paid after the partner’s payment is in the bank: order the payout here, send it from the bank, then record its reference.',
+      actions: `<a class="button secondary" href="/money/ledger">Trial balance</a><a class="button secondary" href="/money/accounting" translate="no">${icon('chart')}<span>${esc(L('Accounting: the month for the accountant', 'Muhasebe: mali müşavirin ayı'))}</span></a>`,
+    })}
      ${error(errorText)}
      ${canChange && !fresh ? confirmFirst('/money') : ''}
-     <p><a href="/money/ledger">Trial balance</a></p>
-     <h2>To invoice</h2>
-     ${m.uninvoiced.length === 0 ? '<p class="panel">Every delivered case is invoiced.</p>' : uninvoicedTable(m.uninvoiced, now, act)}
-     <h2 id="invoices">Invoices${filter ? ` · ${data(filter.legal_name)}` : ''}</h2>
-     ${partnerFilter}
-     ${invoices}
-     ${receipt}
-     <h2 id="payouts">Payouts</h2>
-     <p class="hint">Payouts of ${lira(m.dualApprovalKurus)} or more need a second admin to approve them.</p>
-     ${payouts}`,
+     ${stats([
+       stat({
+         label: esc('Delivered, not invoiced'),
+         value: lira(m.uninvoiced.reduce((sum, u) => sum + u.net_kurus, 0)),
+         note: esc(`${String(m.uninvoiced.reduce((sum, u) => sum + u.cases, 0))} vehicles`),
+         tone: m.uninvoiced.length > 0 ? 'info' : 'quiet',
+       }),
+       stat({
+         label: esc('Invoices to be paid'),
+         value: lira(open.reduce((sum, i) => sum + i.total_kurus - i.paid_kurus, 0)),
+         note: esc(`${String(open.length)} open`),
+         tone: open.length > 0 ? 'wait' : 'quiet',
+         href: '#invoices',
+       }),
+       stat({
+         label: esc('Payouts to order'),
+         value: String(m.payouts.filter((p) => p.status === 'ready').length),
+         tone: m.payouts.some((p) => p.status === 'ready') ? 'wait' : 'quiet',
+         href: '#payouts',
+       }),
+       stat({
+         label: esc('Payouts to send'),
+         value: String(m.payouts.filter((p) => p.status === 'approved').length),
+         tone: m.payouts.some((p) => p.status === 'approved') ? 'alert' : 'quiet',
+         href: '#payouts',
+       }),
+     ])}
+     ${card({
+       title: 'To invoice',
+       flush: true,
+       body:
+         m.uninvoiced.length === 0
+           ? '<p class="panel">Every delivered case is invoiced.</p>'
+           : `<div class="table-wrap">${uninvoicedTable(m.uninvoiced, now, act)}</div>`,
+     })}
+     ${card({
+       id: 'invoices',
+       title: `Invoices${filter ? ` · ${data(filter.legal_name)}` : ''}`,
+       tools: partnerFilter,
+       flush: true,
+       body: m.invoices.length === 0 ? invoices : `<div class="table-wrap">${invoices}</div>`,
+     })}
+     ${receipt ? card({ title: 'Record a payment from a partner', body: receipt }) : ''}
+     ${card({
+       id: 'payouts',
+       title: 'Payouts',
+       flush: true,
+       body: m.payouts.length === 0 ? payouts : `<div class="table-wrap">${payouts}</div>`,
+       foot: `<span>Payouts of ${lira(m.dualApprovalKurus)} or more need a second admin to approve them.</span>`,
+     })}`,
   );
 }
 
@@ -1591,8 +1737,15 @@ export function privacyPage(
   return layout(
     'Privacy',
     { ...nav, current: 'privacy' },
-    `${notice(noticeText)}<h1>Privacy</h1>
-     <p class="lede">Find everything Emanet holds about a person, and remove what a request or the law says must go. Every search and every deletion is recorded.</p>
+    `${notice(noticeText)}${pageHead({
+      title: 'Privacy',
+      lede: 'Find everything Emanet holds about a person, and remove what a request or the law says must go. Every search and every deletion is recorded.',
+      ...(canChange
+        ? {
+            actions: `<span translate="no" class="page-actions-group"><a class="button secondary" href="/privacy/retention">${icon('scale')}<span>${esc(L('What is deleted when', 'Ne zaman ne silinir'))}</span></a><a class="button secondary" href="/privacy/holds">${icon('lock')}<span>${esc(L('Legal holds', 'Yasal tutma'))}</span></a><a class="button secondary" href="/privacy/archive">${icon('lock')}<span>${esc(L('Sealed archive', 'Mühürlü arşiv'))}</span></a></span>`,
+          }
+        : {}),
+    })}
      ${error(errorText)}
      <form method="get" action="/privacy" class="inline">
        <label class="sr">Search <input name="q" required minlength="3" maxlength="254" placeholder="Plate, chassis number, agent ID or email" value="${attr(v.term)}" autocomplete="off"></label>
@@ -1601,9 +1754,6 @@ export function privacyPage(
      ${canChange && !fresh && f ? confirmFirst(`/privacy?q=${v.term}`) : ''}
      ${nothing ? '<p class="panel">Nothing is held for this.</p>' : ''}
      ${vehicle}${agent}${evidence}${onboardings}
-     ${canChange ? `<p translate="no"><a class="button secondary" href="/privacy/retention">${icon('scale')}<span>${esc(L('What is deleted when', 'Ne zaman ne silinir'))}</span></a></p>` : ''}
-     ${canChange ? `<p translate="no"><a class="button secondary" href="/privacy/holds">${icon('lock')}<span>${esc(L('Legal holds', 'Yasal tutma'))}</span></a></p>` : ''}
-     ${canChange ? `<p translate="no"><a class="button secondary" href="/privacy/archive">${icon('lock')}<span>${esc(L('Sealed archive of erased data', 'Silinen verilerin mühürlü arşivi'))}</span></a></p>` : ''}
      <h2 id="requests">Requests</h2>
      <p class="hint">Record every request the day it arrives (KVKK art. 13: answered within 30 days, free of charge).</p>
      <p class="hint" translate="no">${esc(L('An agent’s own request to be erased arrives here from Emanet Saha by itself.', 'Bir görevlinin kendi silme talebi buraya Emanet Saha’dan kendiliğinden düşer.'))}</p>

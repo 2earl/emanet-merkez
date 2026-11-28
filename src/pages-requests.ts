@@ -20,6 +20,7 @@ import type {
   ErasureOverview,
 } from './core';
 import { fileSize } from './attachments';
+import { card, facts, pageHead, split, stat, stats, tabs } from './dash';
 import { icon } from './icons';
 import {
   L,
@@ -733,9 +734,12 @@ function took(seconds: number | null): string {
  */
 function answerTimesPanel(times: AnswerTimes[] | null): string {
   if (times === null) return '';
-  const head = `<h2>${esc(L('Answer times, last 30 days', 'Yanıt süreleri, son 30 gün'))}</h2>`;
+  const title = esc(L('Answer times, last 30 days', 'Yanıt süreleri, son 30 gün'));
   if (times.every((t) => t.opened === 0)) {
-    return `${head}<p class="panel">${esc(L('No questions in the last 30 days.', 'Son 30 günde soru gelmedi.'))}</p>`;
+    return card({
+      title,
+      body: `<p>${esc(L('No questions in the last 30 days.', 'Son 30 günde soru gelmedi.'))}</p>`,
+    });
   }
   const rows = times
     .filter((t) => t.opened > 0)
@@ -755,9 +759,12 @@ function answerTimesPanel(times: AnswerTimes[] | null): string {
       </tr>`;
     })
     .join('');
-  return `${head}
-    <p class="hint">${esc(L('Time to the first answer from staff. A question still waiting counts with how long it has waited so far; a note is not an answer; one the sender closed before any answer is left out.', 'Personelin ilk yanıtına kadar geçen süre. Hâlâ bekleyen bir soru, şimdiye kadar beklediği süreyle sayılır; iç not yanıt sayılmaz; yanıt verilmeden gönderenin kapattığı sorular dışarıda kalır.'))}</p>
-    <div class="table-wrap"><table><thead><tr><th>${esc(L('From', 'Kimden'))}</th><th class="num">${esc(L('Opened', 'Açılan'))}</th><th class="num">${esc(L('Answered', 'Yanıtlanan'))}</th><th class="num">${esc(L('Waiting', 'Bekleyen'))}</th><th class="num">${esc(L('Median', 'Ortanca'))}</th><th class="num">${esc(L('3 in 4 within', '4’te 3’ü'))}</th><th class="num">${esc(L('Within a day', 'Bir gün içinde'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return card({
+    title,
+    flush: true,
+    body: `<div class="table-wrap"><table><thead><tr><th>${esc(L('From', 'Kimden'))}</th><th class="num">${esc(L('Opened', 'Açılan'))}</th><th class="num">${esc(L('Answered', 'Yanıtlanan'))}</th><th class="num">${esc(L('Waiting', 'Bekleyen'))}</th><th class="num">${esc(L('Median', 'Ortanca'))}</th><th class="num">${esc(L('3 in 4 within', '4’te 3’ü'))}</th><th class="num">${esc(L('Within a day', 'Bir gün içinde'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    foot: `<span>${esc(L('Time to the first answer from staff. A question still waiting counts with how long it has waited so far; a note is not an answer; one the sender closed before any answer is left out.', 'Personelin ilk yanıtına kadar geçen süre. Hâlâ bekleyen bir soru, şimdiye kadar beklediği süreyle sayılır; iç not yanıt sayılmaz; yanıt verilmeden gönderenin kapattığı sorular dışarıda kalır.'))}</span>`,
+  });
 }
 
 /** The support inbox: what waits for staff first, the oldest on top. */
@@ -772,16 +779,16 @@ export function supportInbox(
 ): string {
   const link = (label: string, query: Record<string, string>, on: boolean) => {
     const q = new URLSearchParams(query).toString();
-    return `<a href="/support${q ? `?${q}` : ''}"${on ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+    return { href: `/support${q ? `?${q}` : ''}`, label: esc(label), current: on };
   };
-  const filters = [
+  const filters = tabs('Views', [
     link(L('Active', 'Açık'), {}, filter.status === 'active' && !filter.kind && !filter.mine),
     link(L('Waiting for us', 'Bizi bekleyen'), { status: 'open' }, filter.status === 'open'),
     link(L('Mine', 'Benim'), { mine: '1' }, filter.mine),
     link(L('Agents', 'Görevliler'), { kind: 'agent' }, filter.kind === 'agent'),
     link(L('Companies', 'Şirketler'), { kind: 'partner' }, filter.kind === 'partner'),
     link(L('Closed', 'Kapalı'), { status: 'closed' }, filter.status === 'closed'),
-  ].join(' · ');
+  ]);
   const rows = list
     .map((t) => {
       const waiting = t.status === 'open' ? Math.max(0, now - t.updated_at) : 0;
@@ -802,20 +809,56 @@ export function supportInbox(
     { ...nav, current: 'support' },
     `${notice(noticeText)}
      <div translate="no">
-       <h1>${esc(L('Support', 'Destek'))}</h1>
-       <p class="lede">${esc(L('Questions from agents (Saha) and companies (Kurumsal). A reply emails them that an answer is waiting; the text stays here.', 'Görevlilerden (Saha) ve şirketlerden (Kurumsal) gelen sorular. Yanıt, e-postayla yalnızca cevap beklediğini bildirir; metin burada kalır.'))}</p>
+       ${pageHead({
+         title: esc(L('Support', 'Destek')),
+         lede: esc(
+           L(
+             'Questions from agents (Saha) and companies (Kurumsal). A reply emails them that an answer is waiting; the text stays here.',
+             'Görevlilerden (Saha) ve şirketlerden (Kurumsal) gelen sorular. Yanıt, e-postayla yalnızca cevap beklediğini bildirir; metin burada kalır.',
+           ),
+         ),
+         actions: `<a class="button secondary" href="/support/replies">${esc(L('Saved replies', 'Kayıtlı yanıtlar'))}</a>`,
+       })}
        ${(() => {
          const open = list.filter((t) => t.status === 'open');
-         if (open.length === 0) return '';
          const oldest = Math.floor(Math.max(...open.map((t) => now - t.updated_at), 0) / 3600);
-         return `<p class="panel">${esc(L(`${String(open.length)} waiting for us here. The oldest has waited ${String(oldest)} h.`, `Burada bizi bekleyen ${String(open.length)} mesaj var. En eskisi ${String(oldest)} saattir bekliyor.`))}</p>`;
+         const side = (kind: 'agent' | 'partner') =>
+           times?.find((x) => x.kind === kind && x.category === null);
+         const took = (secs: number | null | undefined) =>
+           secs === null || secs === undefined
+             ? '—'
+             : secs < 3600
+               ? L('<1 h', '<1 sa')
+               : `${String(Math.round(secs / 3600))} ${L('h', 'sa')}`;
+         return stats([
+           stat({
+             label: esc(L('Waiting for us', 'Bizi bekleyen')),
+             value: String(open.length),
+             tone: open.length > 0 ? 'wait' : 'quiet',
+             href: '/support?status=open',
+           }),
+           stat({
+             label: esc(L('Oldest waiting', 'En uzun bekleyen')),
+             value: open.length === 0 ? '—' : `${String(oldest)} ${L('h', 'sa')}`,
+             tone: oldest >= 24 ? 'alert' : 'quiet',
+           }),
+           stat({
+             label: esc(L('Agents: median first answer', 'Görevliler: ortanca ilk yanıt')),
+             value: esc(took(side('agent')?.median)),
+             note: esc(L('Last 30 days', 'Son 30 gün')),
+           }),
+           stat({
+             label: esc(L('Companies: median first answer', 'Şirketler: ortanca ilk yanıt')),
+             value: esc(took(side('partner')?.median)),
+             note: esc(L('Last 30 days', 'Son 30 gün')),
+           }),
+         ]);
        })()}
-       <p class="filters">${filters}</p>
-       ${
+       <section class="card flush">${filters}<div class="card-body">${
          list.length === 0
            ? `<p class="panel">${esc(L('Nothing here.', 'Burada bir şey yok.'))}</p>`
-           : `<div class="table-wrap"><table><thead><tr><th>${esc(L('Subject', 'Konu'))}</th><th>${esc(L('From', 'Kimden'))}</th><th>${esc(L('Kind', 'Tür'))}</th><th>${esc(L('Status', 'Durum'))}</th><th>${esc(L('Assigned', 'Atanan'))}</th><th>${esc(L('Messages', 'Mesaj'))}</th><th>${esc(L('Updated', 'Güncelleme'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-       }
+           : `<div class="table-wrap"><table><thead><tr><th>${esc(L('Subject', 'Konu'))}</th><th>${esc(L('From', 'Kimden'))}</th><th>${esc(L('Kind', 'Tür'))}</th><th>${esc(L('Status', 'Durum'))}</th><th>${esc(L('Assigned', 'Atanan'))}</th><th class="num">${esc(L('Messages', 'Mesaj'))}</th><th>${esc(L('Updated', 'Güncelleme'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+       }</div></section>
        ${answerTimesPanel(times)}
      </div>`,
   );
@@ -1020,14 +1063,23 @@ export function supportThread(
     t.ticket.subject,
     { ...nav, current: 'support' },
     `${notice(noticeText)}${errorText ? error(errorText) : ''}
-     ${crumbs([`<a href="/support" translate="no">${esc(L('Support', 'Destek'))}</a>`, `<span translate="no">${esc(t.ticket.subject)}</span>`])}
-     <div translate="no">
-       <h1>${esc(t.ticket.subject)}</h1>
-       <p class="hint">${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${t.ticket.who}` : ''} · ${esc(category(t.ticket.category))} · ${esc(L(...TICKET_STATUS[t.ticket.status]))} · ${link}</p>
-       <ul class="plain cards">${messages}</ul>
-       ${
-         open
-           ? `<div id="reply">${saved}</div>
+     <div translate="no">${pageHead({
+       above: crumbs([
+         `<a href="/support">${esc(L('Support', 'Destek'))}</a>`,
+         `<span>${esc(t.ticket.subject)}</span>`,
+       ]),
+       title: esc(t.ticket.subject),
+       badge: `<span class="status ${t.ticket.status === 'answered' ? 'pending' : t.ticket.status === 'closed' ? 'expired' : 'open'}">${esc(L(...TICKET_STATUS[t.ticket.status]))}</span>`,
+       meta: `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${t.ticket.who}` : ''} · ${esc(category(t.ticket.category))}`,
+     })}</div>
+     <div translate="no">${split(
+       `${card({ title: esc(L('Conversation', 'Yazışma')), body: `<ul class="plain cards">${messages}</ul>` })}
+        ${
+          open
+            ? card({
+                id: 'reply',
+                title: esc(L('Answer', 'Yanıt')),
+                body: `${saved}
               <form method="post" action="/support/${attr(t.ticket.id)}/reply" class="stack" enctype="multipart/form-data">
                 <label>${esc(L('Your reply', 'Yanıtınız'))} <textarea name="body" required minlength="2" maxlength="4000" rows="${draft ? '10' : '6'}">${esc(draft)}</textarea></label>
                 <label>${esc(L('Photos or PDF files (optional)', 'Fotoğraf ya da PDF dosyaları (isteğe bağlı)'))} <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf">
@@ -1036,17 +1088,38 @@ export function supportThread(
                   <button type="submit" name="note" value="">${esc(L('Send to them', 'Onlara gönder'))}</button>
                   <button class="secondary" type="submit" name="note" value="1">${esc(L('Save as internal note', 'İç not olarak kaydet'))}</button>
                 </div>
-              </form>`
-           : ''
-       }
-       <div class="actions">
+              </form>`,
+              })
+            : ''
+        }`,
+       card({
+         title: esc(L('Details', 'Ayrıntılar')),
+         body: `${facts([
+           [
+             esc(L('From', 'Kimden')),
+             `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${t.ticket.who}` : ''}<br>${link}`,
+           ],
+           [esc(L('Kind', 'Tür')), esc(category(t.ticket.category))],
+           [esc(L('Status', 'Durum')), esc(L(...TICKET_STATUS[t.ticket.status]))],
+           [esc(L('Opened', 'Açıldı')), moment(t.ticket.created_at)],
+           [
+             esc(L('Assigned', 'Atanan')),
+             t.ticket.assigned_to
+               ? t.ticket.assigned_to === staffId
+                 ? esc(L('You', 'Siz'))
+                 : esc(t.ticket.assigned_to.slice(0, 8))
+               : '—',
+           ],
+         ])}
+         <div class="actions-stack">
          ${
            t.ticket.assigned_to === staffId
-             ? `<form method="post" action="/support/${attr(t.ticket.id)}/assign" class="inline"><input type="hidden" name="to" value=""><button class="secondary" type="submit">${esc(L('Unassign me', 'Atamayı bırak'))}</button></form>`
-             : `<form method="post" action="/support/${attr(t.ticket.id)}/assign" class="inline"><input type="hidden" name="to" value="me"><button class="secondary" type="submit">${esc(L('Take it', 'Üstüme al'))}</button></form>`
+             ? `<form method="post" action="/support/${attr(t.ticket.id)}/assign"><input type="hidden" name="to" value=""><button class="secondary" type="submit">${esc(L('Unassign me', 'Atamayı bırak'))}</button></form>`
+             : `<form method="post" action="/support/${attr(t.ticket.id)}/assign"><input type="hidden" name="to" value="me"><button class="secondary" type="submit">${esc(L('Take it', 'Üstüme al'))}</button></form>`
          }
-         <form method="post" action="/support/${attr(t.ticket.id)}/${open ? 'close' : 'reopen'}" class="inline"><button class="secondary" type="submit">${esc(open ? L('Close', 'Kapat') : L('Reopen', 'Yeniden aç'))}</button></form>
-       </div>
-     </div>`,
+         <form method="post" action="/support/${attr(t.ticket.id)}/${open ? 'close' : 'reopen'}"><button class="secondary" type="submit">${esc(open ? L('Close', 'Kapat') : L('Reopen', 'Yeniden aç'))}</button></form>
+         </div>`,
+       }),
+     )}</div>`,
   );
 }

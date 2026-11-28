@@ -603,11 +603,13 @@ describe('work queues and applications', () => {
     expect(page).toContain('1 overdue');
     expect(page).toContain('class="queue soon"');
     expect(page).toContain('Nothing waiting');
-    // Support waits on Today too; tiles with work come before the empty ones.
+    // Support waits on Today too, as a number at the top and a row in To do; rows with work come
+    // before the empty ones, which are dimmed.
+    expect(page).toMatch(/class="stat tone-wait" href="\/support\?status=open"/);
     expect(page).toMatch(
-      /href="\/support\?status=open"><svg[^]*?<strong translate="no">1<\/strong>/,
+      /class="row-link" href="\/support\?status=open"[^]*?<span class="num" translate="no">1<\/span>/,
     );
-    expect(page).toContain('class="zero"');
+    expect(page).toContain('class="is-quiet"');
   });
 
   it('sends an application back with what to correct', async () => {
@@ -1481,7 +1483,7 @@ describe('support inbox', () => {
   it('lists tickets, answers, notes, assigns and closes', async () => {
     const staff = await signIn('support-1!aal2');
     const inbox = await (await request('/support', { headers: { Cookie: staff } })).text();
-    expect(inbox).toContain('waiting for us here');
+    expect(inbox).toContain('Oldest waiting');
     expect(inbox).toContain('Answer times, last 30 days');
     expect(inbox).toContain('under 1 h');
     expect(inbox).toContain('30 h');
