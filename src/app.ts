@@ -52,6 +52,7 @@ import * as pages from './pages';
 import * as more from './pages-more';
 import * as ops from './pages-ops';
 import * as asks from './pages-requests';
+import * as vehicles from './pages-vehicles';
 import { SETTING_KEYS, SETTING_TEXT, type SettingKey } from './settings-text';
 
 /** Emanet Merkez: the 2earl staff console (emanet-core docs/DESIGN.md §7). */
@@ -100,6 +101,7 @@ const ERROR_TEXT: Record<string, string> = {
   case_not_pending: 'This case isn’t waiting for a review any more.',
   invalid_vin: 'The chassis number must be 17 letters and digits, without I, O or Q.',
   invalid_reason: 'Enter a reason of at most 200 characters.',
+  not_in_custody: 'The vehicle isn’t in custody any more.',
   legal_hold:
     'This is under a legal hold. Lift it under Privacy → Legal holds first, and answer the request citing the hold.',
   already_held: 'It is already held.',
@@ -173,6 +175,9 @@ const errorText = (error: string, detail?: string) =>
 
 const DONE: Record<string, string> = {
   accepted: 'Accepted. Agents can look for the vehicle now.',
+  custody_next:
+    'Accepted. The vehicle is in a custodian car park, so the case now waits for that decision.',
+  left_custody: 'Recorded. The vehicle is on agents’ lists again while a case is open.',
   rejected: 'Rejected. The partner is told why.',
   delivered: 'Delivered. The partners are told, and the agent’s payout is created.',
   dismissed: 'Not accepted. The agent reads your reason; nothing was booked.',
@@ -210,6 +215,8 @@ const DONE: Record<string, string> = {
   received: 'Payment recorded.',
   approved: 'Payout approved. Send it from the bank, then mark it as sent.',
   waiting: 'Payout ordered. A second admin must approve it.',
+  ordered_mixed:
+    'Payouts ordered. The ones at or above the second-approval amount wait for another admin; the rest are approved to send.',
   sent: 'Marked as sent.',
   invited: 'Invitation sent.',
   invited_unsent: 'Saved, but the email didn’t go out. Send a new link.',
@@ -457,7 +464,7 @@ export function createApp(now: () => number) {
     const answered = await core(c.env).answeredRequests();
     const support = await core(c.env).supportTickets({ status: 'open' });
     const asking = await core(c.env).invitationRequests('new');
-    const reviews = { delivery: 0, missing_vin: 0, plate_conflict: 0 };
+    const reviews = { delivery: 0, missing_vin: 0, plate_conflict: 0, in_custody: 0 };
     for (const item of unwrap(queue)) reviews[item.kind]++;
     return c.html(
       pages.today(
@@ -489,9 +496,12 @@ export function createApp(now: () => number) {
     const q = (c.req.query('q') ?? '').trim().slice(0, 80);
     const needle = q.toLocaleLowerCase('tr-TR');
     if (needle.length < 2) return c.html(ops.searchPage(nav(c), q, [], []));
-    const [agents, partners] = await Promise.all([
+    // A plate or a chassis number also finds the vehicle (that lookup is recorded); a name doesn't.
+    const vehicleLike = /^\d{2}\s*[a-zçğıöşü]{1,3}\s*\d{2,5}$|^[a-z0-9]{17}$/i.test(q);
+    const [agents, partners, found] = await Promise.all([
       core(c.env).agents(null),
       core(c.env).partners(),
+      vehicleLike ? core(c.env).vehicles(uid(c), q) : Promise.resolve(null),
     ]);
     const has = (...values: (string | null | undefined)[]) =>
       values.some((value) => (value ?? '').toLocaleLowerCase('tr-TR').includes(needle));
@@ -505,6 +515,7 @@ export function createApp(now: () => number) {
         unwrap(partners)
           .filter((p) => has(p.legal_name, p.vkn))
           .slice(0, 25),
+        found?.ok ? found.value : [],
       ),
     );
   });
@@ -690,7 +701,12 @@ export function createApp(now: () => number) {
 
   // ---- Reviews ----------------------------------------------------------------------------------
 
-  const REVIEW_KINDS: ReviewItem['kind'][] = ['delivery', 'missing_vin', 'plate_conflict'];
+  const REVIEW_KINDS: ReviewItem['kind'][] = [
+    'delivery',
+    'missing_vin',
+    'plate_conflict',
+    'in_custody',
+  ];
 
   app.get('/reviews', async (c) => {
     const kind = c.req.query('kind');
@@ -725,13 +741,20 @@ export function createApp(now: () => number) {
     if (!may(c, 'emanet:control.review')) return forbidden(c);
     const form = await c.req.parseBody();
     const vin = text(form.vin).toUpperCase().replace(/\s/g, '');
+    const reason = text(form.reason);
     const result = await core(c.env).resolveIdentity(uid(c), c.req.param('id'), {
       action: 'accept',
       ...(vin ? { vin } : {}),
+      ...(reason ? { reason } : {}),
     });
     if (!result.ok)
       return showReview(c, errorText(result.error), result.error === 'duplicate_case' ? 409 : 422);
-    return c.redirect('/reviews?done=accepted', 303);
+    const outcome = reason
+      ? 'left_custody'
+      : result.value.case_status === 'pending_identity'
+        ? 'custody_next'
+        : 'accepted';
+    return c.redirect(`/reviews?done=${outcome}`, 303);
   });
 
   app.post('/reviews/:id/reject', async (c) => {
@@ -743,6 +766,39 @@ export function createApp(now: () => number) {
     });
     if (!result.ok) return showReview(c, errorText(result.error), 422);
     return c.redirect('/reviews?done=rejected', 303);
+  });
+
+  // ---- Vehicles: every creditor's case on one vehicle (looking one up is recorded) -------------
+
+  app.get('/vehicles', async (c) => {
+    const q = (c.req.query('q') ?? '').trim().slice(0, 40);
+    return c.html(vehicles.vehicleList(nav(c), q, unwrap(await core(c.env).vehicles(uid(c), q))));
+  });
+
+  const showVehicle = async (c: AppContext, error: string | null, status: 200 | 422 = 200) => {
+    const result = await core(c.env).vehicle(uid(c), c.req.param('id') ?? '');
+    if (!result.ok) return notFound(c);
+    return c.html(
+      vehicles.vehicleDetail(
+        nav(c),
+        result.value,
+        may(c, 'emanet:control.review'),
+        true,
+        done(c),
+        error,
+      ),
+      status,
+    );
+  };
+
+  app.get('/vehicles/:id', (c) => showVehicle(c, null));
+
+  app.post('/vehicles/:id/release', async (c) => {
+    if (!may(c, 'emanet:control.review')) return forbidden(c);
+    const form = await c.req.parseBody();
+    const result = await core(c.env).releaseCustody(uid(c), c.req.param('id'), text(form.reason));
+    if (!result.ok) return showVehicle(c, errorText(result.error), 422);
+    return c.redirect(`/vehicles/${c.req.param('id')}?done=left_custody`, 303);
   });
 
   /**
@@ -1318,6 +1374,37 @@ export function createApp(now: () => number) {
       );
     }
     return c.redirect('/money?done=received', 303);
+  });
+
+  /** Several payouts ordered at once: each goes through the same rules as one ordered alone. */
+  app.post('/money/payouts/order', async (c) => {
+    const denied = sensitive(c, '/money', 'emanet:control.money');
+    if (denied) return denied;
+    const form = await c.req.parseBody({ all: true });
+    const raw = form.ids;
+    const ids = [
+      ...new Set((Array.isArray(raw) ? raw : [raw]).map((v) => text(v)).filter(Boolean)),
+    ];
+    if (ids.length === 0) return showMoney(c, 'Pick at least one payout.', 422);
+    let approved = 0;
+    let waiting = 0;
+    const failed: string[] = [];
+    for (const id of ids.slice(0, 100)) {
+      const result = await core(c.env).orderPayout(uid(c), id);
+      if (!result.ok) failed.push(errorText(result.error));
+      else if (result.value.status === 'ready') waiting++;
+      else approved++;
+    }
+    if (failed.length > 0) {
+      const head =
+        approved + waiting > 0
+          ? `${String(approved + waiting)} ordered. ${String(failed.length)} not: `
+          : '';
+      return showMoney(c, `${head}${[...new Set(failed)].join(' ')}`, 422);
+    }
+    const outcome =
+      waiting > 0 && approved > 0 ? 'ordered_mixed' : waiting > 0 ? 'waiting' : 'approved';
+    return c.redirect(`/money?done=${outcome}#payouts`, 303);
   });
 
   app.post('/money/payouts/:id/order', async (c) => {

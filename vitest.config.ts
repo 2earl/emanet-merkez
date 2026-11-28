@@ -198,13 +198,28 @@ function seed() {
         cases: [{ id: 'c-3', legal_name: 'Test Bankası A.Ş.', external_ref: 'K-3', fee_kurus: 1200000,
           icra_office: 'İzmir 3. İcra Dairesi', icra_file_no: '2026/77' }],
         signals: { seconds_to_sighting: 300, nearest_place_m: 7400, agent_deliveries: 2, agent_strikes: 1 } }],
+      ['r-cust', { item: { id: 'r-cust', kind: 'in_custody', subject_id: 'c-7', detail: { custody_since: t - 86400 * 3 }, created_at: t - 1800 },
+        case: { id: 'c-7', legal_name: 'Diğer Varlık A.Ş.', external_ref: 'D-7', status: 'pending_identity',
+          vehicle_snapshot: { vin: 'NMTBB0JE10R654321', plate: '34ZZ900', make: 'Toyota', model: 'Yaris' } },
+        vehicle: { id: 'v-7', vin: 'NMTBB0JE10R654321', make: 'Toyota', model: 'Yaris', plate: '34ZZ900' },
+        custody: { since: t - 86400 * 3, deliveries: [{ legal_name: 'Test Bankası A.Ş.', external_ref: 'K-77', delivered_at: t - 86400 * 3 }] } }],
     ]),
+    vehicles: [
+      { id: 'v-7', vin: 'NMTBB0JE10R654321', make: 'Toyota', model: 'Yaris', year: 2021, colour: 'Beyaz', plate: '34ZZ900',
+        custody_since: t - 86400 * 3, open_cases: 0, waiting_cases: 1, claimed: 0, last_change: t - 1800 },
+    ],
     uninvoiced: [{ partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', cases: 1, net_kurus: 1000000, oldest_delivery: t - 86400 * 6 }],
     invoices: [{ id: 'i-1', partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', number: null, issued_at: t - 86400,
       net_kurus: 1000000, kdv_kurus: 200000, total_kurus: 1200000, paid_kurus: 0, status: 'issued', cases: 1 }],
     payouts: [
       { id: 'po-small', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-9', gross_kurus: 500000,
-        withholding_kurus: 0, net_kurus: 500000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 3600 },
+        withholding_kurus: 0, net_kurus: 500000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 3600,
+        plate: '35KL789', creditors: [{ legal_name: 'Test Bankası A.Ş.', fee_kurus: 1000000, paid: 1 }, { legal_name: 'Diğer Varlık A.Ş.', fee_kurus: 800000, paid: 0 }] },
+      { id: 'po-theirs', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-10', gross_kurus: 400000,
+        withholding_kurus: 0, net_kurus: 400000, status: 'ready', ordered_by: null, approved_by: null, confirmed_by: 'admin-1', bank_ref: null, created_at: t - 3000 },
+      { id: 'po-wait', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-11', gross_kurus: 600000,
+        withholding_kurus: 0, net_kurus: 600000, status: 'awaiting_receipt', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 2000,
+        plate: '06AB1234', creditors: [{ legal_name: 'Test Bankası A.Ş.', fee_kurus: 1200000, paid: 0 }] },
       { id: 'po-big', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-8', gross_kurus: 3000000,
         withholding_kurus: 0, net_kurus: 3000000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 7200 },
     ],
@@ -419,10 +434,44 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail) }))); }
   async review(id) { const r = s.reviews.get(id); return r ? ok(r) : fail('not_found'); }
+  async vehicles(staffId, query = '') {
+    log('vehicles', [staffId, query]);
+    const q = query.split(' ').join('').toUpperCase();
+    return ok(s.vehicles.filter((v) => !q || v.plate === q || v.vin === q));
+  }
+  async vehicle(staffId, id) {
+    log('vehicle', [staffId, id]);
+    const v = s.vehicles.find((x) => x.id === id);
+    if (!v) return fail('not_found');
+    return ok({ vehicle: v, plates: [{ plate: v.plate, valid_from: v.last_change - 86400 * 30, valid_to: null }],
+      cases: [
+        { id: 'c-77', partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', external_ref: 'K-77', status: 'delivered', fee_kurus: 1000000,
+          created_at: v.last_change - 86400 * 20, expires_at: v.last_change, delivered_at: v.custody_since, closed_reason: null, review_id: null, review_kind: null },
+        { id: 'c-7', partner_id: 'p-2', legal_name: 'Diğer Varlık A.Ş.', external_ref: 'D-7', status: 'pending_identity', fee_kurus: 900000,
+          created_at: v.last_change, expires_at: v.last_change + 86400 * 14, delivered_at: null, closed_reason: null, review_id: 'r-cust', review_kind: 'in_custody' },
+      ],
+      claims: [{ id: 'cl-77', agent_name: 'Ayşe Yılmaz', state: 'reporting', claimed_at: v.custody_since - 86400, expires_at: v.custody_since,
+        closed_at: v.custody_since, close_reason: 'delivered', review_id: null }],
+      payouts: [{ id: 'po-small', status: 'ready', gross_kurus: 500000, created_at: v.custody_since }] });
+  }
+  async releaseCustody(staffId, id, reason) {
+    log('releaseCustody', [staffId, id, reason]);
+    if (!reason) return fail('invalid_reason');
+    const v = s.vehicles.find((x) => x.id === id);
+    if (!v) return fail('not_found');
+    if (v.custody_since === null) return fail('not_in_custody');
+    v.custody_since = null;
+    return ok({ cases: 1 });
+  }
   async resolveIdentity(staffId, id, decision) {
     log('resolveIdentity', [staffId, id, decision]);
     const r = s.reviews.get(id);
     if (!r || r.item.kind === 'delivery') return fail('not_found');
+    if (r.item.kind === 'in_custody' && decision.action === 'accept') {
+      if (!decision.reason) return fail('invalid_reason');
+      s.reviews.delete(id);
+      return ok({ case_status: 'active' });
+    }
     if (decision.action === 'reject') {
       if (!decision.reason) return fail('invalid_reason');
       s.reviews.delete(id);

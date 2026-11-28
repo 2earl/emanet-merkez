@@ -183,6 +183,56 @@ export interface PayoutRow {
   /** The agent's IBAN is no longer that one, or no longer verified. */
   iban_changed?: number | boolean;
   created_at: number;
+  vehicle_id?: string;
+  plate?: string | null;
+  /** The creditors billed for this delivery, and whether each has paid. */
+  creditors?: { legal_name: string; fee_kurus: number; paid: number | boolean }[];
+}
+
+/** One physical vehicle, as staff see it: every creditor's case on it (partners never do). */
+export interface VehicleRow {
+  id: string;
+  vin: string | null;
+  make: string;
+  model: string;
+  year: number | null;
+  colour: string | null;
+  plate: string | null;
+  custody_since: number | null;
+  open_cases: number;
+  waiting_cases: number;
+  claimed: number | boolean;
+  last_change: number;
+}
+
+export interface VehicleDetail {
+  vehicle: VehicleRow;
+  plates: { plate: string; valid_from: number; valid_to: number | null }[];
+  cases: {
+    id: string;
+    partner_id: string;
+    legal_name: string;
+    external_ref: string;
+    status: 'pending_identity' | 'active' | 'delivered' | 'withdrawn' | 'expired';
+    fee_kurus: number;
+    created_at: number;
+    expires_at: number;
+    delivered_at: number | null;
+    closed_reason: string | null;
+    review_id: string | null;
+    review_kind: ReviewItem['kind'] | null;
+  }[];
+  claims: {
+    id: string;
+    agent_name: string | null;
+    state: string;
+    claimed_at: number;
+    expires_at: number;
+    closed_at: number | null;
+    close_reason: string | null;
+    review_id: string | null;
+  }[];
+  payouts: { id: string; status: PayoutRow['status']; gross_kurus: number; created_at: number }[];
 }
 
 export interface InvoiceRow {
@@ -209,7 +259,7 @@ export interface UninvoicedRow {
 
 export interface ReviewItem {
   id: string;
-  kind: 'plate_conflict' | 'missing_vin' | 'delivery';
+  kind: 'plate_conflict' | 'missing_vin' | 'delivery' | 'in_custody';
   subject_id: string;
   detail: string | Record<string, unknown>;
   created_at: number;
@@ -220,6 +270,11 @@ export type EvidenceKind =
 
 export interface ReviewDetail {
   item: ReviewItem & { detail: Record<string, unknown> };
+  /** For a vehicle in custody: since when, and the deliveries that put it there. */
+  custody?: {
+    since: number | null;
+    deliveries: { legal_name: string; external_ref: string; delivered_at: number }[];
+  };
   case?: {
     id: string;
     legal_name: string;
@@ -994,8 +1049,19 @@ export interface ControlApi {
   resolveIdentity(
     staffId: string,
     reviewId: string,
-    decision: { action: 'accept'; vin?: string } | { action: 'reject'; reason: string },
+    decision:
+      { action: 'accept'; vin?: string; reason?: string } | { action: 'reject'; reason: string },
   ): Promise<Result<{ case_status: string }>>;
+  /** Vehicles by plate or chassis number; with no query, the most recently changed. */
+  /** Who looked is recorded (a plate is personal data). */
+  vehicles(staffId: string, query?: string): Promise<Result<VehicleRow[]>>;
+  vehicle(staffId: string, vehicleId: string): Promise<Result<VehicleDetail>>;
+  /** The vehicle has left the custodian car park: its waiting cases go to agents. */
+  releaseCustody(
+    staffId: string,
+    vehicleId: string,
+    reason: string,
+  ): Promise<Result<{ cases: number }>>;
   confirmDelivery(
     staffId: string,
     claimId: string,

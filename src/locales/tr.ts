@@ -220,6 +220,8 @@ export const tr: Catalog = {
     'No chassis number': 'Şasi numarası yok',
     'No chassis number.': 'Şasi numarası yok.',
     'Plate conflict': 'Plaka çakışması',
+    'Already in custody': 'Zaten yediemin otoparkında',
+    'Cases for vehicles already in custody': 'Zaten yediemin otoparkındaki araçların dosyaları',
     Kind: 'Tür',
     'Waiting since': 'Bekleme başlangıcı',
     Details: 'Ayrıntılar',
@@ -470,6 +472,14 @@ export const tr: Catalog = {
     'Accepted. Agents can look for the vehicle now.':
       'Kabul edildi. Saha ajanları artık aracı arayabilir.',
     'Rejected. The partner is told why.': 'Reddedildi. Kuruma nedeni bildirildi.',
+    'Accepted. The vehicle is in a custodian car park, so the case now waits for that decision.':
+      'Kabul edildi. Araç bir yediemin otoparkında; dosya şimdi bu karar için bekliyor.',
+    'Recorded. The vehicle is on agents’ lists again while a case is open.':
+      'Kaydedildi. Açık dosya oldukça araç yeniden görevlilerin listelerinde.',
+    'Payouts ordered. The ones at or above the second-approval amount wait for another admin; the rest are approved to send.':
+      'Ödeme talimatları verildi. İkinci onay tutarına eşit ya da üstündekiler başka bir yöneticiyi bekliyor; diğerleri gönderilmek üzere onaylandı.',
+    'Pick at least one payout.': 'En az bir ödeme seçin.',
+    'The vehicle isn’t in custody any more.': 'Araç artık yediemin otoparkında değil.',
     'Delivered. The partners are told, and the agent’s payout is created.':
       'Teslim edildi. Kurumlara bildirildi, saha ajanının ödemesi oluşturuldu.',
     'Saved.': 'Kaydedildi.',

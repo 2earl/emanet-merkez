@@ -453,7 +453,7 @@ describe('money', () => {
       '/money?done=waiting#payouts',
     );
     const page = await (await request('/money', { headers: { Cookie: first } })).text();
-    expect(page).toContain('Waiting for a second admin');
+    expect(page).toContain('You ordered it: a second admin approves.');
     const twice = await post('/money/payouts/po-big/order', first);
     expect(twice.status).toBe(422);
     expect(await twice.text()).toContain('A second admin, not you');
@@ -1563,5 +1563,81 @@ describe('support inbox', () => {
     expect(closed).toContain('Reopen');
     expect(closed).not.toContain('Send to them');
     expect((await request('/support/nope', { headers: { Cookie: staff } })).status).toBe(404);
+  });
+});
+
+describe('vehicles and custody', () => {
+  it('finds a vehicle by its plate and shows every creditor’s case on it', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const list = await (
+      await request('/vehicles?q=34 zz 900', { headers: { Cookie: cookie } })
+    ).text();
+    expect(list).toContain('href="/vehicles/v-7"');
+    expect(list).toContain('In custody');
+    // The lookup goes to the core with who asked (it is recorded there).
+    expect(await callsOf('vehicles')).toEqual([['support-1', '34 zz 900']]);
+    const page = await (await request('/vehicles/v-7', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('Test Bankası A.Ş.');
+    expect(page).toContain('Diğer Varlık A.Ş.');
+    expect(page).toContain('href="/reviews/r-cust"');
+    // The global search finds it by plate too.
+    const search = await (
+      await request('/search?q=34ZZ900', { headers: { Cookie: cookie } })
+    ).text();
+    expect(search).toContain('href="/vehicles/v-7"');
+  });
+
+  it('records that a vehicle left custody, with how staff know', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    expect((await post('/vehicles/v-7/release', cookie, { reason: '' })).status).toBe(422);
+    const done = await post('/vehicles/v-7/release', cookie, { reason: 'Sold at auction' });
+    expect(done.headers.get('Location')).toBe('/vehicles/v-7?done=left_custody');
+    expect(await callsOf('releaseCustody')).toContainEqual(['admin-1', 'v-7', 'Sold at auction']);
+  });
+
+  it('asks about a case for a vehicle already in custody without telling on another creditor', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const page = await (await request('/reviews/r-cust', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('Already in custody');
+    // Another partner's delivery put it there: the reason offered to this partner is neutral.
+    expect(page).toContain('value="We can’t search for this vehicle at the moment."');
+    expect(page).toContain('Don’t mention custody or another creditor');
+    expect((await post('/reviews/r-cust/accept', cookie, {})).status).toBe(422);
+    const accepted = await post('/reviews/r-cust/accept', cookie, { reason: 'Sold at auction' });
+    expect(accepted.headers.get('Location')).toBe('/reviews?done=left_custody');
+  });
+});
+
+describe('payouts by whose move it is', () => {
+  it('groups them for the reader and orders several picked at once', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    await coreHooks().testMovedPayout();
+    const page = await (await request('/money', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('Your turn: order or approve');
+    // Each row is a target to pick; the one this admin confirmed isn't theirs to order.
+    expect(page).toContain('<input type="checkbox" name="ids" value="po-small">');
+    expect(page).not.toContain('name="ids" value="po-mine"');
+    expect(page).toContain('Waiting for the partners’ payment');
+    expect(page).toContain('Diğer Varlık A.Ş. · not paid yet');
+    const body = new URLSearchParams([
+      ['ids', 'po-small'],
+      ['ids', 'po-big'],
+    ]);
+    const ordered = await request('/money/payouts/order', {
+      method: 'POST',
+      headers: {
+        Cookie: cookie,
+        Origin: ORIGIN,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    expect(ordered.headers.get('Location')).toBe('/money?done=ordered_mixed#payouts');
+    expect(await callsOf('orderPayout')).toEqual([
+      ['admin-1', 'po-small'],
+      ['admin-1', 'po-big'],
+    ]);
+    const none = await post('/money/payouts/order', cookie, {});
+    expect(none.status).toBe(422);
   });
 });
