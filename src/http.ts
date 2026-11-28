@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import type { StaffRole } from './core';
+import type { MerkezRole } from './core';
 import type { Locale } from './i18n';
 
 /** Request plumbing (patterns from 2earl/login src/http.ts and 2earl/promptshare). */
@@ -17,7 +17,7 @@ export type AppEnv = {
     session: WebSession | null;
     now: number;
     locale: Locale;
-    role: StaffRole;
+    role: MerkezRole;
     /** What the staff member may do here (login's authorization API). */
     permissions: ReadonlySet<string>;
     /** Until when development mode is on, or null. */

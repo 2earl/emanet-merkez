@@ -381,17 +381,19 @@ export function createApp(now: () => number) {
         context: { aal2At: session.aal2At, ip: c.req.header('CF-Connecting-IP') ?? null },
       }),
     ]);
-    if (!role || !granted.permissions.includes('emanet:control.review')) {
+    // Login decides: 2earl staff get Emanet's staff roles, and so do members of Emanet's team
+    // (login DESIGN §4.35), who aren't 2earl staff. Reviewing is the least anyone here holds.
+    if (!granted.permissions.includes('emanet:control.review')) {
       return c.html(
         pages.problem(
           { signedIn: true },
           'Staff only',
-          'Your 2earl account isn’t staff. Emanet Merkez is only for 2earl’s own team.',
+          'Your 2earl account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.',
         ),
         403,
       );
     }
-    c.set('role', role);
+    c.set('role', role ?? 'team');
     c.set('permissions', new Set(granted.permissions));
     c.set('dev', await devUntil(c));
     await next();

@@ -9,7 +9,7 @@ import {
   core,
   type OnboardingStatus,
   type PartnerKind,
-  type StaffRole,
+  type MerkezRole,
 } from './core';
 import { parsePriceList } from './forms';
 import type { AppContext, AppEnv } from './http';
@@ -26,7 +26,7 @@ import type { Nav } from './pages';
 interface Deps {
   nav: (c: AppContext) => Nav;
   uid: (c: AppContext) => string;
-  role: (c: AppContext) => StaffRole;
+  role: (c: AppContext) => MerkezRole;
   may: (c: AppContext, permission: Permission) => boolean;
   fresh: (c: AppContext) => boolean;
   changer: (c: AppContext) => Response | null;

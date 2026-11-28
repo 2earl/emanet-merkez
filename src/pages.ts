@@ -16,7 +16,7 @@ import type {
   PriceList,
   ReviewDetail,
   ReviewItem,
-  StaffRole,
+  MerkezRole,
   UninvoicedRow,
 } from './core';
 import { icon, scene, type IconName } from './icons';
@@ -75,7 +75,7 @@ export type Section =
 
 export interface Nav {
   signedIn: boolean;
-  role?: StaffRole;
+  role?: MerkezRole;
   current?: Section;
   /** Development mode is on until this time (Unix seconds). */
   dev?: number | null;
@@ -106,10 +106,11 @@ export const moment = (unix: number | null) =>
     ? '—'
     : `<time translate="no">${turkey(unix).slice(0, 16).replace('T', ' ')}</time>`;
 
-const ROLE_LABEL: Record<StaffRole, string> = {
+const ROLE_LABEL: Record<MerkezRole, string> = {
   owner: 'Owner',
   admin: 'Admin',
   support: 'Support',
+  team: 'Emanet team',
 };
 
 /** Shown on every staff page while development mode is on, so nobody forgets it is. */

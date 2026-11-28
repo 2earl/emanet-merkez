@@ -64,6 +64,19 @@ describe('who gets in', () => {
     }
   });
 
+  it('lets in members of Emanet’s team in login, who aren’t 2earl staff', async () => {
+    const authz = env.AUTHZ as unknown as {
+      testGive(uid: string, permissions: string[]): Promise<void>;
+    };
+    await authz.testGive('teammate-1', ['emanet:control.review']);
+    const cookie = await signIn('teammate-1!aal2');
+    const home = await request('/', { headers: { Cookie: cookie } });
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain('Emanet team');
+    await authz.testGive('teammate-1', []);
+    expect((await request('/', { headers: { Cookie: cookie } })).status).toBe(403);
+  });
+
   it('refuses forms from other sites', async () => {
     const cookie = await signIn('admin-1!aal2');
     const response = await post(

@@ -44,7 +44,8 @@ export class Authorization extends WorkerEntrypoint {
     if (this.ctx.props?.service !== 'emanet') throw new Error('bind with props.service');
     if (orgId) return { permissions: [], roles: [], baseRole: null };
     const role = ROLES[subject.id] ?? null;
-    const permissions = role ? [...new Set([...DEFAULTS[role], ...(extra.get(subject.id) ?? [])])].sort() : [];
+    // Members of Emanet's team in login hold Emanet's roles without a 2earl staff role.
+    const permissions = [...new Set([...(role ? DEFAULTS[role] : []), ...(extra.get(subject.id) ?? [])])].sort();
     return { permissions, roles: [], baseRole: role };
   }
   async testGive(uid, permissions) { extra.set(uid, permissions); }
