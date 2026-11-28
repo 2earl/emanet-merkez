@@ -126,7 +126,9 @@ const ERROR_TEXT: Record<string, string> = {
   payout_not_approved: 'This payout isn’t approved yet.',
   second_approver_required: 'A second admin, not you, must approve this payout.',
   iban_not_verified: 'The agent’s IBAN isn’t verified yet. Verify it on the agent’s page first.',
-  iban_changed: 'The agent changed their IBAN since this page was opened. Check the new one.',
+  iban_changed:
+    'The agent changed their IBAN: it isn’t the one that was checked or approved. Don’t send money; verify the new IBAN with the agent first.',
+  same_staff: 'You confirmed this delivery, so another admin orders its payout.',
   conflict_retry: 'Someone changed this at the same moment. Try again.',
   missing_company: 'Enter the company’s name.',
   invalid_kind: 'Choose a kind.',
@@ -870,8 +872,9 @@ export function createApp(now: () => number) {
 
   app.get('/partners/:id', (c) => showPartner(c, null));
 
+  // Name and tax number go on invoices and decide who is who: a recent second factor.
   app.post('/partners/:id', async (c) => {
-    const denied = changer(c, 'emanet:control.partners');
+    const denied = sensitive(c, `/partners/${c.req.param('id')}`, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).updatePartner(uid(c), c.req.param('id'), {
@@ -883,9 +886,14 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/status', async (c) => {
-    const denied = changer(c, 'emanet:control.partners');
-    if (denied) return denied;
     const v = await formValues(c);
+    // Suspending stays one click, for an incident; switching a company on gives it access to
+    // Emanet, so it needs a recent second factor.
+    const denied =
+      v.status === 'active'
+        ? sensitive(c, `/partners/${c.req.param('id')}`, 'emanet:control.partners')
+        : changer(c, 'emanet:control.partners');
+    if (denied) return denied;
     if (v.status !== 'active' && v.status !== 'suspended')
       return showPartner(c, errorText('x'), 422);
     const result = await core(c.env).setPartnerStatus(uid(c), c.req.param('id'), v.status);

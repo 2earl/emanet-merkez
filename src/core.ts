@@ -175,7 +175,13 @@ export interface PayoutRow {
   status: 'awaiting_receipt' | 'ready' | 'approved' | 'sent' | 'cancelled';
   ordered_by: string | null;
   approved_by: string | null;
+  /** Who confirmed the delivery: they may not order this payout. */
+  confirmed_by?: string | null;
   bank_ref: string | null;
+  /** The IBAN fixed when the payout was first ordered: the only one it may be sent to. */
+  iban?: string | null;
+  /** The agent's IBAN is no longer that one, or no longer verified. */
+  iban_changed?: number | boolean;
   created_at: number;
 }
 

@@ -303,6 +303,10 @@ describe('Turkish', () => {
     });
     await get('/settings?done=route_saved', second);
 
+    // Payouts: one whose agent changed their IBAN after approval, one this admin confirmed.
+    await coreHooks().testMovedPayout();
+    await get('/money', admin);
+
     // 2earl's company details: missing, a wrong field, set, read only.
     await get('/settings', support);
     const company = {
