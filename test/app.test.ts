@@ -321,7 +321,15 @@ describe('partners', () => {
     expect(
       (await post('/partners/p-1/status', cookie, { status: 'suspended' })).headers.get('Location'),
     ).toBe('/partners/p-1?done=suspended');
-    const edited = await post('/partners/p-1', cookie, {
+    // Switching a company on and editing it need a recent second factor; suspending doesn't.
+    expect(
+      (await post('/partners/p-1/status', cookie, { status: 'active' })).headers.get('Location'),
+    ).toMatch(/^\/signin\?second_factor=1/);
+    expect(
+      (await post('/partners/p-1', cookie, { legal_name: 'X' })).headers.get('Location'),
+    ).toMatch(/^\/signin\?second_factor=1/);
+    const fresh = await signIn('owner-1!aal2');
+    const edited = await post('/partners/p-1', fresh, {
       legal_name: 'Test Bankası A.Ş.',
       vkn: '12',
       reconfirm_days: '14',
@@ -623,6 +631,17 @@ describe('the handbook', () => {
 });
 
 describe('work queues and applications', () => {
+  it('shows where a payout goes, and stops one whose IBAN changed or that you confirmed', async () => {
+    await coreHooks().testMovedPayout();
+    const cookie = await signIn('admin-1!aal2');
+    const page = await (await request('/money', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('TR33 0006 1005 1978 6457 8413 26');
+    expect(page).toContain('changed after approval');
+    expect(page).not.toContain('action="/money/payouts/po-moved/sent"');
+    expect(page).toContain('You confirmed this delivery');
+    expect(page).not.toContain('action="/money/payouts/po-mine/order"');
+  });
+
   it('shows each queue against its deadline on Today', async () => {
     const cookie = await signIn('support-1!aal2');
     const page = await (await request('/', { headers: { Cookie: cookie } })).text();

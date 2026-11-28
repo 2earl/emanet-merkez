@@ -18,6 +18,15 @@ export const tr: Catalog = {
   ],
   monthsShort: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
   messages: {
+    'Send to IBAN': 'Gönderilecek IBAN',
+    'The agent changed their IBAN: it isn’t the one that was checked or approved. Don’t send money; verify the new IBAN with the agent first.':
+      'Görevli IBAN’ını değiştirdi: kontrol edilen ya da onaylanan IBAN bu değil. Para göndermeyin; önce yeni IBAN’ı görevliyle doğrulayın.',
+    'You confirmed this delivery: another admin orders the payout':
+      'Bu teslimi siz onayladınız: ödemeyi başka bir yönetici verir',
+    'The agent’s IBAN changed after approval. Don’t send: ask the agent and verify the new IBAN.':
+      'Görevlinin IBAN’ı onaydan sonra değişti. Göndermeyin: görevliye sorun ve yeni IBAN’ı doğrulayın.',
+    'You confirmed this delivery, so another admin orders its payout.':
+      'Bu teslimi siz onayladınız; ödemesini başka bir yönetici verir.',
     'A partner with a similar name is already on Emanet: <0><1/></0>. Ask that partner’s administrator instead of making a second one.':
       'Emanet’te benzer adlı bir iş ortağı zaten var: <0><1/></0>. İkincisini oluşturmak yerine o iş ortağının yöneticisine sorun.',
     'An onboarding is open for a similar name or this address: <0><1/></0>.':
@@ -553,8 +562,6 @@ export const tr: Catalog = {
     'Rules accepted': 'Kabul edilen kurallar',
     'Suspending or banning ends the agent’s open claims at once.':
       'Askıya almak veya yasaklamak ajanın açık üstlenmelerini hemen sonlandırır.',
-    'The agent changed their IBAN since this page was opened. Check the new one.':
-      'Ajan, bu sayfa açıldığından beri IBAN’ını değiştirdi. Yenisini kontrol edin.',
     'They hold their Turkish ID card next to their face: the photo is the person you see, and the name is the name above, letter for letter.':
       'T.C. kimlik kartını yüzünün yanında tutar: fotoğraf gördüğünüz kişidir ve ad, harfi harfine yukarıdaki addır.',
     'The agent’s IBAN isn’t verified yet. Verify it on the agent’s page first.':

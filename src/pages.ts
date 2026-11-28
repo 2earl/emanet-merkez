@@ -1419,10 +1419,14 @@ export function money(
       const second = p.ordered_by !== null;
       if (second && p.ordered_by === staffId)
         return '<span class="hint">Waiting for a second admin</span>';
+      if (p.confirmed_by === staffId)
+        return '<span class="hint">You confirmed this delivery: another admin orders the payout</span>';
       return `<form method="post" action="/money/payouts/${attr(p.id)}/order" class="inline">
           <button type="submit">${second ? 'Approve' : 'Order'}</button></form>`;
     }
     if (p.status === 'approved') {
+      if (p.iban_changed)
+        return '<span class="error">The agent’s IBAN changed after approval. Don’t send: ask the agent and verify the new IBAN.</span>';
       return `<form method="post" action="/money/payouts/${attr(p.id)}/sent" class="inline">
           <label class="sr">Bank reference <input name="bank_ref" required maxlength="100" placeholder="Bank reference" autocomplete="off"></label>
           <button type="submit">Mark as sent</button></form>`;
@@ -1432,7 +1436,7 @@ export function money(
   const payouts =
     m.payouts.length === 0
       ? '<p class="panel">No payouts yet.</p>'
-      : `<table><thead><tr><th>Created</th><th>Agent</th><th class="num">Gross</th><th class="num">Withholding</th><th class="num">Net</th><th>Status</th><th>Bank reference</th>${act ? '<th></th>' : ''}</tr></thead><tbody>${m.payouts
+      : `<table><thead><tr><th>Created</th><th>Agent</th><th class="num">Gross</th><th class="num">Withholding</th><th class="num">Net</th><th>Status</th><th>Send to IBAN</th><th>Bank reference</th>${act ? '<th></th>' : ''}</tr></thead><tbody>${m.payouts
           .map(
             (p) => `<tr>
               <td>${day(p.created_at)}</td>
@@ -1441,6 +1445,7 @@ export function money(
               <td class="num">${lira(p.withholding_kurus)}</td>
               <td class="num">${lira(p.net_kurus)}</td>
               <td><span class="status ${p.status}">${PAYOUT_STATUS[p.status]}</span></td>
+              <td>${p.iban ? `<code translate="no">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</code>` : '—'}</td>
               <td>${p.bank_ref ? data(p.bank_ref) : '—'}</td>
               ${act ? `<td>${payoutAction(p)}</td>` : ''}
             </tr>`,

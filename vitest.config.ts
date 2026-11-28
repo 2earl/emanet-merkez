@@ -907,6 +907,17 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async testCalls() { return s.calls; }
   async testReset() { seed(); }
+  /** An approved payout whose agent changed their IBAN since, and one this admin confirmed. */
+  async testMovedPayout() {
+    s.payouts.push(
+      { id: 'po-moved', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-7', gross_kurus: 400000,
+        withholding_kurus: 0, net_kurus: 400000, status: 'approved', ordered_by: 'admin-2', approved_by: 'admin-2',
+        bank_ref: null, iban: 'TR330006100519786457841326', iban_changed: 1, confirmed_by: 'admin-1', created_at: now() - 9000 },
+      { id: 'po-mine', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-6', gross_kurus: 300000,
+        withholding_kurus: 0, net_kurus: 300000, status: 'ready', ordered_by: null, approved_by: null,
+        bank_ref: null, iban: null, iban_changed: 0, confirmed_by: 'admin-1', created_at: now() - 9500 },
+    );
+  }
   async testActivation(value) { s.activation = value; }
   async testSignoffsOpen(list) { s.signoffsOpen = list; }
   async testActivateBlocked(code) { s.activateBlocked = code; }

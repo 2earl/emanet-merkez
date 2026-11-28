@@ -77,6 +77,7 @@ export async function signIn(uid: string): Promise<string> {
 interface CoreTestHooks {
   testCalls(): Promise<unknown[][]>;
   testReset(): Promise<void>;
+  testMovedPayout(): Promise<void>;
   testActivation(value: unknown): Promise<void>;
   testSignoffsOpen(list: string[]): Promise<void>;
   testActivateBlocked(code: string | null): Promise<void>;
