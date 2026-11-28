@@ -18,8 +18,24 @@ const ROLES = { 'owner-1': 'owner', 'admin-1': 'admin', 'admin-2': 'admin', 'sup
 const base = (uid) => uid.split('!')[0];
 // login's Authorization: Emanet's staff defaults (login src/services.ts), plus what a test gives.
 const DEFAULTS = {
-  owner: ['emanet:control.change', 'emanet:control.review'],
-  admin: ['emanet:control.change', 'emanet:control.review'],
+  owner: [
+    'emanet:control.review',
+    'emanet:control.partners',
+    'emanet:control.agents',
+    'emanet:control.deliveries',
+    'emanet:control.money',
+    'emanet:control.settings',
+    'emanet:control.privacy',
+  ],
+  admin: [
+    'emanet:control.review',
+    'emanet:control.partners',
+    'emanet:control.agents',
+    'emanet:control.deliveries',
+    'emanet:control.money',
+    'emanet:control.settings',
+    'emanet:control.privacy',
+  ],
   support: ['emanet:control.review'],
 };
 const extra = new Map();

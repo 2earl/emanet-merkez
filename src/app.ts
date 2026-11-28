@@ -404,14 +404,15 @@ export function createApp(now: () => number) {
   const notFound = (c: AppContext) =>
     c.html(pages.problem(nav(c), 'Not found', 'This page doesn’t exist.'), 404);
   /** A form that changes money or rules: owner or admin, with a second factor from the last 15 min. */
-  const sensitive = (c: AppContext, page: string) => {
-    if (!may(c, 'emanet:control.change')) return forbidden(c);
+  const sensitive = (c: AppContext, page: string, permission: Permission) => {
+    if (!may(c, permission)) return forbidden(c);
     if (!fresh(c)) {
       return c.redirect(`/signin?second_factor=1&return=${encodeURIComponent(page)}`, 303);
     }
     return null;
   };
-  const changer = (c: AppContext) => (may(c, 'emanet:control.change') ? null : forbidden(c));
+  const changer = (c: AppContext, permission: Permission) =>
+    may(c, permission) ? null : forbidden(c);
   const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
     if (!result.ok) throw new Error(`core: ${result.error}`);
     return result.value;
@@ -491,7 +492,7 @@ export function createApp(now: () => number) {
       ops.readinessPage(
         nav(c),
         unwrap(await core(c.env).readiness()),
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.settings'),
         fresh(c),
         done(c),
         error,
@@ -502,7 +503,7 @@ export function createApp(now: () => number) {
   app.get('/readiness', (c) => showReadiness(c, null));
 
   app.post('/readiness/:key', async (c) => {
-    const denied = sensitive(c, '/readiness');
+    const denied = sensitive(c, '/readiness', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).signOff(uid(c), c.req.param('key'), {
@@ -514,7 +515,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/readiness/:key/withdraw', async (c) => {
-    const denied = sensitive(c, '/readiness');
+    const denied = sensitive(c, '/readiness', 'emanet:control.settings');
     if (denied) return denied;
     const result = await core(c.env).withdrawSignoff(uid(c), c.req.param('key'));
     if (!result.ok) return showReadiness(c, errorText(result.error), 422);
@@ -524,7 +525,7 @@ export function createApp(now: () => number) {
   // ---- The accountant's month -------------------------------------------------------------------
 
   app.get('/money/accounting', async (c) => {
-    if (!may(c, 'emanet:control.change')) return forbidden(c);
+    if (!may(c, 'emanet:control.money')) return forbidden(c);
     const months = unwrap(await core(c.env).accountingMonths());
     const month = c.req.query('month') ?? months[0]?.month ?? null;
     const data = month ? await core(c.env).accountingMonth(uid(c), month) : null;
@@ -533,14 +534,14 @@ export function createApp(now: () => number) {
         nav(c),
         months,
         data?.ok ? data.value : null,
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.money'),
         done(c),
       ),
     );
   });
 
   app.get('/money/accounting/:month/:file', async (c) => {
-    if (!may(c, 'emanet:control.change')) return forbidden(c);
+    if (!may(c, 'emanet:control.money')) return forbidden(c);
     const name = c.req.param('file').replace(/\.csv$/, '');
     const data = await core(c.env).accountingMonth(uid(c), c.req.param('month'));
     const csv = data.ok ? ops.accountingCsv(data.value, name) : null;
@@ -555,7 +556,11 @@ export function createApp(now: () => number) {
   });
 
   app.post('/money/accounting/:month/close', async (c) => {
-    const denied = sensitive(c, `/money/accounting?month=${c.req.param('month')}`);
+    const denied = sensitive(
+      c,
+      `/money/accounting?month=${c.req.param('month')}`,
+      'emanet:control.money',
+    );
     if (denied) return denied;
     const result = await core(c.env).closeMonth(uid(c), c.req.param('month'));
     if (!result.ok) {
@@ -681,7 +686,13 @@ export function createApp(now: () => number) {
     const result = await core(c.env).review(c.req.param('id') ?? '');
     if (!result.ok) return notFound(c);
     return c.html(
-      pages.reviewDetail(nav(c), result.value, may(c, 'emanet:control.change'), fresh(c), error),
+      pages.reviewDetail(
+        nav(c),
+        result.value,
+        may(c, 'emanet:control.deliveries'),
+        fresh(c),
+        error,
+      ),
       status,
     );
   };
@@ -717,7 +728,7 @@ export function createApp(now: () => number) {
    * the agent's claim. Owner or admin, with a second factor from the last 15 minutes.
    */
   app.post('/reviews/:id/deliver', async (c) => {
-    const denied = sensitive(c, `/reviews/${c.req.param('id')}`);
+    const denied = sensitive(c, `/reviews/${c.req.param('id')}`, 'emanet:control.deliveries');
     if (denied) return denied;
     const review = await core(c.env).review(c.req.param('id'));
     if (!review.ok || review.value.item.kind !== 'delivery' || !review.value.claim)
@@ -735,7 +746,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/reviews/:id/dismiss', async (c) => {
-    const denied = sensitive(c, `/reviews/${c.req.param('id')}`);
+    const denied = sensitive(c, `/reviews/${c.req.param('id')}`, 'emanet:control.deliveries');
     if (denied) return denied;
     const review = await core(c.env).review(c.req.param('id'));
     if (!review.ok || review.value.item.kind !== 'delivery' || !review.value.claim)
@@ -779,8 +790,9 @@ export function createApp(now: () => number) {
     role,
     may,
     fresh,
-    changer,
-    sensitive,
+    // Onboarding partners is partners' work (emanet:control.partners).
+    changer: (c) => changer(c, 'emanet:control.partners'),
+    sensitive: (c, page) => sensitive(c, page, 'emanet:control.partners'),
     notFound,
     errorText,
     done,
@@ -827,7 +839,7 @@ export function createApp(now: () => number) {
       pages.partnerDetail(
         nav(c),
         result.value,
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.partners'),
         fresh(c),
         done(c),
         error,
@@ -839,7 +851,7 @@ export function createApp(now: () => number) {
   app.get('/partners/:id', (c) => showPartner(c, null));
 
   app.post('/partners/:id', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).updatePartner(uid(c), c.req.param('id'), {
@@ -851,7 +863,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/status', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     if (v.status !== 'active' && v.status !== 'suspended')
@@ -865,7 +877,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/notices', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).setPartnerNotices(uid(c), c.req.param('id'), v.on === '1');
@@ -874,7 +886,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/prices', async (c) => {
-    const denied = sensitive(c, `/partners/${c.req.param('id')}`);
+    const denied = sensitive(c, `/partners/${c.req.param('id')}`, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     const list = parsePriceList(v.default ?? '', v.rules ?? '');
@@ -885,7 +897,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/fields', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.partners');
     if (denied) return denied;
     const v = await formValues(c);
     const type = v.type as NewField['type'];
@@ -912,7 +924,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/partners/:id/fields/:field/retire', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.partners');
     if (denied) return denied;
     const result = await core(c.env).deprecateField(uid(c), c.req.param('field'));
     if (!result.ok) return showPartner(c, errorText(result.error), 422);
@@ -943,7 +955,7 @@ export function createApp(now: () => number) {
       agent.status === 'kyc_pending' && !agent.erased_at
         ? core(c.env).activationChecklist(agent.user_id)
         : Promise.resolve(null),
-      may(c, 'emanet:control.change') ? core(c.env).holds() : Promise.resolve(null),
+      may(c, 'emanet:control.privacy') ? core(c.env).holds() : Promise.resolve(null),
     ]);
     const hold =
       holds?.ok === true
@@ -959,7 +971,7 @@ export function createApp(now: () => number) {
         nav(c),
         agent,
         checks.ok ? checks.value : [],
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.agents'),
         fresh(c),
         done(c),
         error,
@@ -967,14 +979,14 @@ export function createApp(now: () => number) {
           ? ops.activationPanel(
               agent,
               activation.value,
-              may(c, 'emanet:control.change') && fresh(c),
+              may(c, 'emanet:control.agents') && fresh(c),
             )
           : '') +
           ops.vettingPanel(
             agent,
             documents.ok ? documents.value : [],
             accepted.ok ? accepted.value : null,
-            may(c, 'emanet:control.change') && fresh(c),
+            may(c, 'emanet:control.agents') && fresh(c),
           ) +
           asks.requestsPanel(
             agent,
@@ -982,7 +994,7 @@ export function createApp(now: () => number) {
             may(c, 'emanet:control.review'),
             c.get('now'),
           ) +
-          asks.holdPanel(agent.user_id, hold, may(c, 'emanet:control.change'), fresh(c)),
+          asks.holdPanel(agent.user_id, hold, may(c, 'emanet:control.privacy'), fresh(c)),
       ),
       status,
     );
@@ -1041,7 +1053,7 @@ export function createApp(now: () => number) {
         nav(c),
         agent,
         unwrap(overview),
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.privacy'),
         fresh(c),
         Math.max(1, Math.round(days / 365)),
         error,
@@ -1053,7 +1065,7 @@ export function createApp(now: () => number) {
   app.get('/agents/:id/erase', (c) => showErase(c, null));
 
   app.post('/agents/:id/erase', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}/erase`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}/erase`, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     if (!/^s[iİıI]l$/i.test(v.confirm ?? '')) return showErase(c, errorText('confirm_erase'), 422);
@@ -1070,7 +1082,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/agents/:id/erase/refuse', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}/erase`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}/erase`, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const overview = await core(c.env).erasureOverview(c.req.param('id'));
@@ -1104,7 +1116,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/agents/:id/documents/:doc/decide', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).decideDocument(uid(c), c.req.param('doc'), {
@@ -1122,7 +1134,7 @@ export function createApp(now: () => number) {
    * admin, with a second factor from the last 15 minutes.
    */
   app.post('/agents/:id/status', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
     if (denied) return denied;
     const v = await formValues(c);
     if (!pages.AGENT_STATUSES.includes(v.status as AgentRow['status'])) {
@@ -1142,7 +1154,7 @@ export function createApp(now: () => number) {
 
   /** The application goes back to the applicant with what to correct. */
   app.post('/agents/:id/return', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
     if (denied) return denied;
     const v = await formValues(c);
     if (!v.reason?.trim()) return showAgent(c, errorText('invalid_reason'), 422);
@@ -1153,7 +1165,7 @@ export function createApp(now: () => number) {
 
   /** Staff saw the person and their ID card on a video call. */
   app.post('/agents/:id/video-call', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
     if (denied) return denied;
     const v = await formValues(c);
     if (v.seen !== '1') return showAgent(c, 'Confirm what you saw on the call.', 422);
@@ -1179,7 +1191,7 @@ export function createApp(now: () => number) {
 
   /** Money will go to this IBAN: owner or admin, with a fresh second factor. */
   app.post('/agents/:id/iban', async (c) => {
-    const denied = sensitive(c, `/agents/${c.req.param('id')}`);
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
     if (denied) return denied;
     const v = await formValues(c);
     if (v.checked !== '1') return showAgent(c, 'Confirm you checked the IBAN.', 422);
@@ -1211,7 +1223,7 @@ export function createApp(now: () => number) {
           dualApprovalKurus: unwrap(settings).dual_approval_kurus,
         },
         uid(c),
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.agents'),
         fresh(c),
         c.get('now'),
         done(c),
@@ -1228,7 +1240,7 @@ export function createApp(now: () => number) {
   );
 
   app.post('/money/invoices', async (c) => {
-    const denied = sensitive(c, '/money');
+    const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).issueInvoice(uid(c), v.partner_id ?? '');
@@ -1237,7 +1249,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/money/invoices/:id/number', async (c) => {
-    const denied = sensitive(c, '/money');
+    const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).setInvoiceNumber(uid(c), c.req.param('id'), {
@@ -1255,7 +1267,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/money/receipts', async (c) => {
-    const denied = sensitive(c, '/money');
+    const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const v = await formValues(c);
     const amount = parseLira(v.amount ?? '');
@@ -1281,7 +1293,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/money/payouts/:id/order', async (c) => {
-    const denied = sensitive(c, '/money');
+    const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const result = await core(c.env).orderPayout(uid(c), c.req.param('id'));
     if (!result.ok) return showMoney(c, errorText(result.error), 422);
@@ -1290,7 +1302,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/money/payouts/:id/sent', async (c) => {
-    const denied = sensitive(c, '/money');
+    const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).markPayoutSent(uid(c), c.req.param('id'), v.bank_ref ?? '');
@@ -1317,7 +1329,7 @@ export function createApp(now: () => number) {
         nav(c),
         known(unwrap(settings)),
         unwrap(rule),
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.money'),
         fresh(c),
         done(c),
         error,
@@ -1330,7 +1342,7 @@ export function createApp(now: () => number) {
   };
 
   app.post('/settings/provider', async (c) => {
-    const denied = sensitive(c, '/settings');
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).setProvider(uid(c), {
@@ -1353,7 +1365,7 @@ export function createApp(now: () => number) {
   /** Development mode: only an owner, with a fresh second factor. */
   app.post('/settings/dev-mode', async (c) => {
     if (role(c) !== 'owner') return forbidden(c);
-    const denied = sensitive(c, '/settings');
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).setDevMode(uid(c), v.on === '1');
@@ -1365,7 +1377,7 @@ export function createApp(now: () => number) {
   app.get('/settings', (c) => showSettings(c, null));
 
   app.post('/settings', async (c) => {
-    const denied = sensitive(c, '/settings');
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const current = unwrap(await core(c.env).settings());
@@ -1392,7 +1404,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/settings/reset', async (c) => {
-    const denied = sensitive(c, '/settings');
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const key = SETTING_KEYS.find((k) => k === v.key);
@@ -1403,7 +1415,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/settings/payout-rule', async (c) => {
-    const denied = sensitive(c, '/settings');
+    const denied = sensitive(c, '/settings', 'emanet:control.settings');
     if (denied) return denied;
     const v = await formValues(c);
     const rule = parsePayoutRule({
@@ -1465,7 +1477,7 @@ export function createApp(now: () => number) {
           found: found?.ok ? found.value : null,
           requests: unwrap(requests),
         },
-        may(c, 'emanet:control.change'),
+        may(c, 'emanet:control.privacy'),
         fresh(c),
         c.get('now'),
         done(c),
@@ -1498,7 +1510,7 @@ export function createApp(now: () => number) {
     ],
   ] as const) {
     app.post(`/privacy/${path}/:id/erase`, async (c) => {
-      const denied = sensitive(c, '/privacy');
+      const denied = sensitive(c, '/privacy', 'emanet:control.privacy');
       if (denied) return denied;
       const v = await formValues(c);
       const result = await run(c, v.reason ?? '');
@@ -1675,13 +1687,13 @@ export function createApp(now: () => number) {
   // ---- Legal holds: owner or admin only ----------------------------------------------------------
 
   app.use('/privacy/holds', async (c: AppContext, next) =>
-    may(c, 'emanet:control.change') ? next() : forbidden(c),
+    may(c, 'emanet:control.privacy') ? next() : forbidden(c),
   );
   app.use('/privacy/holds/*', async (c: AppContext, next) =>
-    may(c, 'emanet:control.change') ? next() : forbidden(c),
+    may(c, 'emanet:control.privacy') ? next() : forbidden(c),
   );
   app.use('/privacy/retention', async (c: AppContext, next) =>
-    may(c, 'emanet:control.change') ? next() : forbidden(c),
+    may(c, 'emanet:control.privacy') ? next() : forbidden(c),
   );
 
   /** Where a hold form sends the person back: only to an agent's own page. */
@@ -1703,7 +1715,7 @@ export function createApp(now: () => number) {
   );
 
   app.post('/privacy/holds', async (c) => {
-    const denied = sensitive(c, '/privacy/holds');
+    const denied = sensitive(c, '/privacy/holds', 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).placeHold(uid(c), v.kind ?? '', v.ref ?? '', v.reason ?? '');
@@ -1712,7 +1724,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/privacy/holds/:id/release', async (c) => {
-    const denied = sensitive(c, '/privacy/holds');
+    const denied = sensitive(c, '/privacy/holds', 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).releaseHold(uid(c), c.req.param('id'), v.reason ?? '');
@@ -1723,10 +1735,10 @@ export function createApp(now: () => number) {
   // ---- The sealed archive of erased data: owner or admin only -----------------------------------
 
   app.use('/privacy/archive', async (c: AppContext, next) =>
-    may(c, 'emanet:control.change') ? next() : forbidden(c),
+    may(c, 'emanet:control.privacy') ? next() : forbidden(c),
   );
   app.use('/privacy/archive/*', async (c: AppContext, next) =>
-    may(c, 'emanet:control.change') ? next() : forbidden(c),
+    may(c, 'emanet:control.privacy') ? next() : forbidden(c),
   );
 
   app.get('/privacy/archive', async (c) => {
@@ -1763,7 +1775,7 @@ export function createApp(now: () => number) {
 
   /** The opened record as plain text. The reason is recorded by the core before anything is returned. */
   app.post('/privacy/archive/:id/download', async (c) => {
-    const denied = sensitive(c, `/privacy/archive/${c.req.param('id')}`);
+    const denied = sensitive(c, `/privacy/archive/${c.req.param('id')}`, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const opened = await core(c.env).openArchive(uid(c), c.req.param('id'), v.reason ?? '');
@@ -1783,7 +1795,7 @@ export function createApp(now: () => number) {
 
   app.post('/privacy/archive/:id/file', async (c) => {
     const id = c.req.param('id');
-    const denied = sensitive(c, `/privacy/archive/${id}`);
+    const denied = sensitive(c, `/privacy/archive/${id}`, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const ref = v.ref ?? '';
@@ -1812,7 +1824,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/privacy/requests', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const received = v.received_at ? Date.parse(`${v.received_at}T09:00:00Z`) / 1000 : NaN;
@@ -1829,7 +1841,7 @@ export function createApp(now: () => number) {
   });
 
   app.post('/privacy/requests/:id/close', async (c) => {
-    const denied = changer(c);
+    const denied = changer(c, 'emanet:control.privacy');
     if (denied) return denied;
     const v = await formValues(c);
     const result = await core(c.env).closePrivacyRequest(uid(c), c.req.param('id'), {

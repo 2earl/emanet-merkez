@@ -116,17 +116,38 @@ describe('reviews', () => {
     expect(response.headers.get('Location')).toBe('/reviews?done=rejected');
   });
 
-  it('follows what login says: support given Merkez admin may confirm', async () => {
+  it('follows what login says: support given deliveries may confirm', async () => {
     const authz = env.AUTHZ as unknown as {
       testGive(uid: string, permissions: string[]): Promise<void>;
     };
-    await authz.testGive('support-1', ['emanet:control.change']);
+    await authz.testGive('support-1', ['emanet:control.review', 'emanet:control.deliveries']);
     const support = await signIn('support-1!aal2');
     const page = await (await request('/reviews/r-del', { headers: { Cookie: support } })).text();
     expect(page).toContain('Confirm the vehicle is in custody');
     await authz.testGive('support-1', []);
     const after = await (await request('/reviews/r-del', { headers: { Cookie: support } })).text();
     expect(after).not.toContain('Confirm the vehicle is in custody');
+  });
+
+  it('gives Merkez finance money and deliveries, not partners, agents or settings', async () => {
+    const authz = env.AUTHZ as unknown as {
+      testGive(uid: string, permissions: string[]): Promise<void>;
+    };
+    await authz.testGive('support-1', [
+      'emanet:control.review',
+      'emanet:control.money',
+      'emanet:control.deliveries',
+    ]);
+    const finance = await signIn('support-1!aal2');
+    const delivery = await (
+      await request('/reviews/r-del', { headers: { Cookie: finance } })
+    ).text();
+    expect(delivery).toContain('Confirm the vehicle is in custody');
+    // Settings, partners and an agent's status stay out of reach.
+    expect((await post('/settings', finance, {})).status).toBe(403);
+    expect((await post('/partners/p-1/status', finance, { status: 'paused' })).status).toBe(403);
+    expect((await post('/agents/a-1/status', finance, { status: 'suspended' })).status).toBe(403);
+    await authz.testGive('support-1', []);
   });
 
   it('lets only owners and admins confirm deliveries', async () => {

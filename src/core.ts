@@ -14,9 +14,10 @@ export const STAFF_ROLES: readonly StaffRole[] = ['owner', 'admin', 'support'];
 /**
  * What a staff member may do here, from login's authorization API (2earl/login
  * docs/AUTHORIZATION.md), across 2earl: `emanet:control.review` (every staff role by default:
- * read everything, settle identity reviews) and `emanet:control.change` (owners and admins by
- * default, and anyone the owner gives "Merkez admin" on login's /admin/team: change partners,
- * agents and settings, confirm deliveries, move money). Read live on every request.
+ * read everything, settle identity reviews), and one permission per area that can be changed:
+ * partners, agents (including an agent's bank account), deliveries, money, settings and privacy.
+ * "Merkez admin" (owners and admins by default) holds all of them; "Merkez finance" holds review,
+ * money and deliveries. Read live on every request.
  */
 export interface SavedReply {
   id: string;
@@ -29,7 +30,14 @@ export interface SavedReply {
   updated_at: number;
 }
 
-export type Permission = 'emanet:control.review' | 'emanet:control.change';
+export type Permission =
+  | 'emanet:control.review'
+  | 'emanet:control.partners'
+  | 'emanet:control.agents'
+  | 'emanet:control.deliveries'
+  | 'emanet:control.money'
+  | 'emanet:control.settings'
+  | 'emanet:control.privacy';
 export interface Authorization {
   permissionsOf(query: {
     subject: { type: 'user' | 'service_account'; id: string };
