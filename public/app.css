@@ -4683,3 +4683,19 @@ input[type='file']::file-selector-button {
   font: inherit;
   cursor: pointer;
 }
+
+/* What to check before inviting from a request (src/request-pages.ts). */
+ul.warnings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+ul.warnings li {
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--alert);
+  border-radius: var(--radius);
+  background: var(--alert-tint);
+}

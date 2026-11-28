@@ -276,6 +276,7 @@ describe('Turkish', () => {
     await get('/onboarding/requests/req-new', admin);
     await get('/onboarding/requests/req-new', support);
     await get('/onboarding/requests/req-old', admin);
+    await get('/onboarding/requests/req-free', admin);
     await get('/onboarding?request=req-new', admin);
     await send('/onboarding/requests/req-old/decline', second, { note: '' });
     for (const done of ['request_declined', 'request_declined_quietly']) {

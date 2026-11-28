@@ -141,6 +141,8 @@ const ERROR_TEXT: Record<string, string> = {
   not_signed: 'The company hasn’t accepted the agreement (or it was decided already).',
   incomplete: 'The company’s organization, details or fees are missing.',
   four_eyes: 'You invited this company, so another admin must approve it.',
+  vkn_exists:
+    'A partner with this tax number is already on Emanet. One company is one partner: check who this is.',
   invalid_provider: 'A company detail isn’t valid.',
   agent_not_ready:
     'An agent becomes active only after sending their application, from the identity check or a suspension.',
@@ -220,21 +222,23 @@ const DONE: Record<string, string> = {
 };
 const done = (c: AppContext) => DONE[c.req.query('done') ?? ''] ?? null;
 
-const SECTIONS = [
-  '/reviews',
-  '/onboarding',
-  '/support',
-  '/partners',
-  '/agents',
-  '/money',
-  '/settings',
-  '/audit',
-  '/privacy',
-  '/system',
-  '/guide',
-  '/readiness',
-  '/search',
-];
+/**
+ * The only paths anyone may open without being staff: the start page (which shows staff their
+ * day through its own gate), signing in and out, the OAuth client's description, robots.txt and
+ * the static files. Everything else goes through `staffGate`.
+ */
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/signin',
+  '/callback',
+  '/signout',
+  '/oauth/client.json',
+  '/robots.txt',
+  '/app.css',
+  '/icon.svg',
+]);
+export const isPublicPath = (path: string): boolean =>
+  PUBLIC_PATHS.has(path) || /^\/fonts\/[\w.-]+$/.test(path);
 
 export function createApp(now: () => number) {
   const app = new Hono<AppEnv>();
@@ -393,10 +397,11 @@ export function createApp(now: () => number) {
     await next();
     return undefined;
   };
-  for (const section of SECTIONS) {
-    app.use(section, staffGate);
-    app.use(`${section}/*`, staffGate);
-  }
+  // Every path is staff-only unless it is one of the few public ones: a page added later is
+  // closed by default, not open because nobody listed it.
+  app.use('*', async (c: AppContext, next) =>
+    isPublicPath(c.req.path) ? next() : staffGate(c, next),
+  );
 
   const uid = (c: AppContext) => c.get('session')?.uid ?? '';
   const role = (c: AppContext) => c.get('role');

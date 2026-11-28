@@ -609,7 +609,7 @@ export interface Hold {
 }
 
 export interface ApprovalItem {
-  key: 'agreement' | 'details' | 'signoffs' | 'four_eyes';
+  key: 'agreement' | 'details' | 'unique_vkn' | 'signoffs' | 'four_eyes';
   ok: boolean;
   blocking: true;
   detail?: string[];
@@ -850,6 +850,13 @@ export interface InvitationRequest {
   created_at: number;
 }
 
+/** What a request may duplicate (emanet-core src/invitation-requests.ts RequestMatches). */
+export interface RequestMatches {
+  partners: { id: string; legal_name: string; status: string }[];
+  onboardings: { id: string; company: string; status: string }[];
+  earlier: number;
+}
+
 /** Where mail to a 2earl team goes (emanet-core src/mail-routes.ts). */
 export interface MailRouteView {
   key: 'invitation_requests';
@@ -889,7 +896,7 @@ export interface ControlApi {
     requestId?: string,
   ): Promise<Result<{ id: string; emailed: boolean }>>;
   invitationRequests(status: RequestStatus | null): Promise<Result<InvitationRequest[]>>;
-  invitationRequest(id: string): Promise<Result<InvitationRequest>>;
+  invitationRequest(id: string): Promise<Result<InvitationRequest & { matches?: RequestMatches }>>;
   declineInvitationRequest(
     staffId: string,
     id: string,
