@@ -18,7 +18,7 @@ export function parseLira(value: string): number | null {
 
 /** "20", "20,5", "7.5" percent → basis points (2000, 2050, 750); null if not 0–100. */
 export function parsePercent(value: string): number | null {
-  const v = value.trim().replace('%', '').replace(',', '.').trim();
+  const v = value.trim().replace(/%/g, '').replace(/,/g, '.').trim();
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(v)) return null;
   const bp = Math.round(Number(v) * 100);
   return bp <= 10_000 ? bp : null;
