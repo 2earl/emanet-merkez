@@ -111,8 +111,9 @@ export const tr: Catalog = {
     'This page doesn’t exist.': 'Bu sayfa yok.',
     'This form must be sent from Emanet Merkez.': 'Bu form Emanet Merkez’den gönderilmelidir.',
     'Staff only': 'Yalnızca personel',
-    'Your 2earl account isn’t staff. Emanet Merkez is only for 2earl’s own team.':
-      '2earl hesabınız personel hesabı değil. Emanet Merkez yalnızca 2earl ekibi içindir.',
+    'Your 2earl account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.':
+      '2earl hesabınız Emanet ekibinde değil. Emanet Merkez yalnızca Emanet’i yürütenler içindir.',
+    'Emanet team': 'Emanet ekibi',
     'Your staff role doesn’t allow this.': 'Personel rolünüz buna izin vermiyor.',
     'Too many attempts': 'Çok fazla deneme',
     'Wait a minute and try again.': 'Bir dakika bekleyip yeniden deneyin.',

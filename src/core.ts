@@ -10,6 +10,11 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string; det
 
 export type StaffRole = 'owner' | 'admin' | 'support';
 export const STAFF_ROLES: readonly StaffRole[] = ['owner', 'admin', 'support'];
+/**
+ * Who someone is in Merkez: a 2earl staff role, or `team` for a member of Emanet's team in login
+ * (an internal organization whose members are Emanet's own staff, login DESIGN §4.35).
+ */
+export type MerkezRole = StaffRole | 'team';
 
 /**
  * What a staff member may do here, from login's authorization API (2earl/login
