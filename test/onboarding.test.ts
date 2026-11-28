@@ -90,6 +90,9 @@ describe('onboarding', () => {
     const owner = await signIn('owner-1!aal2');
     const approved = await post('/onboarding/ob-signed/approve', owner, {});
     expect(approved.headers.get('Location')).toBe('/onboarding/ob-signed?done=onboarded');
+    // Emanet is turned on for the organization in login, as the person who approved.
+    const authz = env.AUTHZ as unknown as { testEnrolled(): Promise<[string, string][]> };
+    expect(await authz.testEnrolled()).toContainEqual(['org_ornek', 'owner-1']);
     expect(await callsOf('approveOnboarding')).toEqual([
       ['admin-1', 'ob-signed'],
       ['owner-1', 'ob-signed'],

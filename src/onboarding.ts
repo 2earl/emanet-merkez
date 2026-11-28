@@ -6,6 +6,7 @@ import {
   type InvitationRequest,
   type RequestStatus,
   type Permission,
+  authz,
   core,
   type OnboardingStatus,
   type PartnerKind,
@@ -232,9 +233,20 @@ export function registerOnboarding(app: Hono<AppEnv>, d: Deps): void {
   app.post('/onboarding/:id/approve', async (c) => {
     const denied = d.sensitive(c, `/onboarding/${c.req.param('id')}`);
     if (denied) return denied;
-    const result = await core(c.env).approveOnboarding(d.uid(c), c.req.param('id'));
+    const id = c.req.param('id');
+    const before = await core(c.env).onboarding(id);
+    const result = await core(c.env).approveOnboarding(d.uid(c), id);
     if (!result.ok) return show(c, d.errorText(result.error), 409);
-    return after(c, 'onboarded');
+    // The company's people use Emanet only once it is on for their organization in login.
+    const orgId = before.ok ? before.value.org_id : null;
+    if (!orgId) return after(c, 'onboarded_login');
+    try {
+      const enrolled = await authz(c.env).enrol({ orgId, by: d.uid(c) });
+      return after(c, enrolled.status === 'active' ? 'onboarded' : 'onboarded_paused');
+    } catch (error) {
+      console.error('login enrol failed', error instanceof Error ? error.message : 'unknown');
+      return after(c, 'onboarded_login');
+    }
   });
 
   // A company's document, from R2, only through its onboarding.

@@ -176,6 +176,10 @@ export const tr: Catalog = {
     'This page doesn’t exist.': 'Bu sayfa yok.',
     'This form must be sent from Emanet Merkez.': 'Bu form Emanet Merkez’den gönderilmelidir.',
     'Staff only': 'Yalnızca personel',
+    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations on login.2earl.com.':
+      'Onaylandı ve ilgili kişiye bildirildi. Emanet, login’de kuruluş için açılamadı: login.2earl.com’da Yönetim → Kurumlar bölümünden açın.',
+    'Approved, and the contact is told. The organization’s use of Emanet is paused in login: resume it there under Admin → Organizations.':
+      'Onaylandı ve ilgili kişiye bildirildi. Kuruluşun Emanet kullanımı login’de durdurulmuş: orada Yönetim → Kurumlar bölümünden devam ettirin.',
     'Your 2earl account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.':
       '2earl hesabınız Emanet ekibinde değil. Emanet Merkez yalnızca Emanet’i yürütenler içindir.',
     'Emanet team': 'Emanet ekibi',
