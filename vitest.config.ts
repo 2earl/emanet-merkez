@@ -432,7 +432,7 @@ export class ControlApi extends WorkerEntrypoint {
     a.iban_verified = 1;
     return ok(null);
   }
-  async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail) }))); }
+  async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail), plate: r.claim?.plate ?? r.case?.vehicle_snapshot.plate ?? null }))); }
   async review(id) { const r = s.reviews.get(id); return r ? ok(r) : fail('not_found'); }
   async vehicles(staffId, query = '') {
     log('vehicles', [staffId, query]);

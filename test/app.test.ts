@@ -1641,3 +1641,21 @@ describe('payouts by whose move it is', () => {
     expect(none.status).toBe(422);
   });
 });
+
+describe('review round', () => {
+  it('shows each review’s plate in the queue, deliveries included', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const page = await (await request('/reviews', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('<span>35 KL 789</span>');
+    expect(page).toContain('<span>34 ZZ 900</span>');
+  });
+
+  it('serves one script of its own, and a file picker on a reply', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const response = await request('/support/tk-1', { headers: { Cookie: cookie } });
+    expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
+    const page = await response.text();
+    expect(page).toContain('<script src="/app.js" defer></script>');
+    expect(page).toContain('data-picker="files"');
+  });
+});
