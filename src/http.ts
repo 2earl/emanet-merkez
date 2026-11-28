@@ -79,9 +79,13 @@ export function safeReturnTo(value: string | undefined | null): string | null {
   return url.origin === base ? `${url.pathname}${url.search}` : null;
 }
 
-/** Strict CSP: no scripts at all, no framing, forms post only to this origin. */
+/**
+ * Strict CSP: one script of our own (it only helps: the file picker), no framing, forms post only
+ * to this origin.
+ */
 export const CSP = [
   "default-src 'none'",
+  "script-src 'self'",
   "style-src 'self'",
   "img-src 'self'",
   "font-src 'self'",

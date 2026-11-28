@@ -263,6 +263,8 @@ export interface ReviewItem {
   subject_id: string;
   detail: string | Record<string, unknown>;
   created_at: number;
+  /** The plate it is about: the case's, or the delivery's claimed vehicle (core reviewQueue). */
+  plate?: string | null;
 }
 
 export type EvidenceKind =

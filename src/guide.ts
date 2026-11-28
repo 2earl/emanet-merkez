@@ -184,6 +184,14 @@ ${table(
 <p>Ücret, dosya eklendiği anda kurumun fiyat listesinden belirlenir ve sabitlenir; sonradan fiyat listesi değişse de dosyanın ücreti değişmez. Ücret yalnızca teslimde doğar.</p>
 <h2>Teslimden sonra</h2>
 <p>Dosya kapandıktan {{place_retention_days}} sonra borçluya ait açık adresler, koordinatlar ve notlar silinir. İlçe ve il raporlar için kalır.</p>
+<h2>Aynı araç, birden fazla kurum</h2>
+<p>Araç teslim edildiğinde o anda etkin dosyası olan her kurum teslim edilmiş sayılır ve kendi ücretiyle faturalanır; görevliye bir kez, en yüksek ücrete göre ödenir. Kurumlar birbirinin dosyasını hiçbir zaman görmez: yalnızca ekip, <strong>Araçlar</strong> sayfasında bir aracın üzerindeki bütün dosyaları yan yana görür (her bakış kaydedilir).</p>
+<h2>Zaten yedieminde olan araç</h2>
+<p>Yedieminde olan araç görevlilerin listesinden düşer. Böyle bir araç için gelen dosya (sonradan gelen bir kurum, ya da araç geri verildikten sonra aynı kurum) <strong>Zaten yedieminde</strong> incelemesiyle bekler; kurum dosyayı “kontrol ediliyor” olarak görür. Ekip iki karardan birini verir:</p>
+<ul>
+<li><strong>Otoparktan çıktı:</strong> nereden bildiğinizi yazın (ör. icra dairesi sahibine teslim etti, ihalede satıldı). Bu aracı bekleyen her dosya görevlilere gider.</li>
+<li><strong>Hâlâ orada:</strong> dosya kapanır, kurumdan ücret alınmaz. Kuruma yazılan neden tarafsız kalmalıdır; araç o kurumun kendi dosyası için teslim edilmediyse yediemin ya da başka bir alacaklıdan söz etmeyin.</li>
+</ul>
 ${note('Bir teslim incelemedeyken o aracın etkin dosyaları değiştirilemez, geri çekilemez ve süresi dolmaz. İnceleme bitince kilit kalkar.')}`
         : `<p>A <strong>case</strong> is one creditor’s claim on one vehicle: the enforcement office, the file number, the date of the seizure order, the legal basis (pledge or attachment), and the places where the vehicle may be found. Several partners can have a case on the same vehicle; the vehicle is one, the cases are separate.</p>
 <h2>States</h2>
@@ -219,6 +227,14 @@ ${table(
 <p>The fee is taken from the partner’s price list when the case is added and is fixed then; a later price list doesn’t change it. It is owed only on delivery.</p>
 <h2>After it closes</h2>
 <p>{{place_retention_days}} after a case closes, the debtor’s street addresses, coordinates and notes are erased. District and city stay for reports.</p>
+<h2>One vehicle, several partners</h2>
+<p>When the vehicle is delivered, every partner with an active case at that moment is delivered and invoiced its own fee; the agent is paid once, on the highest fee. Partners never see each other’s cases: only staff see every case on a vehicle side by side, on the <strong>Vehicles</strong> page (each look is recorded).</p>
+<h2>A vehicle already in custody</h2>
+<p>A vehicle in custody drops off agents’ lists. A case that arrives for it (a partner who came later, or the same partner after the vehicle was handed back) waits under the <strong>Already in custody</strong> review; the partner sees it as “being checked”. Staff decide one of two things:</p>
+<ul>
+<li><strong>It has left the car park:</strong> write how you know (released to the owner by the enforcement office, sold at auction). Every case waiting for the vehicle goes to agents.</li>
+<li><strong>It is still there:</strong> the case closes and costs the partner nothing. Keep the reason neutral: unless the vehicle was delivered for that partner’s own case, don’t mention custody or another creditor.</li>
+</ul>
 ${note('While a delivery is under review, the active cases on that vehicle can’t be changed, withdrawn, or expire. The hold ends when the review does.')}`,
   },
   {
@@ -422,7 +438,7 @@ ${table(
 </ul>
 <h2>Görevli ödemesi</h2>
 <ul>
-<li>Ödeme tutarı, teslim onaylandığı anda geçerli olan <strong>ödeme kuralından</strong> hesaplanır (ücretin bir yüzdesi veya sabit tutar; alt ve üst sınırla). Bir araçta birden fazla dosya varsa görevliye en yüksek ücret üzerinden bir kez ödenir.</li>
+<li>Ödeme tutarı, teslim onaylandığı anda geçerli olan <strong>ödeme kuralından</strong> hesaplanır (ücretin bir yüzdesi veya sabit tutar; alt ve üst sınırla). Bir araçta birden fazla dosya varsa görevliye en yüksek ücret üzerinden bir kez ödenir. Ödeme, o dosyanın faturası ödenince ya da aynı teslimin ödenen faturaları ödemeyi karşılayınca hazır olur: görevli en yavaş kurumu beklemez.</li>
 <li>Görevlinin vergi durumuna göre stopaj kesilir (gerçek kişi {{withholding_individual_bp}}, serbest meslek {{withholding_sole_trader_bp}}, şirket {{withholding_company_bp}}).</li>
 <li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Görevli IBAN’ını değiştirirse doğrulama düşer.</li>
 <li>{{dual_approval_kurus}} ve üzeri ödemelerde talimatı veren ile onaylayan farklı iki yönetici olmalıdır.</li>
@@ -438,7 +454,7 @@ ${note('Kayıtlar çift taraflıdır: her fatura, tahsilat ve ödeme büyük def
 </ul>
 <h2>Paying the agent</h2>
 <ul>
-<li>The amount comes from the <strong>payout rule</strong> in force when the delivery is confirmed (a share of the fee or a fixed amount, with a floor and a ceiling). When a vehicle has several cases, the agent is paid once, on the highest fee.</li>
+<li>The amount comes from the <strong>payout rule</strong> in force when the delivery is confirmed (a share of the fee or a fixed amount, with a floor and a ceiling). When a vehicle has several cases, the agent is paid once, on the highest fee. The payout is ready when the invoice of that case is paid, or as soon as the paid invoices of the same delivery cover it: the agent doesn’t wait for the slowest partner.</li>
 <li>Tax is withheld by the agent’s tax profile (individual {{withholding_individual_bp}}, sole trader {{withholding_sole_trader_bp}}, company {{withholding_company_bp}}).</li>
 <li>Money goes only to an IBAN staff have verified. If the agent changes the IBAN, the verification lapses.</li>
 <li>For payouts of {{dual_approval_kurus}} or more, the admin who orders and the admin who approves must be two different people.</li>

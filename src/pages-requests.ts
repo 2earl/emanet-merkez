@@ -19,7 +19,7 @@ import type {
   TicketThread,
   ErasureOverview,
 } from './core';
-import { fileSize } from './attachments';
+import { fileSize, MAX_FILE_BYTES, MAX_FILES } from './attachments';
 import { card, facts, pageHead, split, stat, stats, tabs } from './dash';
 import { icon } from './icons';
 import {
@@ -30,6 +30,7 @@ import {
   day,
   error,
   esc,
+  lasting,
   layout,
   moment,
   notice,
@@ -807,7 +808,7 @@ export function supportInbox(
         <td><span class="status ${t.status === 'answered' ? 'pending' : t.status === 'closed' ? 'expired' : 'open'}">${esc(L(...TICKET_STATUS[t.status]))}</span></td>
         <td>${t.assigned_to ? (t.assigned_to === staffId ? esc(L('You', 'Siz')) : esc(t.assigned_to.slice(0, 8))) : '—'}</td>
         <td class="num">${String(t.messages)}</td>
-        <td>${moment(t.updated_at)}${t.status === 'open' && hours >= 24 ? ` <span class="status expired">${String(hours)} ${esc(L('h', 'sa'))}</span>` : ''}</td>
+        <td>${moment(t.updated_at)}${t.status === 'open' && hours >= 24 ? ` <span class="status expired">${esc(lasting(waiting))}</span>` : ''}</td>
       </tr>`;
     })
     .join('');
@@ -828,7 +829,8 @@ export function supportInbox(
        })}
        ${(() => {
          const open = list.filter((t) => t.status === 'open');
-         const oldest = Math.floor(Math.max(...open.map((t) => now - t.updated_at), 0) / 3600);
+         const oldestSeconds = Math.max(...open.map((t) => now - t.updated_at), 0);
+         const oldest = Math.floor(oldestSeconds / 3600);
          const side = (kind: 'agent' | 'partner') =>
            times?.find((x) => x.kind === kind && x.category === null);
          const took = (secs: number | null | undefined) =>
@@ -846,7 +848,8 @@ export function supportInbox(
            }),
            stat({
              label: esc(L('Oldest waiting', 'En uzun bekleyen')),
-             value: open.length === 0 ? '—' : `${String(oldest)} ${L('h', 'sa')}`,
+             // In hours for a day or two, then in days: "498888 h" helps nobody.
+             value: open.length === 0 ? '—' : esc(lasting(oldestSeconds)),
              tone: oldest >= 24 ? 'alert' : 'quiet',
            }),
            stat({
@@ -1089,8 +1092,12 @@ export function supportThread(
                 body: `${saved}
               <form method="post" action="/support/${attr(t.ticket.id)}/reply" class="stack" enctype="multipart/form-data">
                 <label>${esc(L('Your reply', 'Yanıtınız'))} <textarea name="body" required minlength="2" maxlength="4000" rows="${draft ? '10' : '6'}">${esc(draft)}</textarea></label>
-                <label>${esc(L('Photos or PDF files (optional)', 'Fotoğraf ya da PDF dosyaları (isteğe bağlı)'))} <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf">
-                  <span class="hint">${esc(L('Up to three, 10 MB each. On an internal note they stay internal.', 'En çok üç, her biri 10 MB. İç notta eklenenler içeride kalır.'))}</span></label>
+                <div class="picker" data-picker="files" data-max-bytes="${String(MAX_FILE_BYTES)}" data-max-files="${String(MAX_FILES)}">
+                  <span class="label" id="pick-files">${esc(L('Photos or PDF files (optional)', 'Fotoğraf ya da PDF dosyaları (isteğe bağlı)'))}</span>
+                  <ul class="picked" data-picked hidden translate="no"></ul>
+                  <label class="camera"><input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" aria-labelledby="pick-files pick-files-pick"><span class="button secondary" id="pick-files-pick" data-pick>${icon('upload')}<span>${esc(L('Choose files', 'Dosya seç'))}</span></span></label>
+                  <span class="hint">${esc(L('Up to three, 10 MB each. On an internal note they stay internal.', 'En çok üç, her biri 10 MB. İç notta eklenenler içeride kalır.'))}</span>
+                </div>
                 <div class="actions">
                   <button type="submit" name="note" value="">${esc(L('Send to them', 'Onlara gönder'))}</button>
                   <button class="secondary" type="submit" name="note" value="1">${esc(L('Save as internal note', 'İç not olarak kaydet'))}</button>

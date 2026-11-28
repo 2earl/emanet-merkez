@@ -206,6 +206,7 @@ export function layout(title: string, nav: Nav, body: string): string {
 <meta name="robots" content="noindex, nofollow">
 <title>${esc(title)} · Emanet Merkez</title>
 <link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
 <body class="shell">
@@ -602,6 +603,7 @@ function detailOf(item: ReviewItem): Record<string, unknown> {
 function reviewSummary(item: ReviewItem): string {
   const d = detailOf(item);
   const value = (key: string) => (typeof d[key] === 'string' ? d[key] : '');
+  if (item.plate) return plate(item.plate);
   if (value('plate')) return plate(value('plate'));
   if (value('vin')) return data(value('vin'));
   return '—';
