@@ -294,6 +294,8 @@ export interface PayoutRow {
   document_no?: string | null;
   document_at?: number | null;
   document_by?: string | null;
+  /** For a gider-pusulası payout: the agent's such fees in the same year, this one included. */
+  year_unregistered_gross_kurus?: number | null;
   net_kurus: number;
   status: 'awaiting_receipt' | 'ready' | 'approved' | 'sent' | 'cancelled';
   ordered_by: string | null;

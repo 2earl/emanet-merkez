@@ -1483,12 +1483,21 @@ function payoutBoard(
   staffId: string,
   act: boolean,
   dualApprovalKurus: number,
+  unregisteredLimitKurus = 0,
 ): string {
   const by = (turn: PayoutTurn) => payouts.filter((p) => payoutTurn(p, staffId) === turn);
+  // Over the accountant's yearly limit for payments on a gider pusulası: a warning, not a stop.
+  const overLimit = (p: PayoutRow) =>
+    unregisteredLimitKurus > 0 &&
+    p.status !== 'sent' &&
+    p.status !== 'cancelled' &&
+    (p.year_unregistered_gross_kurus ?? 0) > unregisteredLimitKurus;
+  const liraText = (kurus: number) =>
+    `${(kurus / 100).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} TL`;
   const who = (p: PayoutRow) =>
     `<span class="payout-who">${p.legal_name ? data(p.legal_name) : '—'}${p.plate ? ` ${plate(p.plate)}` : ''}</span>`;
   const money = (p: PayoutRow) =>
-    `<span class="payout-net">${lira(p.net_kurus)}</span><span class="hint" translate="no">${esc(L('fee', 'ücret'))} ${lira(p.gross_kurus)}${(p.kdv_kurus ?? 0) > 0 ? ` · ${esc(L('VAT', 'KDV'))} ${lira(p.kdv_kurus ?? 0)}` : ''}${p.withholding_kurus > 0 ? ` · ${esc(L('withholding', 'stopaj'))} ${lira(p.withholding_kurus)}${p.withholding_basis ? ` (${esc(p.withholding_basis)})` : ''}` : ''}${p.document_kind ? ` · <a href="/money/payouts/${attr(p.id)}/document">${esc(p.document_no ?? L(...(DOCUMENT_KIND[p.document_kind] ?? [p.document_kind, p.document_kind])))}</a>` : ''}${needsDocument(p) ? ` · <strong>${esc(L('document missing', 'belge eksik'))}</strong>` : ''}</span>`;
+    `<span class="payout-net">${lira(p.net_kurus)}</span><span class="hint" translate="no">${esc(L('fee', 'ücret'))} ${lira(p.gross_kurus)}${(p.kdv_kurus ?? 0) > 0 ? ` · ${esc(L('VAT', 'KDV'))} ${lira(p.kdv_kurus ?? 0)}` : ''}${p.withholding_kurus > 0 ? ` · ${esc(L('withholding', 'stopaj'))} ${lira(p.withholding_kurus)}${p.withholding_basis ? ` (${esc(p.withholding_basis)})` : ''}` : ''}${p.document_kind ? ` · <a href="/money/payouts/${attr(p.id)}/document">${esc(p.document_no ?? L(...(DOCUMENT_KIND[p.document_kind] ?? [p.document_kind, p.document_kind])))}</a>` : ''}${needsDocument(p) ? ` · <strong>${esc(L('document missing', 'belge eksik'))}</strong>` : ''}${overLimit(p) ? `<strong class="payout-warn">${esc(L(`This year on gider pusulası: ${liraText(p.year_unregistered_gross_kurus ?? 0)}, over the ${liraText(unregisteredLimitKurus)} limit. Ask the agent to register for tax; ask the accountant before paying more.`, `Bu yıl gider pusulasıyla: ${liraText(p.year_unregistered_gross_kurus ?? 0)}; ${liraText(unregisteredLimitKurus)} sınırının üstünde. Görevliden vergi kaydı açmasını isteyin; daha fazla ödemeden önce mali müşavire danışın.`))}</strong>` : ''}</span>`;
   const creditors = (p: PayoutRow) =>
     (p.creditors ?? []).length === 0
       ? ''
@@ -1671,6 +1680,8 @@ export interface Money {
   partners: PartnerRow[];
   partnerFilter: string | null;
   dualApprovalKurus: number;
+  /** The yearly warning limit for gider-pusulası payments; 0 when none. */
+  unregisteredLimitKurus?: number;
 }
 
 export function money(
@@ -1727,7 +1738,13 @@ export function money(
          <div><button type="submit"${open.length === 0 ? ' disabled' : ''}>Record payment</button></div>
        </form>`
     : '';
-  const payouts = payoutBoard(m.payouts, staffId, act, m.dualApprovalKurus);
+  const payouts = payoutBoard(
+    m.payouts,
+    staffId,
+    act,
+    m.dualApprovalKurus,
+    m.unregisteredLimitKurus ?? 0,
+  );
   const partnerFilter = `<form method="get" action="/money" class="inline">
       <label>Partner <select name="partner"><option value="">All partners</option>${m.partners
         .map(

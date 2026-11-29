@@ -5335,3 +5335,11 @@ textarea.draft {
     break-before: page;
   }
 }
+
+/* Over the accountant's yearly limit for gider-pusulası payments: a warning on the payout row. */
+.payout-warn {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}

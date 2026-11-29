@@ -1293,6 +1293,7 @@ ${table(
   ],
 )}
 ${note('KDV mükellefi görevliye, belgesinin numarası girilmeden (görevli Saha’dan ya da siz ödeme sayfasından) ödeme talimatı verilemez. Belgedeki KDV o anda 191’e kaydedilir. Oranlar ve bentler araştırılmış varsayılanlardır; Hazırlık’taki muhasebe paketiyle mali müşavire onaylatılır.')}
+<p>Mali müşavir Ayarlar’da yıllık bir uyarı sınırı belirleyebilir ({{unregistered_yearly_limit_kurus}}): gider pusulasıyla ödenen bir görevlinin yıllık kazancı bunu aşınca ödeme satırında uyarı görünür, görevliye de Saha’da vergi kaydı açmayı düşünmesi söylenir. Ödeme reddedilmez; karar mali müşavirindir.</p>
 <h2>Stopaj hangi ay beyan edilir</h2>
 <p>Ücret, teslim onaylandığında görevlinin hesabına (320) alacak yazılır. GVK 94’e göre bu “hesaben ödeme”dir; stopaj, ödeme ayı değil teslim ayı için beyan edilir. Muhtasar dosyası bu yüzden ayda alacaklandırılan ücretleri gösterir. Mali müşavir 381’de tahakkuk ettirmeyi tercih ederse Hazırlık’taki soruya yazsın.</p>
 <h2>KDV tevkifatı</h2>
@@ -1388,6 +1389,7 @@ ${table(
   ],
 )}
 ${note('A payout to an agent registered for VAT can’t be ordered until their document’s number is entered (by them in Saha, or by you on the payout page). Its VAT is booked to 191 then. The rates and articles are researched defaults; the accountant confirms them with the accounting pack under Readiness.')}
+<p>The accountant can set a yearly warning limit in Settings ({{unregistered_yearly_limit_kurus}}): when an agent paid on a gider pusulası earns more than that in a year, the payout row shows a warning and Saha tells the agent to consider registering for tax. Nothing is refused; the decision is the accountant’s.</p>
 <h2>Which month the withholding is declared for</h2>
 <p>The fee is credited to the agent’s account (320) when the delivery is confirmed. Under GVK 94 that is “hesaben ödeme”: the withholding is declared for the month of delivery, not of payment. So the withholding file shows fees credited in the month. If the accountant prefers accruing to 381, they answer the question in the pack.</p>
 <h2>KDV tevkifatı</h2>
