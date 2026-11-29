@@ -162,6 +162,53 @@ export interface AgentRow {
   erased_at?: number | null;
   requests_open?: number;
   requests_answered?: number;
+  /** Where an application stands (emanet-core src/journey.ts). */
+  journey?: Journey;
+  call_at?: number | null;
+}
+
+export const JOURNEY_STEPS = [
+  'email',
+  'details',
+  'documents',
+  'send',
+  'review',
+  'call',
+  'activate',
+] as const;
+export type JourneyStepKey = (typeof JOURNEY_STEPS)[number];
+export type JourneyPhase =
+  | 'email'
+  | 'details'
+  | 'documents'
+  | 'send'
+  | 'answer_requests'
+  | 'review'
+  | 'book_call'
+  | 'reply_call'
+  | 'make_call'
+  | 'rebook_call'
+  | 'activate'
+  | 'active'
+  | 'closed';
+
+export interface Journey {
+  steps: { key: JourneyStepKey; owner: 'agent' | 'staff'; state: 'done' | 'now' | 'todo' }[];
+  phase: JourneyPhase;
+  turn: 'agent' | 'staff' | null;
+}
+
+export interface AgentJourney extends Journey {
+  call: {
+    at: number | null;
+    booked_at: number | null;
+    reply: 'confirmed' | 'another_time' | null;
+    reply_note: string | null;
+    replied_at: number | null;
+  };
+  call_result: 'passed' | 'failed' | 'review' | null;
+  requests_open: number;
+  requests_answered: number;
 }
 
 export interface PayoutRow {
@@ -1178,7 +1225,10 @@ export interface ControlApi {
     agentId: string,
     passed: boolean,
     activate?: boolean,
+    ibanSeen?: boolean,
   ): Promise<Result<{ activated: boolean; blocked: string | null }>>;
+  agentJourney(agentId: string): Promise<Result<AgentJourney>>;
+  bookCall(staffId: string, agentId: string, callAt: number): Promise<Result<{ at: number }>>;
   privacySearch(staffId: string, term: string): Promise<Result<Inventory>>;
   eraseEvidence(staffId: string, evidenceId: string, reason: string): Promise<Result<null>>;
   eraseDocument(staffId: string, documentId: string, reason: string): Promise<Result<null>>;

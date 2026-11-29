@@ -269,6 +269,25 @@ function onboarding(id, status, invitedBy, t) {
 }
 seed();
 const log = (method, args) => s.calls.push([method, ...args]);
+
+/** A journey stopped at a phase, as emanet-core's journeyOf would give it. */
+const JOURNEY_KEYS = ['email', 'details', 'documents', 'send', 'review', 'call', 'activate'];
+const PHASE_STEP = { email: 'email', details: 'details', documents: 'documents', send: 'send',
+  answer_requests: 'send', review: 'review', book_call: 'call', reply_call: 'call', make_call: 'call',
+  rebook_call: 'call', activate: 'activate' };
+const stubJourney = (phase, call = {}) => {
+  const at = JOURNEY_KEYS.indexOf(PHASE_STEP[phase]);
+  return {
+    steps: JOURNEY_KEYS.map((key, i) => ({ key, owner: i < 4 ? 'agent' : 'staff',
+      state: i < at ? 'done' : i === at ? 'now' : 'todo' })),
+    phase,
+    turn: ['email', 'details', 'documents', 'send', 'answer_requests', 'reply_call'].includes(phase) ? 'agent' : 'staff',
+    call: { at: null, booked_at: null, reply: null, reply_note: null, replied_at: null, ...call },
+    call_result: null,
+    requests_open: 0,
+    requests_answered: 0,
+  };
+};
 export class ControlApi extends WorkerEntrypoint {
   async partners() { return ok([...s.partners.values()]); }
   async partner(id) {
@@ -418,7 +437,11 @@ export class ControlApi extends WorkerEntrypoint {
     s.rule = { rule, valid_from: now() };
     return ok(null);
   }
-  async agents(status) { return ok(s.agents.filter((a) => status === null || a.status === status)); }
+  async agents(status) {
+    return ok(s.agents.filter((a) => status === null || a.status === status).map((a) => ({ ...a,
+      journey: a.status === 'kyc_pending' || a.status === 'applied'
+        ? (s.journeys?.[a.user_id] ?? stubJourney(a.status === 'kyc_pending' ? 'review' : 'documents')) : undefined })));
+  }
   async setAgentStatus(staffId, id, status, reason) {
     log('setAgentStatus', [staffId, id, status, reason]);
     const a = s.agents.find((x) => x.user_id === id);
@@ -545,12 +568,26 @@ export class ControlApi extends WorkerEntrypoint {
     s.dev = on ? now() + 43200 : null;
     return ok({ active: on, until: s.dev });
   }
+  async agentJourney(agentId) {
+    const a = s.agents.find((x) => x.user_id === agentId);
+    if (!a) return fail('not_found');
+    return ok(s.journeys?.[agentId] ?? stubJourney(a.status === 'kyc_pending' ? 'review' : 'documents'));
+  }
+  async bookCall(staffId, agentId, callAt) {
+    log('bookCall', [staffId, agentId, callAt]);
+    if (callAt < now() + 1800) return fail('invalid_call_time');
+    return ok({ at: callAt });
+  }
+  async testJourney(agentId, phase, call) {
+    s.journeys = { ...(s.journeys ?? {}), [agentId]: phase ? stubJourney(phase, call) : undefined };
+  }
   async activationChecklist(agentId) {
     log('activationChecklist', [agentId]);
     return ok(s.activation ?? { items: [], ready: false });
   }
-  async recordVideoCall(staffId, agentId, passed, activate) {
+  async recordVideoCall(staffId, agentId, passed, activate, ibanSeen) {
     log('recordVideoCall', [staffId, agentId, passed]);
+    if (ibanSeen) log('ibanSeen', [agentId]);
     s.videoCalls = { ...(s.videoCalls ?? {}), [agentId]: passed ? 'passed' : 'failed' };
     if (passed && activate) {
       if (s.activateBlocked) return ok({ activated: false, blocked: s.activateBlocked });

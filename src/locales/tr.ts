@@ -166,6 +166,12 @@ export const tr: Catalog = {
     Accounting: 'Muhasebe',
     'Both e-Devlet documents must be verified as clear first.':
       'Önce iki e-Devlet belgesi de doğrulanıp temiz bulunmalı.',
+    'The video call hasn’t passed yet. Record a passed call first.':
+      'Görüntülü görüşme henüz başarılı değil. Önce başarılı bir görüşme kaydedin.',
+    'Not yet: the call is booked once both documents are clear and every answer is settled.':
+      'Henüz değil: görüşme, iki belge de temiz olup tüm yanıtlar sonuçlandığında ayarlanır.',
+    'Choose a time at least 30 minutes ahead and within 30 days, in Turkey’s time.':
+      'Türkiye saatiyle en az 30 dakika sonrası ve en fazla 30 gün içinde bir zaman seçin.',
     'Not yet: the sign-offs on the Readiness page are missing. Record them there, or while you are only testing an owner can switch off “Sign-offs before admitting anyone” in Settings → Operations.':
       'Henüz değil: Hazırlık sayfasındaki onaylar eksik. Onayları orada kaydedin; yalnızca deneme yapıyorsanız sahip, Ayarlar → Operasyon altında “Kabulden önce onaylar” ayarını kapatabilir.',
     'Enter who confirmed it.': 'Kimin onayladığını girin.',
@@ -408,6 +414,7 @@ export const tr: Catalog = {
     City: 'Şehir',
     Tax: 'Vergi',
     IBAN: 'IBAN',
+    'Whose move': 'Sıra kimde',
     'Open claims': 'Açık üstlenmeler',
     Deliveries: 'Teslimler',
     Strikes: 'İhtarlar',
@@ -944,6 +951,8 @@ export const tr: Catalog = {
       'Görüntülü görüşme kaydedildi. Görevli henüz etkin değil: aşağıdaki “Etkinleştirmeden önce” bölümünü kullanın.',
     'Video call recorded and the agent is active. The agent is emailed.':
       'Görüntülü görüşme kaydedildi ve görevli etkin. Görevliye e-posta gönderilir.',
+    'Time proposed. The applicant is emailed and answers in Emanet Saha.':
+      'Saat önerildi. Başvurana e-posta gider; Emanet Saha’da yanıtlar.',
     'Video call recorded, but the agent was not activated.':
       'Görüntülü görüşme kaydedildi ama görevli etkinleştirilmedi.',
     'If the call passed, make the agent active now (the same checks as “Before you activate” still apply).':

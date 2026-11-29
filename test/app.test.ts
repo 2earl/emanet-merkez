@@ -401,7 +401,7 @@ describe('agents', () => {
     const page = await (await request('/agents/agent-1', { headers: { Cookie: cookie } })).text();
     expect(page).toContain('tel:+905321234567');
     expect(page).toContain('TR330006100519786457841326');
-    expect(page).toContain('Identity check');
+    expect(page).toContain('The way in');
     expect(
       (await post('/agents/agent-1/status', cookie, { status: 'active', reason: '' })).status,
     ).toBe(422);
@@ -747,7 +747,7 @@ describe('agents’ identity', () => {
   it('shows where each check stands and records the video call', async () => {
     const admin = await signIn('admin-1!aal2');
     const page = await (await request('/agents/agent-1', { headers: { Cookie: admin } })).text();
-    expect(page).toContain('Identity checks');
+    expect(page).toContain('The way in');
     expect(page).toContain('ali@example.com');
     expect(page).toContain('The registry didn’t answer');
     expect((await post('/agents/agent-1/video-call', admin, { result: 'passed' })).status).toBe(
@@ -783,6 +783,7 @@ describe('agents’ identity', () => {
 
 describe('before activating an agent', () => {
   it('lists what is missing, points to Readiness and offers no button yet', async () => {
+    await coreHooks().testJourney('agent-1', 'activate');
     const admin = await signIn('admin-1!aal2');
     const page = await (await request('/agents/agent-1', { headers: { Cookie: admin } })).text();
     expect(page).toContain('Before you activate');
@@ -793,6 +794,7 @@ describe('before activating an agent', () => {
   });
 
   it('offers the button once everything that blocks is met', async () => {
+    await coreHooks().testJourney('agent-1', 'activate');
     await coreHooks().testActivation({
       ready: true,
       items: [{ key: 'application', ok: true, blocking: true }],
@@ -805,11 +807,85 @@ describe('before activating an agent', () => {
   });
 
   it('turns Turkish with the page', async () => {
+    await coreHooks().testJourney('agent-1', 'activate');
     const admin = await signIn('admin-1!aal2');
     const page = await (
       await request('/agents/agent-1', { headers: { Cookie: admin, 'Accept-Language': 'tr' } })
     ).text();
     expect(page).toContain('Etkinleştirmeden önce');
+    expect(page).toContain('Başvuru süreci');
+  });
+});
+
+describe('the way in, step by step', () => {
+  const page = async (cookie: string, lang = 'en') =>
+    (
+      await request('/agents/agent-1', {
+        headers: { Cookie: cookie, 'Accept-Language': lang },
+      })
+    ).text();
+
+  it('opens the step in hand and says whose move it is', async () => {
+    const admin = await signIn('admin-1!aal2');
+    const review = await page(admin);
+    expect(review).toContain('Your move: verify the documents at e-Devlet');
+    expect(review).toMatch(
+      /<li class="now" aria-current="step">\s*<div class="journey-head"><h3>Documents and answers checked/,
+    );
+    expect(review).toContain('/documents/doc-1/decide');
+    // Steps not reached are one line, without their forms.
+    expect(review).not.toContain('action="/agents/agent-1/call"');
+    expect(review).not.toContain('action="/agents/agent-1/video-call"');
+    expect(review).not.toContain('Identity checks');
+
+    await coreHooks().testJourney('agent-1', 'email');
+    const email = await page(admin);
+    expect(email).toContain('The applicant confirms their email address with a code we email.');
+    expect(email).toContain('class="journey-owner">Applicant');
+  });
+
+  it('books the call, shows the answer, and records the call with the IBAN', async () => {
+    const admin = await signIn('admin-1!aal2');
+    await coreHooks().testJourney('agent-1', 'book_call');
+    expect(await page(admin)).toContain('action="/agents/agent-1/call"');
+    expect((await post('/agents/agent-1/call', admin, { date: 'x', time: '10:00' })).status).toBe(
+      422,
+    );
+    const later = new Date(Date.now() + 2 * 86_400_000);
+    const date = later.toISOString().slice(0, 10);
+    const booked = await post('/agents/agent-1/call', admin, { date, time: '14:30' });
+    expect(booked.headers.get('Location')).toBe('/agents/agent-1?done=call_booked#journey');
+    const [one] = await callsOf('bookCall');
+    // 14:30 in Turkey is 11:30 UTC.
+    expect(one?.[2]).toBe(Date.parse(`${date}T11:30:00Z`) / 1000);
+    const support = await signIn('support-1!aal2');
+    expect((await post('/agents/agent-1/call', support, { date, time: '14:30' })).status).toBe(403);
+
+    const at = Math.floor(Date.now() / 1000) + 86_400;
+    await coreHooks().testJourney('agent-1', 'rebook_call', {
+      at,
+      reply: 'another_time',
+      reply_note: 'Akşam 19:00 sonrası',
+    });
+    expect(await page(admin)).toContain('Akşam 19:00 sonrası');
+
+    await coreHooks().testJourney('agent-1', 'make_call', { at, reply: 'confirmed' });
+    const make = await page(admin);
+    expect(make).toContain('Confirmed by the applicant:');
+    expect(make).toContain('name="iban_seen"');
+    await post('/agents/agent-1/video-call', admin, {
+      seen: '1',
+      iban_seen: '1',
+      result: 'passed',
+    });
+    expect(await callsOf('ibanSeen')).toEqual([['agent-1']]);
+  });
+
+  it('says in the list whose move it is', async () => {
+    const admin = await signIn('admin-1!aal2');
+    const list = await (await request('/agents', { headers: { Cookie: admin } })).text();
+    expect(list).toContain('Whose move');
+    expect(list).toContain('<span class="turn yours" translate="no">You</span>');
   });
 });
 

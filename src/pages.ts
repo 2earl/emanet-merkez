@@ -25,6 +25,7 @@ import { icon, scene, type IconName } from './icons';
 import { currentLocale, languageSwitcher } from './i18n';
 import { dateText, dateTimeText, isoTurkey } from './dates';
 import { DELIVERY_CHECKS, type Queue, type QueueKey } from './core';
+import { turnLabel } from './pages-journey';
 
 /**
  * Server-rendered pages. Every dynamic value goes through `esc`, and data (names, plates, amounts)
@@ -1197,12 +1198,13 @@ export function agentList(
   const table =
     agents.length === 0
       ? '<p class="panel">No agents here.</p>'
-      : `<table><thead><tr><th>Agent</th><th>City</th><th>Status</th><th>IBAN</th><th class="num">Open claims</th><th class="num">Deliveries</th><th class="num">Strikes</th><th>Since</th></tr></thead><tbody>${agents
+      : `<table><thead><tr><th>Agent</th><th>City</th><th>Status</th><th>Whose move</th><th>IBAN</th><th class="num">Open claims</th><th class="num">Deliveries</th><th class="num">Strikes</th><th>Since</th></tr></thead><tbody>${agents
           .map(
             (a) => `<tr>
               <td><a href="/agents/${attr(a.user_id)}">${a.legal_name ? data(a.legal_name) : 'No name yet'}</a></td>
               <td>${a.city ? data(a.city) : '—'}</td>
               <td><span class="status ${a.status}">${AGENT_STATUS[a.status]}</span></td>
+              <td>${turnLabel(a.journey)}</td>
               <td>${a.iban_verified ? 'Verified' : 'Not verified'}</td>
               <td class="num" translate="no">${String(a.open_claims)}</td>
               <td class="num" translate="no">${String(a.deliveries)}</td>
@@ -1297,10 +1299,12 @@ export function agentDetail(
   errorText: string | null,
   /** The agreement and documents part (src/pages-ops.ts). */
   vetting = '',
+  /** An application not yet active: the way in (src/pages-journey.ts) replaces the checks below. */
+  journey: string | null = null,
 ): string {
   const path = `/agents/${a.user_id}`;
   const check =
-    a.status === 'kyc_pending'
+    journey === null && a.status === 'kyc_pending'
       ? `<h2>Identity check</h2>
          <ol class="steps">
            <li>Call the agent on a video call at the number above.</li>
@@ -1311,7 +1315,7 @@ export function agentDetail(
          </ol>`
       : '';
   const iban =
-    a.iban && !a.iban_verified && canChange
+    journey === null && a.iban && !a.iban_verified && canChange
       ? fresh
         ? `<form method="post" action="${path}/iban" class="stack">
             <input type="hidden" name="iban" value="${attr(a.iban)}">
@@ -1323,7 +1327,11 @@ export function agentDetail(
   const erased = Boolean(a.erased_at);
   const needsConfirm = canChange && !fresh && !erased;
   const call =
-    !erased && canChange && fresh && (a.status === 'kyc_pending' || a.status === 'suspended')
+    journey === null &&
+    !erased &&
+    canChange &&
+    fresh &&
+    (a.status === 'kyc_pending' || a.status === 'suspended')
       ? `<form method="post" action="${path}/video-call" class="stack">
            <label class="check"><input type="checkbox" name="seen" value="1" required> On a video call I saw this person hold their Turkish ID card: the photo is them, and the name is the name above.</label>
            ${
@@ -1400,8 +1408,9 @@ export function agentDetail(
        <dt>Deliveries</dt><dd translate="no">${String(a.deliveries)}</dd>
        <dt>Strikes</dt><dd translate="no">${String(a.strikes)}</dd>
      </dl></div>
+     ${journey ?? ''}
      ${vetting}
-     ${kycList(a, checks)}
+     ${journey === null ? kycList(a, checks) : ''}
      ${check}
      ${call}
      ${iban}
@@ -1412,7 +1421,7 @@ export function agentDetail(
          ${!canChange ? `<p class="hint" translate="no">${esc(L('An owner or admin decides.', 'Kararı sahip ya da yönetici verir.'))}</p>` : ''}
          ${sendBack}
          ${status}
-         <p class="hint" translate="no">${esc(L('Activation needs: a verified email, an ID number, both e-Devlet documents clear, every request to the agent settled, a passed video call, a verified IBAN, and the sign-offs on the Readiness page.', 'Etkinleştirme için: doğrulanmış e-posta, kimlik numarası, iki e-Devlet belgesinin de temiz olması, görevliden istenenlerin tümünün sonuçlanması, başarılı görüntülü görüşme, doğrulanmış IBAN ve Hazırlık sayfasındaki onaylar gerekir.'))}</p>
+         ${journey !== null ? '' : `<p class="hint" translate="no">${esc(L('Activation needs: a verified email, an ID number, both e-Devlet documents clear, every request to the agent settled, a passed video call, a verified IBAN, and the sign-offs on the Readiness page.', 'Etkinleştirme için: doğrulanmış e-posta, kimlik numarası, iki e-Devlet belgesinin de temiz olması, görevliden istenenlerin tümünün sonuçlanması, başarılı görüntülü görüşme, doğrulanmış IBAN ve Hazırlık sayfasındaki onaylar gerekir.'))}</p>`}
          <p class="hint" translate="no">${esc(L('Is a detail wrong or a document missing?', 'Bir bilgi yanlış ya da bir belge eksik mi?'))} <a href="#requests">${esc(L('Ask the agent for it', 'Görevliden isteyin'))}</a></p>
        </div>
        ${canChange && !erased ? `<div class="panel" translate="no"><h2>${esc(L('Personal data', 'Kişisel veriler'))}</h2><p class="hint">${esc(L('On the person’s request, or when the law says so, erase their data. A sealed copy is archived.', 'Kişinin talebi üzerine ya da mevzuat gerektirdiğinde verilerini silin. Mühürlü bir kopya arşivlenir.'))}</p><p><a class="button secondary" href="${path}/erase">${icon('lock')}<span>${esc(L('Erase personal data', 'Kişisel verileri sil'))}</span></a></p></div>` : ''}
