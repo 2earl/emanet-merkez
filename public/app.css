@@ -5091,3 +5091,10 @@ tr:has(a[data-row]:focus-visible) {
 .pre {
   white-space: pre-wrap;
 }
+
+/* Breach drafts: read-only text to copy into the Board's form or a letter. */
+textarea.draft {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  background: var(--paper);
+}
