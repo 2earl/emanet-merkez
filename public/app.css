@@ -5060,3 +5060,9 @@ tr:has(a[data-row]:focus-visible) {
     overflow: visible;
   }
 }
+
+/* System: the audit log's latest hash, long and breakable. */
+.seal-hash code {
+  overflow-wrap: anywhere;
+  font-size: 0.85em;
+}
