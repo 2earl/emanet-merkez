@@ -110,8 +110,9 @@ const SPECS = {
   max_webhooks: ['partners', 'count', 5, 1, 20],
   kdv_bp: ['money', 'bp', 2000, 0, 5000], invoice_days: ['money', 'days', 7, 1, 7],
   dual_approval_kurus: ['money', 'kurus', 2500000, 0, 100000000000],
-  withholding_individual_bp: ['money', 'bp', 0, 0, 5000], withholding_sole_trader_bp: ['money', 'bp', 0, 0, 5000],
-  withholding_company_bp: ['money', 'bp', 0, 0, 5000],
+  withholding_non_taxpayer_bp: ['money', 'bp', 2000, 0, 5000], withholding_esnaf_exempt_bp: ['money', 'bp', 1000, 0, 5000],
+  withholding_professional_bp: ['money', 'bp', 2000, 0, 5000], withholding_commercial_bp: ['money', 'bp', 0, 0, 5000],
+  withholding_company_bp: ['money', 'bp', 0, 0, 5000], agent_kdv_bp: ['money', 'bp', 2000, 0, 5000],
   evidence_retention_days: ['privacy', 'days', 3650, 365, 7300], failed_claim_evidence_days: ['privacy', 'days', 30, 7, 365],
   place_retention_days: ['privacy', 'days', 30, 1, 365], erasure_archive_days: ['privacy', 'days', 3650, 180, 3650], abandoned_onboarding_days: ['privacy', 'days', 90, 7, 365], support_retention_days: ['privacy', 'days', 730, 90, 3650], invitation_request_days: ['privacy', 'days', 365, 30, 3650],
   privacy_request_days: ['privacy', 'days', 30, 1, 30],
@@ -223,6 +224,9 @@ function seed() {
         plate: '06AB1234', creditors: [{ legal_name: 'Test Bankası A.Ş.', fee_kurus: 1200000, paid: 0 }] },
       { id: 'po-big', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-8', gross_kurus: 3000000,
         withholding_kurus: 0, net_kurus: 3000000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 7200 },
+      { id: 'po-esmm', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-12', gross_kurus: 500000, kdv_kurus: 100000,
+        withholding_kurus: 100000, withholding_bp: 2000, withholding_basis: 'GVK 94/2-b', tax_class: 'professional', document_kind: 'e_smm', document_no: null,
+        net_kurus: 500000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 1000 },
     ],
     receipts: new Set(),
     provider: null,
@@ -435,12 +439,16 @@ export class ControlApi extends WorkerEntrypoint {
     return ok({ month, closed: month === '2026-10' ? { by: 'admin-1', at: t } : null,
       invoices: [{ id: 'i-1', number: 'EMA2026000000001', issued_at: t, partner: 'Test Bankası A.Ş.', vkn: '1234567890', tax_office: 'Kadıköy', net_kurus: 1000000, kdv_kurus: 200000, total_kurus: 1200000, status: 'issued', cases: 1 }],
       receipts: [{ id: 'r-1', value_date: '2026-11-20', partner: 'Test Bankası A.Ş.', amount_kurus: 1200000, bank_ref: 'REF;1', invoice_number: 'EMA2026000000001' }],
-      payouts: [{ id: 'po-1', paid_at: t, agent_id: 'agent-1', name: 'Ali Veli', tckn: '10000000146', address: 'Örnek Mah. No:1 "A" Blok', tax_profile: 'individual', vkn: null, iban: 'TR330006100519786457841326', gross_kurus: 500000, withholding_kurus: 50000, net_kurus: 450000, bank_ref: '=cmd' }],
+      payouts: [{ id: 'po-1', paid_at: t, agent_id: 'agent-1', name: 'Ali Veli', tckn: '10000000146', address: 'Örnek Mah. No:1 "A" Blok', tax_profile: 'individual', vkn: null, iban: 'TR330006100519786457841326', gross_kurus: 500000, withholding_kurus: 50000, net_kurus: 450000, bank_ref: '=cmd',
+        tax_class: 'non_taxpayer', document_kind: 'gider_pusulasi', document_no: 'GP-2026-000001', document_at: t, kdv_kurus: 0, withholding_bp: 1000, withholding_basis: 'GVK 94/2-b', delivered_at: t - 86400 }],
       journal: [{ entry_id: 'e-1', occurred_at: t, kind: 'invoice', memo: 'Fatura', ref_id: 'i-1', account_code: '120', account_name: 'Alıcılar', debit_kurus: 1200000, credit_kurus: 0 },
         { entry_id: 'e-1', occurred_at: t, kind: 'invoice', memo: 'Fatura', ref_id: 'i-1', account_code: '600', account_name: 'Yurt İçi Satışlar', debit_kurus: 0, credit_kurus: 1200000 }],
       totals: { invoiced_net: 1000000, invoiced_kdv: 200000, received: 1200000, paid_gross: 500000, withheld: 50000, paid_net: 450000, debit: 1200000, credit: 1200000 },
       withholding: [{ tax_profile: 'individual', payouts: 1, gross_kurus: 500000, withheld_kurus: 50000 }],
-      incomplete: [{ agent_id: 'agent-2', name: null, missing: ['name', 'address'] }] });
+      incomplete: [{ agent_id: 'agent-2', name: null, missing: ['name', 'address'] }],
+      muhtasar: { due: '2026-12-26', rows: [{ basis: 'GVK 94/2-b', tax_class: 'non_taxpayer', rate_bp: 1000, payouts: 1, gross_kurus: 500000, withheld_kurus: 50000 }], withheld_kurus: 50000 },
+      kdv: { sales_base_kurus: 1000000, sales_kdv_kurus: 200000, withheld_by_buyers_kurus: 100000, sales_kdv_due_kurus: 100000, purchase_kdv_kurus: 0 },
+      documents_missing: [{ id: 'po-esmm', agent_id: 'agent-2', name: 'Ayşe Yılmaz', document_kind: 'e_smm', net_kurus: 500000, delivered_at: t - 1000 }] });
   }
   async closeMonth(staffId, month) { log('closeMonth', [staffId, month]); return month >= '2026-11' ? fail('month_not_over') : ok(null); }
   async returnApplication(staffId, id, reason) {
@@ -953,6 +961,42 @@ export class ControlApi extends WorkerEntrypoint {
     if (p.ordered_by === staffId) return fail('second_approver_required');
     p.approved_by = staffId; p.status = 'approved';
     return ok({ status: 'approved' });
+  }
+  async recordPayoutDocument(staffId, id, input) {
+    log('recordPayoutDocument', [staffId, id, input]);
+    const p = s.payouts.find((x) => x.id === id);
+    if (!p) return fail('not_found');
+    if (p.document_kind !== 'e_smm' && p.document_kind !== 'e_fatura') return fail('no_agent_document');
+    if (!/^[A-Z0-9]{3}20\\d{11}$/.test(String(input.number).toUpperCase())) return fail('invalid_document_number');
+    p.document_no = String(input.number).toUpperCase(); p.document_at = now();
+    return ok({ document_no: p.document_no, document_at: p.document_at });
+  }
+  async payoutDocument(staffId, id) {
+    log('payoutDocument', [staffId, id]);
+    if (id !== 'po-gp') return fail('not_found');
+    const t = now();
+    return ok({ id, document_kind: 'gider_pusulasi', document_no: 'GP-2026-000001', document_at: t, tax_class: 'non_taxpayer',
+      gross_kurus: 500000, kdv_kurus: 0, withholding_bp: 2000, withholding_basis: 'GVK 94/2-b', withholding_kurus: 100000,
+      net_kurus: 400000, status: 'sent', delivered_at: t - 86400, paid_at: t, plate: '35KL789',
+      agent: { id: 'agent-1', name: 'Ali Veli', address: 'Örnek Mah. No:1', vkn: null, tckn: '10000000146' },
+      issuer: { name: '2earl Teknoloji A.Ş.', address: 'Örnek Cad. No:2 İstanbul', taxOffice: 'Kadıköy', vkn: '1111111111', mersis: '0111111111111111', kep: 'a@kep.tr', email: 'a@b.tr' } });
+  }
+  async reviewPack(reviewer) {
+    if (reviewer !== 'lawyer' && reviewer !== 'accountant') return fail('invalid_reviewer');
+    const r = (await this.readiness()).value;
+    const mine = r.checks.filter((c) => c.kind === 'signoff' && c.by === reviewer);
+    const step = (key, title) => ({ key, title: { en: title, tr: title }, what: { en: 'Look at ' + key, tr: key + ' inceleyin' }, href: null });
+    return ok({ reviewer,
+      steps: reviewer === 'lawyer'
+        ? [step('send', 'Send the pack'), step('service_agreement', 'Service agreement'), step('final', 'Final texts'), step('record', 'Record the sign-offs')]
+        : [step('send', 'Send the pack'), step('agents', 'Paying agents'), step('record', 'Record the sign-off')],
+      documents: reviewer === 'lawyer' ? [{ key: 'legal_service_agreement', title: { en: 'Service agreement', tr: 'Hizmet sözleşmesi' }, version: '2026-11-29-draft', sha256: 'a'.repeat(64), final: false,
+        sections: [{ title: '1. Konu', paragraphs: ['Madde metni <b>'] }] }] : [],
+      facts: reviewer === 'accountant' ? [{ label: { en: 'VAT', tr: 'KDV' }, value: '%20' }] : [],
+      tax_classes: reviewer === 'accountant' ? [{ class: 'non_taxpayer', document: 'gider_pusulasi', kdv: false, basis: 'GVK 94/2-b', rate_bp: 2000 }] : [],
+      partners: reviewer === 'accountant' ? [{ legal_name: 'Test Bankası A.Ş.', kind: 'bank', kdv_withholding_tenths: 5 }] : [],
+      questions: [{ en: 'A question?', tr: 'Bir soru mu?' }],
+      signoffs: mine, provider: null });
   }
   async markPayoutSent(staffId, id, bankRef) {
     log('markPayoutSent', [staffId, id, bankRef]);

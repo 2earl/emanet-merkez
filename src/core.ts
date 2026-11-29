@@ -85,6 +85,8 @@ export interface PartnerRow {
   e_invoice: number;
   status: 'invited' | 'active' | 'suspended';
   reconfirm_days: number;
+  /** KDV tevkifatı the partner applies to our invoices, in tenths (5 = 5/10). */
+  kdv_withholding_tenths?: number;
   created_at: number;
   active_cases: number;
   delivered_cases: number;
@@ -142,6 +144,8 @@ export interface AgentRow {
   phone: string | null;
   iban: string | null;
   tax_profile: string;
+  /** Within the profile (emanet-core src/tax.ts); null before tax classes or for a company. */
+  tax_regime?: string | null;
   vkn: string | null;
   strikes: number;
   created_at: number;
@@ -211,6 +215,68 @@ export interface AgentJourney extends Journey {
   requests_answered: number;
 }
 
+/** An agent's tax class (emanet-core src/tax.ts): decides the document and the withholding. */
+export type TaxClass = 'non_taxpayer' | 'esnaf_exempt' | 'commercial' | 'professional' | 'company';
+export type PayoutDocumentKind = 'gider_pusulasi' | 'e_smm' | 'e_fatura';
+
+/** A payment's tax document (emanet-core ControlApi.payoutDocument). */
+export interface PayoutDocument {
+  id: string;
+  document_kind: PayoutDocumentKind | null;
+  document_no: string | null;
+  document_at: number | null;
+  tax_class: TaxClass | null;
+  gross_kurus: number;
+  kdv_kurus: number;
+  withholding_bp: number;
+  withholding_basis: string | null;
+  withholding_kurus: number;
+  net_kurus: number;
+  status: string;
+  delivered_at: number;
+  paid_at: number | null;
+  plate: string | null;
+  agent: {
+    id: string;
+    name: string | null;
+    address: string | null;
+    vkn: string | null;
+    tckn: string | null;
+  };
+  issuer: Provider | null;
+}
+
+export interface Bi {
+  en: string;
+  tr: string;
+}
+
+/** What the lawyer or the accountant reviews and signs (emanet-core src/review-pack.ts). */
+export interface ReviewPack {
+  reviewer: 'lawyer' | 'accountant';
+  steps: { key: string; title: Bi; what: Bi; href: string | null }[];
+  documents: {
+    key: string;
+    title: Bi;
+    version: string;
+    sha256: string;
+    final: boolean;
+    sections: { title: string; paragraphs: string[] }[];
+  }[];
+  facts: { label: Bi; value: string }[];
+  tax_classes: {
+    class: TaxClass;
+    document: PayoutDocumentKind;
+    kdv: boolean;
+    basis: string | null;
+    rate_bp: number;
+  }[];
+  partners: { legal_name: string; kind: string; kdv_withholding_tenths: number }[];
+  questions: Bi[];
+  signoffs: ReadinessCheck[];
+  provider: Provider | null;
+}
+
 export interface PayoutRow {
   id: string;
   agent_id: string;
@@ -218,6 +284,16 @@ export interface PayoutRow {
   case_id: string;
   gross_kurus: number;
   withholding_kurus: number;
+  /** VAT on the agent's own document (agents registered for VAT). */
+  kdv_kurus?: number;
+  withholding_bp?: number;
+  withholding_basis?: string | null;
+  tax_class?: TaxClass | null;
+  /** Who issues the document: Emanet (gider pusulası) or the agent (e-Fatura, e-SMM). */
+  document_kind?: PayoutDocumentKind | null;
+  document_no?: string | null;
+  document_at?: number | null;
+  document_by?: string | null;
   net_kurus: number;
   status: 'awaiting_receipt' | 'ready' | 'approved' | 'sent' | 'cancelled';
   ordered_by: string | null;
@@ -371,6 +447,9 @@ export interface InvoiceRow {
   issued_at: number;
   net_kurus: number;
   kdv_kurus: number;
+  kdv_withholding_tenths?: number;
+  /** VAT the partner withholds and pays itself; total_kurus is what it pays us. */
+  kdv_withheld_kurus?: number;
   total_kurus: number;
   paid_kurus: number;
   status: 'issued' | 'paid' | 'cancelled';
@@ -840,6 +919,8 @@ export interface AccountingMonth {
     tax_office: string | null;
     net_kurus: number;
     kdv_kurus: number;
+    kdv_withholding_tenths?: number;
+    kdv_withheld_kurus?: number;
     total_kurus: number;
     status: string;
     cases: number;
@@ -866,6 +947,14 @@ export interface AccountingMonth {
     withholding_kurus: number;
     net_kurus: number;
     bank_ref: string | null;
+    tax_class?: TaxClass | null;
+    document_kind?: PayoutDocumentKind | null;
+    document_no?: string | null;
+    document_at?: number | null;
+    kdv_kurus?: number;
+    withholding_bp?: number;
+    withholding_basis?: string | null;
+    delivered_at?: number;
   }[];
   journal: {
     entry_id: string;
@@ -895,6 +984,35 @@ export interface AccountingMonth {
     withheld_kurus: number;
   }[];
   incomplete: { agent_id: string; name: string | null; missing: string[] }[];
+  /** The withholding return: fees credited in the month (hesaben ödeme), by article and rate. */
+  muhtasar?: {
+    due: string;
+    rows: {
+      basis: string;
+      tax_class: string;
+      rate_bp: number;
+      payouts: number;
+      gross_kurus: number;
+      withheld_kurus: number;
+    }[];
+    withheld_kurus: number;
+  };
+  kdv?: {
+    sales_base_kurus: number;
+    sales_kdv_kurus: number;
+    withheld_by_buyers_kurus: number;
+    sales_kdv_due_kurus: number;
+    purchase_kdv_kurus: number;
+  };
+  /** Payouts waiting for the agent's own e-Fatura or e-SMM. */
+  documents_missing?: {
+    id: string;
+    agent_id: string;
+    name: string | null;
+    document_kind: string;
+    net_kurus: number;
+    delivered_at: number;
+  }[];
 }
 
 export type QueueKey = 'delivery' | 'identity' | 'agents' | 'onboarding' | 'privacy' | 'invoicing';
@@ -1165,6 +1283,7 @@ export interface ControlApi {
       kepAddress: string | null;
       eInvoice: boolean;
       reconfirmDays: number;
+      kdvWithholdingTenths?: number;
     },
   ): Promise<Result<null>>;
   setPartnerStatus(
@@ -1452,6 +1571,15 @@ export interface ControlApi {
   payouts(status: string | null): Promise<Result<PayoutRow[]>>;
   orderPayout(staffId: string, payoutId: string): Promise<Result<{ status: 'ready' | 'approved' }>>;
   markPayoutSent(staffId: string, payoutId: string, bankRef: string): Promise<Result<null>>;
+  /** The agent's e-Fatura or e-SMM for a payment, entered by staff. */
+  recordPayoutDocument(
+    staffId: string,
+    payoutId: string,
+    input: { number: string; date: string },
+  ): Promise<Result<{ document_no: string; document_at: number }>>;
+  /** A payment's tax document; for a gider pusulası with the ID number (recorded). */
+  payoutDocument(staffId: string, payoutId: string): Promise<Result<PayoutDocument>>;
+  reviewPack(reviewer: string): Promise<Result<ReviewPack>>;
   trialBalance(): Promise<Result<BalanceRow[]>>;
 }
 

@@ -570,14 +570,17 @@ describe('settings', () => {
       max_active_claims: '3',
       kdv_bp: '20',
       dual_approval_kurus: '25.000,00',
-      withholding_individual_bp: '1,5',
-      withholding_sole_trader_bp: '0',
+      withholding_non_taxpayer_bp: '1,5',
+      withholding_esnaf_exempt_bp: '10',
+      withholding_professional_bp: '20',
+      withholding_commercial_bp: '0',
       withholding_company_bp: '0',
+      agent_kdv_bp: '20',
     });
     expect(response.headers.get('Location')).toBe('/settings?done=saved');
     expect(await callsOf('setSetting')).toEqual([
       ['admin-1', 'claim_hours', 48],
-      ['admin-1', 'withholding_individual_bp', 150],
+      ['admin-1', 'withholding_non_taxpayer_bp', 150],
     ]);
     const bad = await post('/settings', cookie, { claim_hours: '0' });
     expect(bad.status).toBe(422);
@@ -1108,6 +1111,26 @@ describe('readiness', () => {
     const page = await (await request('/readiness', { headers: { Cookie: cookie } })).text();
     expect(page).toContain('Companies can’t be approved yet');
     expect(page).toContain('action="/readiness/accounting_setup"');
+    // One lane per reviewer, each a line of steps with its own pack to print.
+    expect(page).toContain('id="lawyer"');
+    expect(page).toContain('id="accountant"');
+    expect(page).toContain('href="/readiness/pack/lawyer"');
+    expect(page).toContain('still marked as draft');
+    const pack = await (
+      await request('/readiness/pack/lawyer', { headers: { Cookie: cookie } })
+    ).text();
+    expect(pack).toContain('hukuki inceleme paketi');
+    expect(pack).toContain('a'.repeat(64));
+    expect(pack).toContain('Madde metni &lt;b&gt;');
+    expect(pack).toContain('Bir soru mu?');
+    const books = await (
+      await request('/readiness/pack/accountant', { headers: { Cookie: cookie } })
+    ).text();
+    expect(books).toContain('GVK 94/2-b');
+    expect(books).toContain('5/10');
+    expect((await request('/readiness/pack/notary', { headers: { Cookie: cookie } })).status).toBe(
+      404,
+    );
     expect((await post('/readiness/legal_privacy', cookie, { signer: 'x' })).status).toBe(422);
     for (const key of [
       'legal_service_agreement',
@@ -1137,6 +1160,38 @@ describe('readiness', () => {
 });
 
 describe('the accountant’s month', () => {
+  it('records an agent’s own document and prints a gider pusulası', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const money = await (await request('/money', { headers: { Cookie: cookie } })).text();
+    expect(money).toContain('the agent’s document');
+    expect(money).toContain('action="/money/payouts/po-esmm/document"');
+    const bad = await post('/money/payouts/po-esmm/document', cookie, {
+      number: '12',
+      date: '2026-11-20',
+    });
+    expect(bad.status).toBe(422);
+    const good = await post('/money/payouts/po-esmm/document', cookie, {
+      number: 'abc2026000000007',
+      date: '2026-11-20',
+    });
+    expect(good.status, await good.clone().text()).toBe(303);
+    expect(good.headers.get('Location')).toBe('/money?done=document#payouts');
+    const gp = await (
+      await request('/money/payouts/po-gp/document', { headers: { Cookie: cookie } })
+    ).text();
+    expect(gp).toContain('GİDER PUSULASI');
+    expect(gp).toContain('GP-2026-000001');
+    expect(gp).toContain('10000000146');
+    expect(gp).toContain('GVK 94/2-b');
+    expect(
+      (await request('/money/payouts/nope/document', { headers: { Cookie: cookie } })).status,
+    ).toBe(404);
+    const support = await signIn('support-1!aal2');
+    expect(
+      (await request('/money/payouts/po-gp/document', { headers: { Cookie: support } })).status,
+    ).toBe(403);
+  });
+
   it('shows totals, what is missing, and gives four files Excel can read', async () => {
     const cookie = await signIn('admin-1!aal2');
     const page = await (await request('/money/accounting', { headers: { Cookie: cookie } })).text();
@@ -1151,9 +1206,21 @@ describe('the accountant’s month', () => {
     // A byte-order mark, so Excel reads the Turkish letters.
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const text = new TextDecoder().decode(bytes);
-    expect(text.startsWith('Odeme Tarihi;Ad Soyad;TCKN;')).toBe(true);
+    expect(text.startsWith('Odeme Tarihi;Teslim Tarihi;Ad Soyad;TCKN;')).toBe(true);
     expect(text).toContain(';10000000146;');
-    expect(text).toContain('5000,00;500,00;4500,00');
+    expect(text).toContain(';gider_pusulasi;GP-2026-000001;');
+    expect(text).toContain('5000,00;0,00;10,00;GVK 94/2-b;500,00;4500,00');
+    expect(page).toContain('Withholding return (muhtasar)');
+    expect(page).toContain('2026-12-26');
+    expect(page).toContain('Waiting for the agent’s document');
+    const muhtasar = await (
+      await request('/money/accounting/2026-11/muhtasar.csv', { headers: { Cookie: cookie } })
+    ).text();
+    expect(muhtasar).toContain('2026-11;2026-12-26;GVK 94/2-b;non_taxpayer;10,00;1;5000,00;500,00');
+    const kdv = await (
+      await request('/money/accounting/2026-11/kdv.csv', { headers: { Cookie: cookie } })
+    ).text();
+    expect(kdv).toContain('Alicilarin tevkif ettigi KDV;1000,00');
     // A quote is doubled, and a value that would run as a formula is kept as text.
     expect(text).toContain('"Örnek Mah. No:1 ""A"" Blok"');
     expect(text).toContain(";'=cmd;");
