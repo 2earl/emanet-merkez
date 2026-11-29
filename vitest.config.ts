@@ -434,10 +434,21 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail), plate: r.claim?.plate ?? r.case?.vehicle_snapshot.plate ?? null }))); }
   async review(id) { const r = s.reviews.get(id); return r ? ok(r) : fail('not_found'); }
-  async vehicles(staffId, query = '') {
-    log('vehicles', [staffId, query]);
+  async vehicleCounts() {
+    return ok({
+      custody: s.vehicles.filter((v) => v.custody_since !== null).length,
+      waiting: s.vehicles.filter((v) => v.waiting_cases > 0).length,
+      agents: s.vehicles.filter((v) => v.custody_since === null && v.open_cases > 0).length,
+    });
+  }
+  async vehicles(staffId, query = '', which = null) {
+    log('vehicles', [staffId, query, which]);
     const q = query.split(' ').join('').toUpperCase();
-    return ok(s.vehicles.filter((v) => !q || v.plate === q || v.vin === q));
+    const inState = (v) =>
+      which === 'custody' ? v.custody_since !== null
+        : which === 'waiting' ? v.waiting_cases > 0
+          : which === 'agents' ? v.custody_since === null && v.open_cases > 0 : true;
+    return ok(s.vehicles.filter((v) => (!q || v.plate === q || v.vin === q) && inState(v)));
   }
   async vehicle(staffId, id) {
     log('vehicle', [staffId, id]);

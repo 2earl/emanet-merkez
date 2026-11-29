@@ -190,6 +190,9 @@ export interface PayoutRow {
 }
 
 /** One physical vehicle, as staff see it: every creditor's case on it (partners never do). */
+/** A vehicle's state, as the Vehicles tabs show it. */
+export type VehicleState = 'custody' | 'waiting' | 'agents';
+
 export interface VehicleRow {
   id: string;
   vin: string | null;
@@ -1056,7 +1059,13 @@ export interface ControlApi {
   ): Promise<Result<{ case_status: string }>>;
   /** Vehicles by plate or chassis number; with no query, the most recently changed. */
   /** Who looked is recorded (a plate is personal data). */
-  vehicles(staffId: string, query?: string): Promise<Result<VehicleRow[]>>;
+  vehicles(
+    staffId: string,
+    query?: string,
+    state?: VehicleState | null,
+  ): Promise<Result<VehicleRow[]>>;
+  /** How many vehicles are in custody, waiting for staff, and with agents. */
+  vehicleCounts(): Promise<Result<Record<VehicleState, number>>>;
   vehicle(staffId: string, vehicleId: string): Promise<Result<VehicleDetail>>;
   /** The vehicle has left the custodian car park: its waiting cases go to agents. */
   releaseCustody(

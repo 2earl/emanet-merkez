@@ -130,6 +130,16 @@ describe('reviews', () => {
     ]);
   });
 
+  it('names each review and links the next one for the n key', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const page = await (await request('/reviews/r-vin', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('<a href="/reviews">Reviews</a>');
+    expect(page).toContain('href="/reviews/r-plate" rel="next" data-key="n"');
+    const list = await (await request('/reviews', { headers: { Cookie: cookie } })).text();
+    expect(list).toContain('href="/reviews/r-vin" data-row');
+    expect(list).toContain('<kbd>j</kbd>');
+  });
+
   it('shows the core’s error when the VIN is wrong', async () => {
     const cookie = await signIn('support-1!aal2');
     const response = await post('/reviews/r-vin/accept', cookie, { vin: 'nope' });
@@ -1575,7 +1585,7 @@ describe('vehicles and custody', () => {
     expect(list).toContain('href="/vehicles/v-7"');
     expect(list).toContain('In custody');
     // The lookup goes to the core with who asked (it is recorded there).
-    expect(await callsOf('vehicles')).toEqual([['support-1', '34 zz 900']]);
+    expect(await callsOf('vehicles')).toEqual([['support-1', '34 zz 900', null]]);
     const page = await (await request('/vehicles/v-7', { headers: { Cookie: cookie } })).text();
     expect(page).toContain('Test Bankası A.Ş.');
     expect(page).toContain('Diğer Varlık A.Ş.');
@@ -1585,6 +1595,31 @@ describe('vehicles and custody', () => {
       await request('/search?q=34ZZ900', { headers: { Cookie: cookie } })
     ).text();
     expect(search).toContain('href="/vehicles/v-7"');
+  });
+
+  it('lists vehicles by state, with how many are in each', async () => {
+    const cookie = await signIn('support-1!aal2');
+    const all = await (await request('/vehicles', { headers: { Cookie: cookie } })).text();
+    expect(all).toContain('href="/vehicles?state=custody"');
+    expect(all).toMatch(/In custody <span class="count" translate="no">1<\/span>/);
+    expect(all).toMatch(/With agents <span class="count" translate="no">0<\/span>/);
+    const custody = await (
+      await request('/vehicles?state=custody', { headers: { Cookie: cookie } })
+    ).text();
+    expect(custody).toContain('href="/vehicles/v-7"');
+    expect(custody).toMatch(/href="\/vehicles\?state=custody" aria-current="page"/);
+    const agents = await (
+      await request('/vehicles?state=agents', { headers: { Cookie: cookie } })
+    ).text();
+    expect(agents).not.toContain('href="/vehicles/v-7"');
+    // An unknown state is ignored rather than sent on.
+    await request('/vehicles?state=everything', { headers: { Cookie: cookie } });
+    expect((await callsOf('vehicles')).map((call) => call[2])).toEqual([
+      null,
+      'custody',
+      'agents',
+      null,
+    ]);
   });
 
   it('records that a vehicle left custody, with how staff know', async () => {

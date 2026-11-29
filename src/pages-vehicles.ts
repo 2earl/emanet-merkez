@@ -3,8 +3,8 @@
  * side; a partner never learns about another's (DESIGN §4.3). Looking a vehicle up is recorded
  * in the core's audit log, as on the Privacy page.
  */
-import type { VehicleDetail, VehicleRow } from './core';
-import { card, facts, pageHead, split } from './dash';
+import type { VehicleDetail, VehicleRow, VehicleState } from './core';
+import { card, facts, pageHead, split, tabs } from './dash';
 import { icon, scene } from './icons';
 import {
   L,
@@ -70,7 +70,19 @@ function where(v: VehicleRow): string {
   return `<span class="status expired">${esc(L('No open case', 'Açık dosya yok'))}</span>`;
 }
 
-export function vehicleList(nav: Nav, q: string, rows: VehicleRow[]): string {
+const STATE_TAB: Record<VehicleState, [string, string]> = {
+  custody: ['In custody', 'Yediemin otoparkında'],
+  waiting: ['Waiting for staff', 'Ekip bekleniyor'],
+  agents: ['With agents', 'Görevlilerde'],
+};
+
+export function vehicleList(
+  nav: Nav,
+  q: string,
+  rows: VehicleRow[],
+  state: VehicleState | null = null,
+  counts: Record<VehicleState, number> | null = null,
+): string {
   const table =
     rows.length === 0
       ? `<div class="panel empty">${scene('road')}<p>${esc(
@@ -92,6 +104,20 @@ export function vehicleList(nav: Nav, q: string, rows: VehicleRow[]): string {
             </tr>`,
           )
           .join('')}</tbody></table></div>`;
+  // The tabs count every vehicle in that state; the rows show the latest 100 of it.
+  const stateTabs = tabs(esc(L('Vehicles by state', 'Duruma göre araçlar')), [
+    {
+      href: '/vehicles',
+      label: esc(L('Changed most recently', 'Son değişenler')),
+      current: state === null,
+    },
+    ...(Object.keys(STATE_TAB) as VehicleState[]).map((k) => ({
+      href: `/vehicles?state=${k}`,
+      label: esc(L(...STATE_TAB[k])),
+      ...(counts ? { count: counts[k] } : {}),
+      current: state === k,
+    })),
+  ]);
   return layout(
     L('Vehicles', 'Araçlar'),
     { ...nav, current: 'vehicles' },
@@ -105,11 +131,17 @@ export function vehicleList(nav: Nav, q: string, rows: VehicleRow[]): string {
       ),
     })}
     ${card({
-      title: esc(q ? L('Found', 'Bulunanlar') : L('Changed most recently', 'Son değişenler')),
+      title: esc(
+        q
+          ? L('Found', 'Bulunanlar')
+          : state
+            ? L(...STATE_TAB[state])
+            : L('Changed most recently', 'Son değişenler'),
+      ),
       count: String(rows.length),
       tools: `<form method="get" action="/vehicles" class="inline" role="search"><label><span class="visually-hidden">${esc(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}</span><input name="q" value="${attr(q)}" placeholder="${attr(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}" maxlength="40" autocomplete="off"></label><button class="secondary" type="submit">${icon('search')}<span>${esc(L('Find', 'Bul'))}</span></button></form>`,
       flush: true,
-      body: table,
+      body: `${q ? '' : stateTabs}${table}`,
     })}</div>`,
   );
 }

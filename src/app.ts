@@ -24,6 +24,7 @@ import {
   type UnmatchedPlace,
   type NewField,
   type ReviewItem,
+  type VehicleState,
 } from './core';
 import { parseLira, parsePayoutRule, parsePriceList, parseSetting } from './forms';
 import {
@@ -721,8 +722,12 @@ export function createApp(now: () => number) {
   });
 
   const showReview = async (c: AppContext, error: string | null, status: 200 | 409 | 422 = 200) => {
-    const result = await core(c.env).review(c.req.param('id') ?? '');
+    const id = c.req.param('id') ?? '';
+    const [result, queue] = await Promise.all([core(c.env).review(id), core(c.env).reviewQueue()]);
     if (!result.ok) return notFound(c);
+    // Oldest first: the next of the same kind, or else the oldest other review.
+    const others = queue.ok ? queue.value.filter((i) => i.id !== id) : [];
+    const next = others.find((i) => i.kind === result.value.item.kind) ?? others[0] ?? null;
     return c.html(
       pages.reviewDetail(
         nav(c),
@@ -730,6 +735,7 @@ export function createApp(now: () => number) {
         may(c, 'emanet:control.deliveries'),
         fresh(c),
         error,
+        next?.id ?? null,
       ),
       status,
     );
@@ -772,7 +778,16 @@ export function createApp(now: () => number) {
 
   app.get('/vehicles', async (c) => {
     const q = (c.req.query('q') ?? '').trim().slice(0, 40);
-    return c.html(vehicles.vehicleList(nav(c), q, unwrap(await core(c.env).vehicles(uid(c), q))));
+    const raw = c.req.query('state');
+    const state: VehicleState | null =
+      !q && (raw === 'custody' || raw === 'waiting' || raw === 'agents') ? raw : null;
+    const [rows, counts] = await Promise.all([
+      core(c.env).vehicles(uid(c), q, state),
+      core(c.env).vehicleCounts(),
+    ]);
+    return c.html(
+      vehicles.vehicleList(nav(c), q, unwrap(rows), state, counts.ok ? counts.value : null),
+    );
   });
 
   const showVehicle = async (c: AppContext, error: string | null, status: 200 | 422 = 200) => {
@@ -1031,7 +1046,7 @@ export function createApp(now: () => number) {
       (a) => a.user_id === c.req.param('id'),
     );
     if (!agent) return notFound(c);
-    const [checks, documents, accepted, asked, activation, holds] = await Promise.all([
+    const [checks, documents, accepted, asked, activation, holds, replies] = await Promise.all([
       core(c.env).kycChecks(agent.user_id),
       core(c.env).agentDocuments(agent.user_id),
       core(c.env).agentAcceptance(agent.user_id),
@@ -1040,6 +1055,7 @@ export function createApp(now: () => number) {
         ? core(c.env).activationChecklist(agent.user_id)
         : Promise.resolve(null),
       may(c, 'emanet:control.privacy') ? core(c.env).holds() : Promise.resolve(null),
+      core(c.env).supportReplies(),
     ]);
     const hold =
       holds?.ok === true
@@ -1077,6 +1093,7 @@ export function createApp(now: () => number) {
             asked.ok ? asked.value : [],
             may(c, 'emanet:control.review'),
             c.get('now'),
+            asks.repliesOrBuiltIn(replies.ok ? replies.value : null),
           ) +
           asks.holdPanel(agent.user_id, hold, may(c, 'emanet:control.privacy'), fresh(c)),
       ),

@@ -25,6 +25,7 @@ export default tseslint.config(
         Event: 'readonly',
         HTMLSelectElement: 'readonly',
         HTMLOptGroupElement: 'readonly',
+        HTMLElement: 'readonly',
       },
     },
   },

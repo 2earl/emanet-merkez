@@ -5010,3 +5010,34 @@ form.stack input[type='file'] {
     border-color: Mark;
   }
 }
+
+/* Keyboard keys named in a hint (Reviews). */
+kbd {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper);
+}
+.hint.keys {
+  margin-top: 0.75rem;
+}
+/* A row's link focused with j or k shows where the keys are. */
+tr:has(a[data-row]:focus-visible) {
+  background: color-mix(in srgb, var(--link) 8%, transparent);
+}
+
+/* Above a review: the way back to the list and on to the next review. */
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.review-bar .crumbs {
+  margin: 0;
+}

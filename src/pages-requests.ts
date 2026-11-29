@@ -112,8 +112,13 @@ export function requestsPanel(
   requests: AgentRequest[],
   act: boolean,
   now: number,
+  /** Support's saved replies: those for agents and short enough for a request are offered too. */
+  replies: SavedReply[] = [],
 ): string {
   const path = `/agents/${agent.user_id}`;
+  const saved = replies
+    .filter((r) => r.audience !== 'partner' && r.body.trim().length >= 5 && r.body.length <= 300)
+    .map((r) => r.body.trim());
   if (agent.erased_at) return '';
   const unsettled = requests.filter((r) => r.status === 'open' || r.status === 'answered');
   const settled = requests.filter((r) => r.status === 'accepted' || r.status === 'cancelled');
@@ -171,7 +176,8 @@ export function requestsPanel(
            <summary>${icon('plus')}<span>${esc(L('Ask for a detail or a document', 'Bilgi ya da belge iste'))}</span></summary>
            <form method="post" action="${path}/ask" class="stack">
              ${rows}
-             <datalist id="ask-words">${SUGGESTIONS.map((s) => `<option value="${attr(L(...s))}">`).join('')}</datalist>
+             <datalist id="ask-words">${[...new Set([...SUGGESTIONS.map((x) => L(...x)), ...saved])].map((x) => `<option value="${attr(x)}">`).join('')}</datalist>
+             <p class="hint">${esc(L('Start typing to pick a usual wording; the short saved replies for agents (Support → Saved replies) are offered too.', 'Alışılmış bir ifadeyi seçmek için yazmaya başlayın; görevliler için kısa kayıtlı yanıtlar (Destek → Kayıtlı yanıtlar) da önerilir.'))}</p>
              <p class="hint">${esc(
                agent.status === 'kyc_pending'
                  ? L(

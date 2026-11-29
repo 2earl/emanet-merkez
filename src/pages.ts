@@ -21,6 +21,7 @@ import type {
 } from './core';
 import { icon, scene, type IconName } from './icons';
 import { currentLocale, languageSwitcher } from './i18n';
+import { dateText, dateTimeText, isoTurkey } from './dates';
 import { DELIVERY_CHECKS, type Queue, type QueueKey } from './core';
 
 /**
@@ -96,16 +97,16 @@ export const lira = (kurus: number) =>
 /** Lira as a form shows it for editing: 12500.00 */
 export const liraInput = (kurus: number) => (kurus / 100).toFixed(2);
 
-/** Turkey's time (UTC+3 all year): what a date means to the people Emanet works with. */
-const turkey = (unix: number) => new Date((unix + 3 * 3600) * 1000).toISOString();
-
+/** A date, and a date with its time, in Turkey's time and the page's language (src/dates.ts). */
 export const day = (unix: number | null) =>
-  unix === null ? '—' : `<time translate="no">${turkey(unix).slice(0, 10)}</time>`;
+  unix === null
+    ? '—'
+    : `<time translate="no" datetime="${isoTurkey(unix)}">${dateText(unix)}</time>`;
 
 export const moment = (unix: number | null) =>
   unix === null
     ? '—'
-    : `<time translate="no">${turkey(unix).slice(0, 16).replace('T', ' ')}</time>`;
+    : `<time translate="no" datetime="${isoTurkey(unix)}">${dateTimeText(unix)}</time>`;
 
 const ROLE_LABEL: Record<MerkezRole, string> = {
   owner: 'Owner',
@@ -573,7 +574,7 @@ export function reviewList(
       : `<table><thead><tr><th>Kind</th><th>Waiting</th><th>Details</th><th></th></tr></thead><tbody>${shown
           .map(
             (i) => `<tr>
-              <td><a href="/reviews/${attr(i.id)}">${REVIEW_KIND[i.kind]}</a></td>
+              <td><a href="/reviews/${attr(i.id)}" data-row>${REVIEW_KIND[i.kind]}</a></td>
               <td>${waited(i)}</td>
               <td>${reviewSummary(i)}</td>
               <td><a class="button secondary" href="/reviews/${attr(i.id)}">Review</a></td>
@@ -587,7 +588,8 @@ export function reviewList(
       title: 'Reviews',
       lede: 'Cases wait here until their vehicle is certain, and deliveries until the evidence shows the vehicle in a custodian car park. Oldest first.',
     })}
-     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>`,
+     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>
+     ${shown.length ? '<p class="hint keys">Keys: <kbd>j</kbd> and <kbd>k</kbd> move down and up the list, <kbd>Enter</kbd> opens a review, <kbd>n</kbd> on a review opens the next one, <kbd>/</kbd> goes to search.</p>' : ''}`,
   );
 }
 
@@ -722,6 +724,8 @@ export function reviewDetail(
   changeAllowed: boolean,
   fresh: boolean,
   errorText: string | null,
+  /** The review to open next (the oldest other one, of the same kind first), if any. */
+  nextId: string | null = null,
 ): string {
   const kind = r.item.kind;
   let body: string;
@@ -832,7 +836,7 @@ export function reviewDetail(
         <div class="panel"><h2>In custody because of</h2>${
           deliveries.length === 0
             ? '<p class="hint">No delivery recorded.</p>'
-            : `<ul class="plain">${deliveries
+            : `<ul class="plain-list">${deliveries
                 .map(
                   (dl) =>
                     `<li>${data(dl.legal_name)} · ${data(dl.external_ref)} · ${day(dl.delivered_at)}</li>`,
@@ -903,7 +907,13 @@ export function reviewDetail(
         <div><button class="secondary" type="submit">Reject the case</button></div>
       </form>`;
   }
-  return layout(REVIEW_KIND[kind], { ...nav, current: 'reviews' }, body);
+  // The page's own heading follows; above it, the way back and the way on.
+  const head = `<div class="review-bar">${crumbs(['<a href="/reviews">Reviews</a>', REVIEW_KIND[kind]])}${
+    nextId
+      ? `<a class="button secondary" href="/reviews/${attr(nextId)}" rel="next" data-key="n" aria-keyshortcuts="n">Next review ${icon('arrow')}</a>`
+      : ''
+  }</div>`;
+  return layout(REVIEW_KIND[kind], { ...nav, current: 'reviews' }, `${head}${body}`);
 }
 
 // ---- Partners -------------------------------------------------------------------------------------
