@@ -394,6 +394,10 @@ const APPROVAL_TEXT: Record<string, [string, string]> = {
     'The organization, company details and price list are in.',
     'Kuruluş, şirket bilgileri ve fiyat listesi tamam.',
   ],
+  documents: [
+    'The signature circular and the tax certificate are uploaded.',
+    'İmza sirküleri ve vergi levhası yüklendi.',
+  ],
   unique_vkn: [
     'No partner on Emanet already has this tax number.',
     'Emanet’te bu vergi numarasıyla başka bir iş ortağı yok.',
