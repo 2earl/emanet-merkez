@@ -1978,6 +1978,11 @@ export function privacyPage(
           }
         : {}),
     })}
+     <p class="record-links" translate="no">${esc(L('Records:', 'Kayıtlar:'))} ${
+       canChange
+         ? `<a href="/privacy/inventory">${esc(L('Processing inventory', 'Veri işleme envanteri'))}</a> · <a href="/privacy/destruction">${esc(L('Register of destruction', 'İmha kayıtları'))}</a> · `
+         : ''
+     }<a href="/privacy/breaches">${esc(L('Data breaches', 'Veri ihlalleri'))}</a></p>
      ${error(errorText)}
      <form method="get" action="/privacy" class="inline">
        <label class="sr">Search <input name="q" required minlength="3" maxlength="254" placeholder="Plate, chassis number, agent ID or email" value="${attr(v.term)}" autocomplete="off"></label>
@@ -2043,12 +2048,12 @@ export function systemPage(
     : `<h2>Audit log seal</h2>
        ${
          seals.broken
-           ? `<p class="error" role="alert">The audit log doesn’t match its seal from ${sealDay(seals.broken.day)} on: ${seals.broken.reason === 'chain' ? 'a seal is missing or doesn’t follow the one before' : 'an event of that day was changed, added or removed'}. Tell the owner, and don’t change anything in the database until it is looked at.</p>`
+           ? `<p class="error" role="alert">The audit log doesn’t match its seal from ${sealDay(seals.broken.day)} on: ${seals.broken.reason === 'chain' ? 'a seal is missing or doesn’t follow the one before' : seals.broken.reason === 'anchor' ? 'the seal differs from its locked copy in storage, or a copy is missing or has no seal' : 'an event of that day was changed, added or removed'}. Tell the owner, and don’t change anything in the database until it is looked at.</p>`
            : seals.latest
              ? `<p class="notice" role="status">Sealed and linked through ${sealDay(seals.latest.day)} (${data(String(seals.sealedDays))} days).</p>`
              : '<p class="panel">Nothing sealed yet. Each day is sealed an hour after it ends (UTC).</p>'
        }
-       <p class="hint">Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails, they are the copy outside the database.</p>
+       <p class="hint">Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning and compared with the seals’ locked copies in storage; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails too.</p>
        ${seals.latest ? `<p class="seal-hash"><span>Latest hash</span> <code translate="no">${esc(seals.latest.hash)}</code></p>` : ''}`;
   const jobs =
     o.heartbeats.length === 0

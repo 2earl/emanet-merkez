@@ -198,8 +198,69 @@ export interface AuditSealCheck {
   latest: { day: string; hash: string; events: number } | null;
   sealedDays: number;
   recomputed: number;
-  broken: { day: string; reason: 'chain' | 'events' } | null;
+  broken: { day: string; reason: 'chain' | 'events' | 'anchor' } | null;
+  /** Whether the copies in R2 were compared (only on core's daily check). */
+  anchored?: boolean;
 }
+
+/** One processing activity of the inventory (kişisel veri işleme envanteri), in Turkish. */
+export interface InventoryEntry {
+  id: string;
+  activity: string;
+  role: 'veri_sorumlusu' | 'veri_isleyen';
+  subjects: string[];
+  categories: string[];
+  special: string | null;
+  purposes: string[];
+  grounds: string[];
+  /** Questions in the legal pack that decide this entry. */
+  open: string[];
+  recipients: string[];
+  abroad: string;
+  retention: string;
+  retention_days: number | null;
+  destruction: string;
+}
+
+export interface DestructionRegister {
+  from: number;
+  to: number;
+  events: {
+    at: number;
+    actor: string;
+    action: string;
+    subject: string;
+    detail: Record<string, unknown>;
+  }[];
+  files: { bucket: string; reason: string; erased: number }[];
+  files_pending: number;
+  truncated: boolean;
+}
+
+export interface Breach {
+  id: string;
+  title: string;
+  learned_at: number;
+  occurred_from: number | null;
+  occurred_to: number | null;
+  what: string;
+  data: string;
+  effects: string;
+  measures: string;
+  board_notified_at: number | null;
+  board_reference: string | null;
+  delay_reason: string | null;
+  subjects_notified_at: number | null;
+  subjects_method: string | null;
+  closed_at: number | null;
+  created_by: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export type BreachInput = Partial<
+  Omit<Breach, 'id' | 'closed_at' | 'created_by' | 'created_at' | 'updated_at'>
+>;
 
 export interface VehicleRow {
   id: string;
@@ -1241,6 +1302,20 @@ export interface ControlApi {
   ops(): Promise<Result<OpsOverview>>;
   /** The audit log's daily seals: the latest, and whether each links to the one before. */
   auditSeals(): Promise<Result<AuditSealCheck>>;
+  processingInventory(): Promise<Result<{ entries: InventoryEntry[]; measures: string[] }>>;
+  destructionRegister(
+    staffId: string,
+    from: number,
+    to: number,
+  ): Promise<Result<DestructionRegister>>;
+  breaches(): Promise<Result<Breach[]>>;
+  breach(id: string): Promise<Result<Breach>>;
+  recordBreach(staffId: string, input: BreachInput): Promise<Result<{ id: string }>>;
+  updateBreach(
+    staffId: string,
+    id: string,
+    input: BreachInput & { close?: boolean },
+  ): Promise<Result<Breach>>;
   /** The work waiting for staff, each queue against its service level. */
   queues(): Promise<Result<Queue[]>>;
   agentDocuments(agentId: string): Promise<Result<AgentDocument[]>>;
