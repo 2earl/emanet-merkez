@@ -3,7 +3,7 @@
  * register of destruction and the register of breaches. Bilingual chrome (L); the inventory's own
  * text is Turkish, as the VERBİS entry and the policy it feeds are.
  */
-import type { Breach, DestructionRegister, InventoryEntry } from './core';
+import type { Breach, DestructionRegister, InventoryEntry, Provider } from './core';
 import { dateText, dateTimeText } from './dates';
 import { pageHead } from './dash';
 import { icon } from './icons';
@@ -349,6 +349,92 @@ function breachForm(b: Breach | null, now: number): string {
   </form>`;
 }
 
+/** Turkey time, as the Board's form and the letter write it. */
+const trTime = (unix: number | null) =>
+  unix === null ? 'bilinmiyor' : `${dateTimeText(unix)} (TSİ)`;
+const or = (text: string | null | undefined, missing: string) =>
+  text?.trim() ? text.trim() : `[${missing}]`;
+
+/**
+ * The answers for the Board's breach notification form (kvkk.gov.tr, Veri İhlali Bildirimi),
+ * filled from the record. Brackets mark what is still missing. A draft: staff read and correct
+ * it, then copy it into the form.
+ */
+export function boardDraft(b: Breach, provider: Provider | null): string {
+  const late =
+    b.board_notified_at !== null && b.board_notified_at > b.learned_at + BOARD_HOURS * HOUR;
+  return [
+    'VERİ İHLALİ BİLDİRİMİ – TASLAK',
+    '',
+    `Veri sorumlusu: ${or(provider?.name, 'şirket unvanı')}`,
+    `Adres: ${or(provider?.address, 'adres')}`,
+    `MERSİS: ${or(provider?.mersis, 'MERSİS no')}`,
+    `İrtibat: ${or(provider?.email, 'e-posta')}${provider?.kep ? `, KEP: ${provider.kep}` : ''}`,
+    '',
+    `İhlalin başlangıcı: ${trTime(b.occurred_from)}`,
+    `İhlalin bitişi: ${trTime(b.occurred_to)}`,
+    `İhlalin öğrenildiği an: ${trTime(b.learned_at)}`,
+    '',
+    'İhlalin nasıl gerçekleştiği ve nasıl fark edildiği:',
+    or(b.what, 'açıklama'),
+    '',
+    'Etkilenen kişisel veri kategorileri, kişi grupları ve yaklaşık sayıları:',
+    or(b.data, 'veri ve kişi sayısı'),
+    '',
+    'İlgili kişiler için olası sonuçlar:',
+    or(b.effects, 'olası sonuçlar'),
+    '',
+    'Alınan ve alınacak önlemler:',
+    or(b.measures, 'önlemler'),
+    '',
+    `İlgili kişilere bildirim: ${
+      b.subjects_notified_at === null
+        ? '[henüz yapılmadı; ne zaman ve nasıl yapılacağı]'
+        : `${trTime(b.subjects_notified_at)}, ${or(b.subjects_method, 'yöntem')}`
+    }`,
+    ...(late
+      ? ['', 'Bildirimin 72 saatten sonra yapılma nedeni:', or(b.delay_reason, 'gecikme nedeni')]
+      : []),
+  ].join('\n');
+}
+
+/**
+ * The notice to the people concerned, in plain Turkish: what happened, which data, what it may
+ * mean for them, what 2earl did, what they can do, and whom to ask. A draft.
+ */
+export function peopleDraft(b: Breach, provider: Provider | null): string {
+  const company = or(provider?.name, 'şirket unvanı');
+  const when =
+    b.occurred_from === null
+      ? `${trTime(b.learned_at)} tarihinde fark ettik`
+      : `${trTime(b.occurred_from)}${b.occurred_to === null ? '' : ` – ${trTime(b.occurred_to)}`}`;
+  return [
+    'Konu: Kişisel verilerinizle ilgili bir güvenlik olayı',
+    '',
+    'Merhaba,',
+    '',
+    `${company} olarak, Emanet hizmetimizde kişisel verilerinizi etkileyen bir güvenlik olayını size bildirmek istiyoruz.`,
+    '',
+    `Ne oldu: ${or(b.what, 'olayın sade bir anlatımı')}`,
+    `Ne zaman: ${when}.`,
+    '',
+    `Hangi verileriniz: ${or(b.data, 'bu kişiyle ilgili veri kategorileri')}`,
+    '',
+    `Sizin için ne anlama gelebilir: ${or(b.effects, 'olası sonuçlar, sade bir dille')}`,
+    '',
+    `Ne yaptık: ${or(b.measures, 'alınan önlemler')} Olayı Kişisel Verileri Koruma Kurulu’na bildirdik${
+      b.board_notified_at === null ? ' [bildirim yapılınca]' : ''
+    }.`,
+    '',
+    'Sizin yapabilecekleriniz: [ör. beklenmedik arama ve mesajlara karşı dikkatli olmak; bizden geldiğini söyleyip şifre ya da kod isteyen hiçbir mesaja yanıt vermemek].',
+    '',
+    `Sorularınız ve KVKK m.11 kapsamındaki başvurularınız için: ${or(provider?.email, 'iletişim adresi')}.`,
+    '',
+    'Saygılarımızla,',
+    company,
+  ].join('\n');
+}
+
 export function breachPage(
   nav: Nav,
   b: Breach,
@@ -356,6 +442,7 @@ export function breachPage(
   canChange: boolean,
   errorText: string | null,
   noticeText: string | null,
+  provider: Provider | null = null,
 ): string {
   const s = boardState(b, now);
   const fact = (label: [string, string], value: string) =>
@@ -385,6 +472,14 @@ export function breachPage(
             <h2>${esc(L('Data and people', 'Veriler ve kişiler'))}</h2><p class="pre">${data(b.data || '—')}</p>
             <h2>${esc(L('Likely effects', 'Olası sonuçlar'))}</h2><p class="pre">${data(b.effects || '—')}</p>
             <h2>${esc(L('Measures', 'Önlemler'))}</h2><p class="pre">${data(b.measures || '—')}</p>`
+     }
+     ${
+       canChange
+         ? `<h2>${esc(L('Drafts in Turkish', 'Türkçe taslaklar'))}</h2>
+            <p class="hint">${esc(L('Filled from this record; brackets mark what is missing. Read and correct before using: the Board’s form at kvkk.gov.tr, and the notice to the people concerned (email, or on emanet.dev for those who can’t be reached).', 'Bu kayıttan doldurulur; köşeli parantezler eksikleri gösterir. Kullanmadan önce okuyup düzeltin: kvkk.gov.tr’deki Kurul formu ve ilgili kişilere bildirim (e-posta ya da ulaşılamayanlar için emanet.dev).'))}</p>
+            <label>${esc(L('For the Board’s form', 'Kurul formu için'))}<textarea class="draft" rows="14" readonly lang="tr">${esc(boardDraft(b, provider))}</textarea></label>
+            <label>${esc(L('For the people concerned', 'İlgili kişiler için'))}<textarea class="draft" rows="14" readonly lang="tr">${esc(peopleDraft(b, provider))}</textarea></label>`
+         : ''
      }
      </div>`,
   );

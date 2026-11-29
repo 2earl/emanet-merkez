@@ -1959,7 +1959,10 @@ export function createApp(now: () => number) {
     return c.redirect(`/privacy/breaches/${result.value.id}?done=breach_recorded`, 303);
   });
   const showBreach = async (c: AppContext, error: string | null, status: 200 | 422 = 200) => {
-    const result = await core(c.env).breach(c.req.param('id') ?? '');
+    const [result, provider] = await Promise.all([
+      core(c.env).breach(c.req.param('id') ?? ''),
+      core(c.env).provider(),
+    ]);
     if (!result.ok) return notFound(c);
     return c.html(
       records.breachPage(
@@ -1969,6 +1972,7 @@ export function createApp(now: () => number) {
         may(c, 'emanet:control.privacy'),
         error,
         done(c),
+        provider.ok && provider.value ? provider.value.details : null,
       ),
       status,
     );
