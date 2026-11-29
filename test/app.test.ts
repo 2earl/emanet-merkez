@@ -881,6 +881,21 @@ describe('the way in, step by step', () => {
     expect(await callsOf('ibanSeen')).toEqual([['agent-1']]);
   });
 
+  it('lists the applications waiting for the team, and counts them on Today', async () => {
+    const admin = await signIn('admin-1!aal2');
+    const yours = await (
+      await request('/agents?turn=staff', { headers: { Cookie: admin } })
+    ).text();
+    expect(yours).toContain('href="/agents/agent-1"');
+    expect(yours).toMatch(/aria-current="page"[^>]*>Waiting for you|Waiting for you<\/a>/);
+    const today = await (await request('/', { headers: { Cookie: admin } })).text();
+    expect(today).toContain('Applications waiting for you');
+    expect(today).toContain('href="/agents?turn=staff"');
+    await coreHooks().testJourney('agent-1', 'reply_call');
+    const none = await (await request('/agents?turn=staff', { headers: { Cookie: admin } })).text();
+    expect(none).toContain('No application waits for you.');
+  });
+
   it('says in the list whose move it is', async () => {
     const admin = await signIn('admin-1!aal2');
     const list = await (await request('/agents', { headers: { Cookie: admin } })).text();
