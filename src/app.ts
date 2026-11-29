@@ -1425,6 +1425,7 @@ export function createApp(now: () => number) {
           partners: unwrap(partners),
           partnerFilter,
           dualApprovalKurus: unwrap(settings).dual_approval_kurus,
+          unregisteredLimitKurus: unwrap(settings).unregistered_yearly_limit_kurus,
         },
         uid(c),
         may(c, 'emanet:control.agents'),

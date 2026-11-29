@@ -27,6 +27,7 @@ export const SETTING_KEYS = [
   'kdv_bp',
   'invoice_days',
   'dual_approval_kurus',
+  'unregistered_yearly_limit_kurus',
   'withholding_non_taxpayer_bp',
   'withholding_esnaf_exempt_bp',
   'withholding_professional_bp',
@@ -86,6 +87,7 @@ export const SETTING_UNITS: Record<SettingKey, SettingUnit> = {
   kdv_bp: 'bp',
   invoice_days: 'days',
   dual_approval_kurus: 'kurus',
+  unregistered_yearly_limit_kurus: 'kurus',
   withholding_non_taxpayer_bp: 'bp',
   withholding_esnaf_exempt_bp: 'bp',
   withholding_professional_bp: 'bp',
@@ -413,6 +415,16 @@ export const SETTING_TEXT: Record<SettingKey, Both<Words>> = {
     tr: {
       label: 'İkinci onay gerektiren ödeme tutarı',
       help: 'Bu tutar ve üzerindeki ödeme, talimatı verenden farklı ikinci bir yönetici tarafından onaylanmalıdır. 0 her ödemeyi iki kişilik yapar.',
+    },
+  },
+  unregistered_yearly_limit_kurus: {
+    en: {
+      label: 'Yearly warning for gider-pusulası payments',
+      help: 'When an agent paid on a gider pusulası earns more than this in a calendar year, the payout shows a warning and the agent is told to consider registering for tax. Nothing is refused. 0: no warning. The accountant sets it.',
+    },
+    tr: {
+      label: 'Gider pusulasıyla ödemede yıllık uyarı sınırı',
+      help: 'Gider pusulasıyla ödenen bir görevlinin bir takvim yılındaki kazancı bunu aşınca ödemede uyarı görünür ve görevliye vergi kaydı açmayı düşünmesi söylenir. Hiçbir ödeme reddedilmez. 0: uyarı yok. Mali müşavir belirler.',
     },
   },
   withholding_non_taxpayer_bp: {

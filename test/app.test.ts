@@ -1164,6 +1164,11 @@ describe('the accountant’s month', () => {
     const cookie = await signIn('admin-1!aal2');
     const money = await (await request('/money', { headers: { Cookie: cookie } })).text();
     expect(money).toContain('the agent’s document');
+    expect(money).not.toContain('over the');
+    await post('/settings', cookie, { unregistered_yearly_limit_kurus: '50.000,00' });
+    const warned = await (await request('/money', { headers: { Cookie: cookie } })).text();
+    expect(warned).toContain('This year on gider pusulası: 90.000 TL, over the 50.000 TL limit');
+    await post('/settings', cookie, { unregistered_yearly_limit_kurus: '0' });
     expect(money).toContain('action="/money/payouts/po-esmm/document"');
     const bad = await post('/money/payouts/po-esmm/document', cookie, {
       number: '12',
