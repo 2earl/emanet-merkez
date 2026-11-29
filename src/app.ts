@@ -55,6 +55,7 @@ import { registerOnboarding } from './onboarding';
 import * as pages from './pages';
 import * as more from './pages-more';
 import * as ops from './pages-ops';
+import * as journeyPages from './pages-journey';
 import * as asks from './pages-requests';
 import * as records from './pages-compliance';
 import * as vehicles from './pages-vehicles';
@@ -102,6 +103,11 @@ const ERROR_TEXT: Record<string, string> = {
   invalid_setting: 'That value isn’t allowed.',
   checklist_incomplete: 'Tick every point of the checklist before confirming.',
   documents_not_verified: 'Both e-Devlet documents must be verified as clear first.',
+  call_not_passed: 'The video call hasn’t passed yet. Record a passed call first.',
+  call_not_due:
+    'Not yet: the call is booked once both documents are clear and every answer is settled.',
+  invalid_call_time:
+    'Choose a time at least 30 minutes ahead and within 30 days, in Turkey’s time.',
   not_ready:
     'Not yet: the sign-offs on the Readiness page are missing. Record them there, or while you are only testing an owner can switch off “Sign-offs before admitting anyone” in Settings → Operations.',
   invalid_signer: 'Enter who confirmed it.',
@@ -211,6 +217,7 @@ const DONE: Record<string, string> = {
   call_recorded:
     'Video call recorded. The agent is not active yet: use “Before you activate” below.',
   call_activated: 'Video call recorded and the agent is active. The agent is emailed.',
+  call_booked: 'Time proposed. The applicant is emailed and answers in Emanet Saha.',
   saved: 'Saved.',
   reset: 'Back to the default.',
   document_decided: 'Result recorded. The file is being deleted.',
@@ -1058,17 +1065,43 @@ export function createApp(now: () => number) {
       (a) => a.user_id === c.req.param('id'),
     );
     if (!agent) return notFound(c);
-    const [checks, documents, accepted, asked, activation, holds, replies] = await Promise.all([
-      core(c.env).kycChecks(agent.user_id),
-      core(c.env).agentDocuments(agent.user_id),
-      core(c.env).agentAcceptance(agent.user_id),
-      core(c.env).agentRequests(agent.user_id),
-      agent.status === 'kyc_pending' && !agent.erased_at
-        ? core(c.env).activationChecklist(agent.user_id)
-        : Promise.resolve(null),
-      may(c, 'emanet:control.privacy') ? core(c.env).holds() : Promise.resolve(null),
-      core(c.env).supportReplies(),
-    ]);
+    const applying =
+      (agent.status === 'applied' || agent.status === 'kyc_pending') && !agent.erased_at;
+    const [checks, documents, accepted, asked, activation, holds, replies, journey] =
+      await Promise.all([
+        core(c.env).kycChecks(agent.user_id),
+        core(c.env).agentDocuments(agent.user_id),
+        core(c.env).agentAcceptance(agent.user_id),
+        core(c.env).agentRequests(agent.user_id),
+        agent.status === 'kyc_pending' && !agent.erased_at
+          ? core(c.env).activationChecklist(agent.user_id)
+          : Promise.resolve(null),
+        may(c, 'emanet:control.privacy') ? core(c.env).holds() : Promise.resolve(null),
+        core(c.env).supportReplies(),
+        applying ? core(c.env).agentJourney(agent.user_id) : Promise.resolve(null),
+      ]);
+    const act = may(c, 'emanet:control.agents') && fresh(c);
+    const docs = ops.vettingPanel(
+      agent,
+      documents.ok ? documents.value : [],
+      accepted.ok ? accepted.value : null,
+      act,
+      journey?.ok === true,
+    );
+    const activationHtml = activation?.ok ? ops.activationPanel(agent, activation.value, act) : '';
+    const way =
+      journey?.ok === true
+        ? journeyPages.journeyPanel({
+            agent,
+            journey: journey.value,
+            checks: checks.ok ? checks.value : [],
+            documents: docs,
+            activation: activationHtml,
+            canChange: may(c, 'emanet:control.agents'),
+            fresh: fresh(c),
+            now: c.get('now'),
+          })
+        : null;
     const hold =
       holds?.ok === true
         ? (holds.value.find(
@@ -1087,19 +1120,7 @@ export function createApp(now: () => number) {
         fresh(c),
         done(c),
         error,
-        (activation?.ok
-          ? ops.activationPanel(
-              agent,
-              activation.value,
-              may(c, 'emanet:control.agents') && fresh(c),
-            )
-          : '') +
-          ops.vettingPanel(
-            agent,
-            documents.ok ? documents.value : [],
-            accepted.ok ? accepted.value : null,
-            may(c, 'emanet:control.agents') && fresh(c),
-          ) +
+        (way === null ? activationHtml + docs : '') +
           asks.requestsPanel(
             agent,
             asked.ok ? asked.value : [],
@@ -1108,6 +1129,7 @@ export function createApp(now: () => number) {
             asks.repliesOrBuiltIn(replies.ok ? replies.value : null),
           ) +
           asks.holdPanel(agent.user_id, hold, may(c, 'emanet:control.privacy'), fresh(c)),
+        way,
       ),
       status,
     );
@@ -1287,6 +1309,7 @@ export function createApp(now: () => number) {
       c.req.param('id'),
       v.result !== 'failed',
       v.activate === '1',
+      v.iban_seen === '1',
     );
     if (!result.ok) return showAgent(c, errorText(result.error), 422);
     if (result.value.activated) {
@@ -1300,6 +1323,27 @@ export function createApp(now: () => number) {
       );
     }
     return c.redirect(`/agents/${c.req.param('id')}?done=call_recorded`, 303);
+  });
+
+  /** Staff propose the video call's time, in Turkey's time (UTC+3 all year). */
+  app.post('/agents/:id/call', async (c) => {
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.date ?? '');
+    const time = /^(\d{2}):(\d{2})$/.exec(v.time ?? '');
+    if (!date || !time) return showAgent(c, errorText('invalid_call_time'), 422);
+    const callAt =
+      Date.UTC(
+        Number(date[1]),
+        Number(date[2]) - 1,
+        Number(date[3]),
+        Number(time[1]) - 3,
+        Number(time[2]),
+      ) / 1000;
+    const result = await core(c.env).bookCall(uid(c), c.req.param('id'), callAt);
+    if (!result.ok) return showAgent(c, errorText(result.error), 422);
+    return c.redirect(`/agents/${c.req.param('id')}?done=call_booked#journey`, 303);
   });
 
   /** Money will go to this IBAN: owner or admin, with a fresh second factor. */

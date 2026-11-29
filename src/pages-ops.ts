@@ -49,6 +49,8 @@ export function vettingPanel(
   documents: AgentDocument[],
   accepted: Acceptance | null,
   act: boolean,
+  /** Inside a step of the way in: no heading of its own. */
+  bare = false,
 ): string {
   const path = `/agents/${agent.user_id}`;
   const acceptance = accepted
@@ -120,7 +122,7 @@ export function vettingPanel(
     return `<li><div class="doc-head"><strong>${icon('file')}${esc(name)}</strong>${state}</div>${decided}${work}</li>`;
   };
   return `<section class="vetting" translate="no">
-      <h2>${esc(L('Agreement and documents', 'Sözleşme ve belgeler'))}</h2>
+      ${bare ? '' : `<h2>${esc(L('Agreement and documents', 'Sözleşme ve belgeler'))}</h2>`}
       ${acceptance}
       <ul class="docs-list">${one('criminal_record')}${one('population_record')}${documents
         .filter((d) => d.kind !== 'criminal_record' && d.kind !== 'population_record')

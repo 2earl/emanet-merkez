@@ -81,6 +81,11 @@ interface CoreTestHooks {
   testActivation(value: unknown): Promise<void>;
   testSignoffsOpen(list: string[]): Promise<void>;
   testActivateBlocked(code: string | null): Promise<void>;
+  testJourney(
+    agentId: string,
+    phase: string | null,
+    call?: { at?: number; reply?: 'confirmed' | 'another_time'; reply_note?: string },
+  ): Promise<void>;
   testArchiveDue(
     files: { file_ref: string; bucket: 'evidence' | 'documents'; archive_id: string }[],
   ): Promise<void>;
