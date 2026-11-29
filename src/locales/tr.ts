@@ -37,8 +37,22 @@ export const tr: Catalog = {
     'Keys: <0/> and <1/> move down and up the list, <2/> opens a review, <3/> on a review opens the next one, <4/> goes to search.':
       'Tuşlar: <0/> ve <1/> listede aşağı ve yukarı gider, <2/> incelemeyi açar, <3/> bir incelemedeyken sıradakini açar, <4/> aramaya gider.',
     'Audit log seal': 'Denetim kaydı mührü',
-    'Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails, they are the copy outside the database.':
-      'Biten her günün denetim kayıtları sırayla özetlenir (hash) ve bir önceki güne zincirlenir; eski bir kayıtta yapılan değişiklik burada görünür. Son 60 gün her sabah yeniden hesaplanır; uyuşmazlık hata olarak e-postayla da bildirilir. Pazartesileri ekibe son özet e-postayla gider: bu e-postaları saklayın, veritabanı dışındaki kopya onlardır.',
+    'The audit log doesn’t match its seal from <0/> on: the seal differs from its locked copy in storage, or a copy is missing or has no seal. Tell the owner, and don’t change anything in the database until it is looked at.':
+      'Denetim kaydı <0/> tarihinden itibaren mührüyle uyuşmuyor: mühür depodaki kilitli kopyasından farklı ya da bir kopya eksik veya mühürsüz. Sahibine haber verin ve incelenene kadar veritabanında hiçbir şeyi değiştirmeyin.',
+    'Give a title and say what happened.': 'Bir başlık verin ve ne olduğunu yazın.',
+    'One of the times is not a real time, or is in the future.':
+      'Zamanlardan biri geçerli değil ya da ileri bir tarih.',
+    'One of the texts is too long.': 'Metinlerden biri çok uzun.',
+    'The Board was told after 72 hours: say why.':
+      'Kurula 72 saatten sonra bildirildi: nedenini yazın.',
+    'Record when the Board was told (or why it wasn’t) before closing.':
+      'Kapatmadan önce Kurula ne zaman bildirildiğini (ya da neden bildirilmediğini) kaydedin.',
+    'This breach is closed; it can’t be changed.': 'Bu ihlal kapatıldı; değiştirilemez.',
+    'Recorded. Now fill in what you know, and tell the Board within 72 hours.':
+      'Kaydedildi. Şimdi bildiklerinizi doldurun ve Kurula 72 saat içinde bildirin.',
+    'Not recorded': 'Kaydedilmedi',
+    'Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning and compared with the seals’ locked copies in storage; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails too.':
+      'Biten her günün denetim kayıtları sırayla özetlenir (hash) ve bir önceki güne zincirlenir; eski bir kayıtta yapılan değişiklik burada görünür. Son 60 gün her sabah yeniden hesaplanır ve mühürlerin depodaki kilitli kopyalarıyla karşılaştırılır; uyuşmazlık hata olarak e-postayla da bildirilir. Pazartesileri ekibe son özet e-postayla gider: bu e-postaları da saklayın.',
     'Latest hash': 'Son özet',
     'Sealed and linked through <0/> (<1/> days).':
       '<0/> tarihine kadar mühürlü ve zincirli (<1/> gün).',

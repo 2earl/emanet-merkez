@@ -1379,6 +1379,69 @@ describe('erasing an agent and the sealed archive', () => {
   });
 });
 
+describe('KVKK records', () => {
+  it('shows the inventory and the register of destruction to those who handle privacy', async () => {
+    const admin = await signIn('admin-1!aal2');
+    const inv = await (await request('/privacy/inventory', { headers: { Cookie: admin } })).text();
+    expect(inv).toContain('Destek talepleri');
+    expect(inv).toContain('To confirm with the lawyer: legal pack');
+    const file = await request('/privacy/inventory.csv', { headers: { Cookie: admin } });
+    expect(file.headers.get('Content-Type')).toContain('text/csv');
+    expect(await file.text()).toContain('Faaliyet;Rol;');
+    const reg = await (
+      await request('/privacy/destruction?month=2026-10', { headers: { Cookie: admin } })
+    ).text();
+    expect(reg).toContain('Old support tickets deleted');
+    const [call] = (await callsOf('destructionRegister')).slice(-1);
+    // October in Turkey time.
+    expect(call?.slice(1)).toEqual([
+      Date.UTC(2026, 9, 1) / 1000 - 10_800,
+      Date.UTC(2026, 10, 1) / 1000 - 10_800,
+    ]);
+    const support = await signIn('support-1!aal2');
+    expect((await request('/privacy/inventory', { headers: { Cookie: support } })).status).toBe(
+      403,
+    );
+    expect((await request('/privacy/destruction', { headers: { Cookie: support } })).status).toBe(
+      403,
+    );
+  });
+
+  it('lets anyone record a breach and those who handle privacy keep it, against the 72 hours', async () => {
+    const support = await signIn('support-1!aal2');
+    const recorded = await post('/privacy/breaches', support, {
+      title: 'Lost laptop',
+      what: 'A support laptop was stolen.',
+      learned_at: '2026-11-29T08:00',
+    });
+    expect(recorded.status).toBe(303);
+    const page = recorded.headers.get('Location') ?? '';
+    const [call] = (await callsOf('recordBreach')).slice(-1);
+    expect(call?.[1]).toMatchObject({ learned_at: Date.parse('2026-11-29T08:00:00+03:00') / 1000 });
+    const shown = await (await request(page, { headers: { Cookie: support } })).text();
+    expect(shown).toContain('Lost laptop');
+    expect(shown).not.toContain('name="board_notified_at"');
+    // Support can't change it; an admin can, and can't close it before the Board is told.
+    expect((await post(page.split('?')[0] ?? '', support, { title: 'x', what: 'y' })).status).toBe(
+      403,
+    );
+    const admin = await signIn('admin-1!aal2');
+    const edit = await (await request(page, { headers: { Cookie: admin } })).text();
+    expect(edit).toContain('name="board_notified_at"');
+    const early = await post(page.split('?')[0] ?? '', admin, {
+      title: 'Lost laptop',
+      what: 'x',
+      close: '1',
+    });
+    expect(early.status).toBe(422);
+    expect(await early.text()).toContain('Record when the Board was told');
+    const list = await (
+      await request('/privacy/breaches', { headers: { Cookie: support } })
+    ).text();
+    expect(list).toMatch(/Tell the Board within \d+ h|past the Board’s deadline/);
+  });
+});
+
 describe('legal holds', () => {
   it('lets an admin place and lift a hold with a fresh second factor, and no one else', async () => {
     const admin = await signIn('admin-1!aal2');

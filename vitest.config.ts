@@ -138,6 +138,7 @@ function seed() {
   const t = now();
   s = {
     calls: [],
+    breaches: new Map(),
     signoffsOpen: [],
     replies: [
       { id: 'looking', title_en: 'We are looking into it', title_tr: 'İnceliyoruz', audience: 'all', body: 'Merhaba,\\n\\nİnceliyoruz.', position: 10, updated_by: 'system', updated_at: now() },
@@ -790,6 +791,55 @@ export class ControlApi extends WorkerEntrypoint {
   async testPayoutsPending(n) { s.payoutsPending = n; }
   async filesDue() { return ok(s.due ?? [{ file_ref: 'claims/cl-1/e-9', bucket: 'evidence' }, { file_ref: 'onboarding/ob-1/d-9', bucket: 'documents' }]); }
   async filesErased(refs) { log('filesErased', [refs]); s.due = []; return ok({ erased: refs.length }); }
+  async processingInventory() {
+    return ok({
+      entries: [{
+        id: 'support', activity: 'Destek talepleri', role: 'veri_sorumlusu', subjects: ['Görevliler'],
+        categories: ['Yazışma içeriği ve ekleri'], special: null, purposes: ['Sorunun çözülmesi'],
+        grounds: ['m.5/2-c: sözleşmenin ifası'], open: ['B11'], recipients: ['Cloudflare'],
+        abroad: 'Var', retention: 'Talep kapandıktan 730 gün sonra.', retention_days: 730,
+        destruction: 'Silme; kaydı tutulur.',
+      }],
+      measures: ['Personel girişi ikinci doğrulama ile'],
+    });
+  }
+  async destructionRegister(staffId, from, to) {
+    log('destructionRegister', [staffId, from, to]);
+    if (to - from > 400 * 86400 || from >= to) return fail('invalid_period');
+    return ok({
+      from, to,
+      events: [{ at: from + 60, actor: 'system', action: 'retention.support_purged', subject: 'support_tickets', detail: { tickets: 4 } }],
+      files: [{ bucket: 'evidence', reason: 'retention', erased: 2 }],
+      files_pending: 1,
+      truncated: false,
+    });
+  }
+  async breaches() { return ok([...s.breaches.values()].reverse()); }
+  async breach(id) { const b = s.breaches.get(id); return b ? ok(b) : fail('not_found'); }
+  async recordBreach(staffId, input) {
+    log('recordBreach', [staffId, input]);
+    if (!input.title || !input.what) return fail('missing_fields');
+    const id = 'br-' + String(s.breaches.size + 1);
+    const t = now();
+    s.breaches.set(id, { id, title: input.title, learned_at: input.learned_at ?? t, occurred_from: null, occurred_to: null,
+      what: input.what, data: input.data ?? '', effects: input.effects ?? '', measures: input.measures ?? '',
+      board_notified_at: null, board_reference: null, delay_reason: null, subjects_notified_at: null, subjects_method: null,
+      closed_at: null, created_by: staffId, created_at: t, updated_at: t });
+    return ok({ id });
+  }
+  async updateBreach(staffId, id, input) {
+    log('updateBreach', [staffId, id, input]);
+    const b = s.breaches.get(id);
+    if (!b) return fail('not_found');
+    if (b.closed_at !== null) return fail('closed');
+    const next = { ...b, ...Object.fromEntries(Object.entries(input).filter(([k]) => k !== 'close')) };
+    if (input.close) {
+      if (next.board_notified_at === null && !next.delay_reason) return fail('board_not_notified');
+      next.closed_at = now();
+    }
+    s.breaches.set(id, next);
+    return ok(next);
+  }
   async auditSeals() {
     return ok({
       latest: { day: '2026-11-28', hash: 'ab'.repeat(32), events: 412 },

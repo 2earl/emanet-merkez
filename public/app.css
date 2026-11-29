@@ -5066,3 +5066,28 @@ tr:has(a[data-row]:focus-visible) {
   overflow-wrap: anywhere;
   font-size: 0.85em;
 }
+
+/* Privacy: links to the KVKK records; the inventory's entries; long texts kept as written. */
+.record-links {
+  margin: 0 0 1rem;
+}
+.inventory-entry {
+  margin-bottom: 1rem;
+}
+.inventory-entry .card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.inventory-entry h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.inventory-entry dd ul {
+  margin: 0;
+}
+.pre {
+  white-space: pre-wrap;
+}

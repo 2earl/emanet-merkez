@@ -160,6 +160,25 @@ describe('Turkish', () => {
     await get('/support/replies?done=reply_saved', admin);
     await get('/privacy/holds', admin);
     await get('/privacy/retention', admin);
+    await get('/privacy', admin);
+    await get('/privacy/inventory', admin);
+    await get('/privacy/destruction?month=2026-11', admin);
+    await get('/privacy/breaches', admin);
+    await send('/privacy/breaches', admin, { title: 'x', what: '' });
+    await send('/privacy/breaches', admin, {
+      title: 'Kayıp',
+      what: 'Bir dizüstü kayboldu.',
+      learned_at: '2026-11-29T08:00',
+    });
+    await get('/privacy/breaches/br-1?done=breach_recorded', admin);
+    await send('/privacy/breaches/br-1', admin, { title: 'Kayıp', what: 'x', close: '1' });
+    await send('/privacy/breaches/br-1', admin, {
+      title: 'Kayıp',
+      what: 'x',
+      board_notified_at: '2026-11-29T09:00',
+      close: '1',
+    });
+    await get('/privacy/breaches/br-1', admin);
     await get('/privacy/archive', admin);
     await get('/privacy/archive?q=nobody', admin);
     await get('/privacy/archive?done=erased_agent', admin);

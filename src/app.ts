@@ -24,6 +24,7 @@ import {
   type UnmatchedPlace,
   type NewField,
   type AuditSealCheck,
+  type BreachInput,
   type ReviewItem,
   type VehicleState,
 } from './core';
@@ -54,6 +55,7 @@ import * as pages from './pages';
 import * as more from './pages-more';
 import * as ops from './pages-ops';
 import * as asks from './pages-requests';
+import * as records from './pages-compliance';
 import * as vehicles from './pages-vehicles';
 import { SETTING_KEYS, SETTING_TEXT, type SettingKey } from './settings-text';
 
@@ -63,6 +65,12 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 /** What a person reads for each core error code. */
 const ERROR_TEXT: Record<string, string> = {
+  missing_fields: 'Give a title and say what happened.',
+  invalid_time: 'One of the times is not a real time, or is in the future.',
+  text_too_long: 'One of the texts is too long.',
+  delay_reason_required: 'The Board was told after 72 hours: say why.',
+  board_not_notified: 'Record when the Board was told (or why it wasn’t) before closing.',
+  closed: 'This breach is closed; it can’t be changed.',
   requests_pending:
     'Requests to this agent are not settled yet. Accept the answers or withdraw the requests first.',
   request_not_open: 'This request is already settled.',
@@ -176,6 +184,8 @@ const errorText = (error: string, detail?: string) =>
   `${ERROR_TEXT[error] ?? 'That didn’t work.'}${detail && WITH_DETAIL.has(error) ? ` (${detail})` : ''}`;
 
 const DONE: Record<string, string> = {
+  breach_recorded: 'Recorded. Now fill in what you know, and tell the Board within 72 hours.',
+  breach_closed: 'Closed.',
   accepted: 'Accepted. Agents can look for the vehicle now.',
   custody_next:
     'Accepted. The vehicle is in a custodian car park, so the case now waits for that decision.',
@@ -1889,6 +1899,95 @@ export function createApp(now: () => number) {
     const result = await core(c.env).releaseHold(uid(c), c.req.param('id'), v.reason ?? '');
     if (!result.ok) return showHolds(c, errorText(result.error), 422);
     return c.redirect(holdReturn(v.back, 'hold_released'), 303);
+  });
+
+  // ---- KVKK records: the processing inventory, destruction, breaches ------------------------------
+
+  const csvResponse = (body: string, name: string) =>
+    new Response(body, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${name}"`,
+        'Cache-Control': 'private, no-store',
+      },
+    });
+
+  app.get('/privacy/inventory', async (c) => {
+    if (!may(c, 'emanet:control.privacy')) return forbidden(c);
+    return c.html(records.inventoryPage(nav(c), unwrap(await core(c.env).processingInventory())));
+  });
+  app.get('/privacy/inventory.csv', async (c) => {
+    if (!may(c, 'emanet:control.privacy')) return forbidden(c);
+    const inv = unwrap(await core(c.env).processingInventory());
+    return csvResponse(records.inventoryCsv(inv), 'emanet-veri-isleme-envanteri.csv');
+  });
+
+  const destruction = async (c: AppContext) => {
+    const { month, from, to } = records.monthBounds(c.req.query('month'), c.get('now'));
+    return { month, register: unwrap(await core(c.env).destructionRegister(uid(c), from, to)) };
+  };
+  app.get('/privacy/destruction', async (c) => {
+    if (!may(c, 'emanet:control.privacy')) return forbidden(c);
+    const { month, register } = await destruction(c);
+    return c.html(records.destructionPage(nav(c), month, register));
+  });
+  app.get('/privacy/destruction.csv', async (c) => {
+    if (!may(c, 'emanet:control.privacy')) return forbidden(c);
+    const { month, register } = await destruction(c);
+    return csvResponse(records.destructionCsv(register), `emanet-imha-${month}.csv`);
+  });
+
+  // Any staff member can record a breach (whoever finds it); changing and closing one is for
+  // those who handle privacy, with a fresh second factor.
+  const showBreaches = async (c: AppContext) =>
+    c.html(
+      records.breachesPage(
+        nav(c),
+        unwrap(await core(c.env).breaches()),
+        c.get('now'),
+        true,
+        done(c),
+      ),
+    );
+  app.get('/privacy/breaches', showBreaches);
+  app.post('/privacy/breaches', async (c) => {
+    const input = records.breachInput(await formValues(c)) as BreachInput;
+    const result = await core(c.env).recordBreach(uid(c), input);
+    if (!result.ok) {
+      return c.html(pages.problem(nav(c), 'Not recorded', errorText(result.error)), 422);
+    }
+    return c.redirect(`/privacy/breaches/${result.value.id}?done=breach_recorded`, 303);
+  });
+  const showBreach = async (c: AppContext, error: string | null, status: 200 | 422 = 200) => {
+    const result = await core(c.env).breach(c.req.param('id') ?? '');
+    if (!result.ok) return notFound(c);
+    return c.html(
+      records.breachPage(
+        nav(c),
+        result.value,
+        c.get('now'),
+        may(c, 'emanet:control.privacy'),
+        error,
+        done(c),
+      ),
+      status,
+    );
+  };
+  app.get('/privacy/breaches/:id', (c) => showBreach(c, null));
+  app.post('/privacy/breaches/:id', async (c) => {
+    const id = c.req.param('id');
+    const denied = sensitive(c, `/privacy/breaches/${id}`, 'emanet:control.privacy');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const result = await core(c.env).updateBreach(uid(c), id, {
+      ...(records.breachInput(v) as BreachInput),
+      ...(v.close === '1' ? { close: true } : {}),
+    });
+    if (!result.ok) return showBreach(c, errorText(result.error), 422);
+    return c.redirect(
+      `/privacy/breaches/${id}?done=${v.close === '1' ? 'breach_closed' : 'saved'}`,
+      303,
+    );
   });
 
   // ---- The sealed archive of erased data: owner or admin only -----------------------------------
