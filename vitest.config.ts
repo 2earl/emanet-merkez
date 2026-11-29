@@ -270,6 +270,26 @@ function onboarding(id, status, invitedBy, t) {
 seed();
 const log = (method, args) => s.calls.push([method, ...args]);
 
+/** As emanet-core's companyJourneyOf gives it. */
+function companyJourney(o) {
+  const keys = ['invite', 'org', 'details', 'documents', 'agreement', 'approve'];
+  const kinds = new Set((o.documents ?? []).map((d) => d.kind));
+  const done = { invite: true, org: Boolean(o.org_id), details: Boolean(o.details),
+    documents: ['signature_circular', 'tax_certificate'].every((k) => kinds.has(k)),
+    agreement: o.signed_at != null, approve: o.status === 'approved' };
+  const closed = ['rejected', 'cancelled', 'expired'].includes(o.status);
+  const active = o.status === 'approved';
+  const current = closed || active ? null : keys.find((k) => !done[k]) ?? null;
+  const phase = closed ? 'closed' : active ? 'active' : o.status === 'invited' ? 'open_link'
+    : current === 'agreement' && !s.provider ? 'agreement_waits' : current ?? 'approve';
+  return { ...o, journey: {
+    steps: keys.map((key) => ({ key, owner: key === 'invite' || key === 'approve' ? 'staff' : 'company',
+      state: active || done[key] ? 'done' : key === current ? 'now' : 'todo' })),
+    phase,
+    turn: closed || active ? null : ['approve', 'agreement_waits'].includes(phase) ? 'staff' : 'company',
+  } };
+}
+
 /** A journey stopped at a phase, as emanet-core's journeyOf would give it. */
 const JOURNEY_KEYS = ['email', 'details', 'documents', 'send', 'review', 'call', 'activate'];
 const PHASE_STEP = { email: 'email', details: 'details', documents: 'documents', send: 'send',
@@ -1013,9 +1033,9 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async onboardings(status) {
     return ok([...s.onboardings.values()].filter((o) => !status || o.status === status)
-      .map((o) => ({ ...o, legal_name: o.details ? o.details.legalName : null })));
+      .map((o) => ({ ...companyJourney(o), legal_name: o.details ? o.details.legalName : null })));
   }
-  async onboarding(id) { const o = s.onboardings.get(id); return o ? ok(o) : fail('not_found'); }
+  async onboarding(id) { const o = s.onboardings.get(id); return o ? ok(companyJourney(o)) : fail('not_found'); }
   async resendInvitation(staffId, id) {
     log('resendInvitation', [staffId, id]);
     const o = s.onboardings.get(id);
