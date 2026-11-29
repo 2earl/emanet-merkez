@@ -36,6 +36,18 @@ export const tr: Catalog = {
     'Before inviting': 'Davet etmeden önce',
     'Keys: <0/> and <1/> move down and up the list, <2/> opens a review, <3/> on a review opens the next one, <4/> goes to search.':
       'Tuşlar: <0/> ve <1/> listede aşağı ve yukarı gider, <2/> incelemeyi açar, <3/> bir incelemedeyken sıradakini açar, <4/> aramaya gider.',
+    'Audit log seal': 'Denetim kaydı mührü',
+    'Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails, they are the copy outside the database.':
+      'Biten her günün denetim kayıtları sırayla özetlenir (hash) ve bir önceki güne zincirlenir; eski bir kayıtta yapılan değişiklik burada görünür. Son 60 gün her sabah yeniden hesaplanır; uyuşmazlık hata olarak e-postayla da bildirilir. Pazartesileri ekibe son özet e-postayla gider: bu e-postaları saklayın, veritabanı dışındaki kopya onlardır.',
+    'Latest hash': 'Son özet',
+    'Sealed and linked through <0/> (<1/> days).':
+      '<0/> tarihine kadar mühürlü ve zincirli (<1/> gün).',
+    'Nothing sealed yet. Each day is sealed an hour after it ends (UTC).':
+      'Henüz mühürlü gün yok. Her gün, bitişinden bir saat sonra mühürlenir (UTC).',
+    'The audit log doesn’t match its seal from <0/> on: a seal is missing or doesn’t follow the one before. Tell the owner, and don’t change anything in the database until it is looked at.':
+      'Denetim kaydı <0/> tarihinden itibaren mührüyle uyuşmuyor: bir mühür eksik ya da bir öncekini izlemiyor. Sahibine haber verin ve incelenene kadar veritabanında hiçbir şeyi değiştirmeyin.',
+    'The audit log doesn’t match its seal from <0/> on: an event of that day was changed, added or removed. Tell the owner, and don’t change anything in the database until it is looked at.':
+      'Denetim kaydı <0/> tarihinden itibaren mührüyle uyuşmuyor: o günün bir kaydı değiştirilmiş, eklenmiş ya da silinmiş. Sahibine haber verin ve incelenene kadar veritabanında hiçbir şeyi değiştirmeyin.',
     'Next review': 'Sıradaki inceleme',
     'The address is a free email account, not the organization’s own domain. Confirm by phone, on a number you find yourself, that <0/> works there.':
       'Adres, kurumun kendi alan adı değil, ücretsiz bir e-posta hesabı. <0/> kişisinin orada çalıştığını, numarasını kendiniz bulduğunuz bir telefonla doğrulayın.',

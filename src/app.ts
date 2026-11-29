@@ -23,6 +23,7 @@ import {
   type AnswerTimes,
   type UnmatchedPlace,
   type NewField,
+  type AuditSealCheck,
   type ReviewItem,
   type VehicleState,
 } from './core';
@@ -2021,8 +2022,15 @@ export function createApp(now: () => number) {
     } catch {
       unmatched = null;
     }
+    let seals: AuditSealCheck | null = null;
+    try {
+      const result = await core(c.env).auditSeals();
+      if (result.ok) seals = result.value;
+    } catch {
+      seals = null;
+    }
     return c.html(
-      pages.systemPage(nav(c), unwrap(await core(c.env).ops()), c.get('now'), unmatched),
+      pages.systemPage(nav(c), unwrap(await core(c.env).ops()), c.get('now'), unmatched, seals),
     );
   });
 

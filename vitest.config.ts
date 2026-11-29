@@ -790,6 +790,14 @@ export class ControlApi extends WorkerEntrypoint {
   async testPayoutsPending(n) { s.payoutsPending = n; }
   async filesDue() { return ok(s.due ?? [{ file_ref: 'claims/cl-1/e-9', bucket: 'evidence' }, { file_ref: 'onboarding/ob-1/d-9', bucket: 'documents' }]); }
   async filesErased(refs) { log('filesErased', [refs]); s.due = []; return ok({ erased: refs.length }); }
+  async auditSeals() {
+    return ok({
+      latest: { day: '2026-11-28', hash: 'ab'.repeat(32), events: 412 },
+      sealedDays: 30,
+      recomputed: 0,
+      broken: null,
+    });
+  }
   async ops() {
     const t = now();
     return ok({

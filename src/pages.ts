@@ -2,6 +2,7 @@ import { card, pageHead, split, stat, stats, tabs, wrapTables } from './dash';
 import type {
   AgentRow,
   AuditRow,
+  AuditSealCheck,
   Inventory,
   KycCheck,
   OpsOverview,
@@ -2032,7 +2033,23 @@ export function systemPage(
   now: number,
   /** Case places core can't match to a province and district; null before core offers them. */
   unmatched: UnmatchedPlace[] | null = null,
+  /** The audit log's seals; null before core seals. */
+  seals: AuditSealCheck | null = null,
 ): string {
+  const sealDay = (day: string) =>
+    `<span translate="no">${dateText(Date.parse(`${day}T00:00:00Z`) / 1000)}</span>`;
+  const sealPanel = !seals
+    ? ''
+    : `<h2>Audit log seal</h2>
+       ${
+         seals.broken
+           ? `<p class="error" role="alert">The audit log doesn’t match its seal from ${sealDay(seals.broken.day)} on: ${seals.broken.reason === 'chain' ? 'a seal is missing or doesn’t follow the one before' : 'an event of that day was changed, added or removed'}. Tell the owner, and don’t change anything in the database until it is looked at.</p>`
+           : seals.latest
+             ? `<p class="notice" role="status">Sealed and linked through ${sealDay(seals.latest.day)} (${data(String(seals.sealedDays))} days).</p>`
+             : '<p class="panel">Nothing sealed yet. Each day is sealed an hour after it ends (UTC).</p>'
+       }
+       <p class="hint">Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails, they are the copy outside the database.</p>
+       ${seals.latest ? `<p class="seal-hash"><span>Latest hash</span> <code translate="no">${esc(seals.latest.hash)}</code></p>` : ''}`;
   const jobs =
     o.heartbeats.length === 0
       ? '<p class="panel">No job has reported yet.</p>'
@@ -2079,6 +2096,7 @@ export function systemPage(
      </div>
      <h2>Jobs</h2>${jobs}
      <h2>Errors and warnings</h2>${events}
+     ${sealPanel}
      ${placesPanel(unmatched)}`,
   );
 }

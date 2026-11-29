@@ -193,6 +193,14 @@ export interface PayoutRow {
 /** A vehicle's state, as the Vehicles tabs show it. */
 export type VehicleState = 'custody' | 'waiting' | 'agents';
 
+/** The audit log's seals, as the System page shows them. */
+export interface AuditSealCheck {
+  latest: { day: string; hash: string; events: number } | null;
+  sealedDays: number;
+  recomputed: number;
+  broken: { day: string; reason: 'chain' | 'events' } | null;
+}
+
 export interface VehicleRow {
   id: string;
   vin: string | null;
@@ -1231,6 +1239,8 @@ export interface ControlApi {
     bytes: ArrayBuffer,
   ): Promise<Result<{ name: string; type: string; bytes: Uint8Array }>>;
   ops(): Promise<Result<OpsOverview>>;
+  /** The audit log's daily seals: the latest, and whether each links to the one before. */
+  auditSeals(): Promise<Result<AuditSealCheck>>;
   /** The work waiting for staff, each queue against its service level. */
   queues(): Promise<Result<Queue[]>>;
   agentDocuments(agentId: string): Promise<Result<AgentDocument[]>>;
