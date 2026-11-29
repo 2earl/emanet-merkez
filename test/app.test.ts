@@ -1835,6 +1835,7 @@ describe('vehicles and custody', () => {
     // The lookup goes to the core with who asked (it is recorded there).
     expect(await callsOf('vehicles')).toEqual([['support-1', '34 zz 900', null]]);
     const page = await (await request('/vehicles/v-7', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('No expiry (until the partner withdraws it)');
     expect(page).toContain('Test Bankası A.Ş.');
     expect(page).toContain('Diğer Varlık A.Ş.');
     expect(page).toContain('href="/reviews/r-cust"');

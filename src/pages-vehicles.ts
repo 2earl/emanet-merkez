@@ -169,7 +169,9 @@ export function vehicleDetail(
                 : c.closed_reason
                   ? `<span class="hint">${data(c.closed_reason)}</span>`
                   : c.status === 'active' || c.status === 'pending_identity'
-                    ? `<span class="hint">${esc(L('Confirmed until', 'Teyit süresi'))} ${day(c.expires_at)}</span>`
+                    ? c.standing === 1 || c.expires_at === null
+                      ? `<span class="hint">${esc(L('No expiry (until the partner withdraws it)', 'Süresi dolmaz (kurum geri çekene kadar)'))}</span>`
+                      : `<span class="hint">${esc(L('Confirmed until', 'Teyit süresi'))} ${day(c.expires_at)}</span>`
                     : '—';
             return `<tr>
               <td><a href="/partners/${attr(c.partner_id)}">${data(c.legal_name)}</a></td>

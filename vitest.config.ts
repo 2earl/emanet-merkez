@@ -512,6 +512,8 @@ export class ControlApi extends WorkerEntrypoint {
           created_at: v.last_change - 86400 * 20, expires_at: v.last_change, delivered_at: v.custody_since, closed_reason: null, review_id: null, review_kind: null },
         { id: 'c-7', partner_id: 'p-2', legal_name: 'Diğer Varlık A.Ş.', external_ref: 'D-7', status: 'pending_identity', fee_kurus: 900000,
           created_at: v.last_change, expires_at: v.last_change + 86400 * 14, delivered_at: null, closed_reason: null, review_id: 'r-cust', review_kind: 'in_custody' },
+        { id: 'c-8', partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', external_ref: 'K-8', status: 'active', fee_kurus: 1000000, standing: 1,
+          created_at: v.last_change, expires_at: null, delivered_at: null, closed_reason: null, review_id: null, review_kind: null },
       ],
       claims: [{ id: 'cl-77', agent_name: 'Ayşe Yılmaz', state: 'reporting', claimed_at: v.custody_since - 86400, expires_at: v.custody_since,
         closed_at: v.custody_since, close_reason: 'delivered', review_id: null }],
