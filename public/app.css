@@ -438,16 +438,6 @@ button.link {
   border-left-color: var(--action);
 }
 
-.secret {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  word-break: break-all;
-  background: var(--ground);
-  padding: 0.5rem;
-  border-radius: 4px;
-  display: block;
-  margin: 0.5rem 0;
-}
-
 footer {
   max-width: 72rem;
   margin: 0 auto;
@@ -1386,15 +1376,6 @@ span.error {
   padding: 0;
   border: 0;
   background: none;
-}
-
-.secret {
-  padding: 0.9rem 1rem;
-  border: 1px dashed var(--action);
-  border-radius: 10px;
-  background: var(--tint);
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  overflow-wrap: anywhere;
 }
 
 details {
@@ -2383,41 +2364,6 @@ dl.glossary dd {
 
 /* ---- Search in the rail --------------------------------------------------------------------------- */
 
-.rail-search {
-  display: none;
-}
-
-@media (min-width: 64rem) {
-  .rail-search {
-    display: block;
-    margin: 0;
-  }
-
-  .rail-search label {
-    position: relative;
-    display: block;
-    margin: 0;
-  }
-
-  .rail-search .icon {
-    position: absolute;
-    left: 0.7rem;
-    top: 50%;
-    width: 1.05rem;
-    height: 1.05rem;
-    transform: translateY(-50%);
-    color: var(--muted);
-    pointer-events: none;
-  }
-
-  .rail-search input {
-    width: 100%;
-    padding-left: 2.2rem;
-    min-height: 2.4rem;
-    background: var(--sunken);
-  }
-}
-
 ul.results {
   list-style: none;
   padding: 0;
@@ -3007,8 +2953,7 @@ button,
 }
 
 button.secondary,
-.button.secondary,
-.button.ghost {
+.button.secondary {
   border-color: var(--field);
 }
 
@@ -3117,8 +3062,7 @@ textarea[aria-invalid='true'] {
 
 /* Amounts line up in tables. */
 td.num,
-th.num,
-.earn {
+th.num {
   font-variant-numeric: tabular-nums;
 }
 
@@ -3139,7 +3083,6 @@ th.num,
 }
 
 ol.flow li:last-child::before,
-ol.tracker li.done > .icon,
 .method.post {
   color: var(--on-status);
 }
@@ -3815,26 +3758,6 @@ body.shell {
 }
 
 /* The organization a company user works in, under the brand. */
-.shell .rail .org {
-  display: grid;
-  gap: 0.125rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  font-size: 0.875rem;
-}
-
-.shell .rail .org span {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.shell .rail .org strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .shell .frame {
   display: flex;
@@ -4457,17 +4380,6 @@ section.card > .tabs ul {
 }
 
 /* Two cards side by side from a laptop up. */
-.cols-2 {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-@media (min-width: 64rem) {
-  .cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* A list of rows inside a card: a thing, a line about it, and its number or action on the right. */
 .rows {
@@ -4560,10 +4472,7 @@ section.card > .tabs ul {
 }
 
 /* Tables don't break a date or an amount over two lines. */
-td.nowrap,
-th.nowrap,
-td time,
-td .nowrap {
+td time {
   white-space: nowrap;
 }
 
@@ -4599,26 +4508,9 @@ section.card :where(input, select, textarea) {
 }
 
 /* A row that can be chosen: the box first. */
-.rows .row-check {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--target);
-  height: var(--target);
-  margin: -0.5rem 0 -0.5rem -0.75rem;
-}
 
 .rows .row-text a {
   width: max-content;
-}
-
-.shell .rail a.org {
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.shell .rail a.org:hover {
-  border-color: var(--field);
 }
 
 section.card .card-tools input[type='search'] {
@@ -4661,10 +4553,6 @@ section.card .card-tools input[type='search'] {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-}
-
-.cols-2 > * {
-  margin: 0;
 }
 
 /* A file field reads in both colour schemes. */
