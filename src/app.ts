@@ -494,7 +494,8 @@ export function createApp(now: () => number) {
           uninvoiced: unwrap(uninvoiced),
           payoutsReady: unwrap(ready).length,
           payoutsApproved: unwrap(approved).length,
-          agentsWaiting: unwrap(waiting).length,
+          // Applications whose move is the team's; the rest wait on the applicant.
+          agentsWaiting: unwrap(waiting).filter((a) => a.journey?.turn === 'staff').length,
           onboardingsSigned: unwrap(signed).length,
           supportWaiting: support.ok ? support.value.length : 0,
           requestsWaiting: asking.ok ? asking.value.length : 0,
@@ -1053,11 +1054,14 @@ export function createApp(now: () => number) {
 
   app.get('/agents', async (c) => {
     const raw = c.req.query('status');
-    const filter = pages.AGENT_STATUSES.includes(raw as AgentRow['status'])
-      ? (raw as AgentRow['status'])
-      : null;
-    const agents = unwrap(await core(c.env).agents(filter));
-    return c.html(pages.agentList(nav(c), agents, filter, done(c)));
+    const turn = c.req.query('turn') === 'staff' ? 'staff' : null;
+    const filter =
+      turn === null && pages.AGENT_STATUSES.includes(raw as AgentRow['status'])
+        ? (raw as AgentRow['status'])
+        : null;
+    const all = unwrap(await core(c.env).agents(turn ? 'kyc_pending' : filter));
+    const agents = turn ? all.filter((a) => a.journey?.turn === 'staff') : all;
+    return c.html(pages.agentList(nav(c), agents, filter, done(c), turn !== null));
   });
 
   const showAgent = async (c: AppContext, error: string | null, status: 200 | 409 | 422 = 200) => {

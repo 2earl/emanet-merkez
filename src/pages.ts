@@ -445,7 +445,7 @@ export function today(
       'Invitation requests to answer',
       'onboarding',
     ),
-    row('/agents?status=kyc_pending', t.agentsWaiting, 'Agents waiting for KYC', 'agents'),
+    row('/agents?turn=staff', t.agentsWaiting, 'Applications waiting for you', 'agents'),
     row('/money#payouts', t.payoutsReady, 'Payouts to order', 'wallet'),
     row('/money#payouts', t.payoutsApproved, 'Payouts to send', 'money'),
   ];
@@ -1186,9 +1186,12 @@ export function agentList(
   agents: AgentRow[],
   filter: AgentRow['status'] | null,
   noticeText: string | null,
+  /** Only applications whose move is the team's. */
+  yours = false,
 ): string {
   const filters = tabs('Agents by status', [
-    { href: '/agents', label: 'All', current: filter === null },
+    { href: '/agents', label: 'All', current: filter === null && !yours },
+    { href: '/agents?turn=staff', label: 'Waiting for you', current: yours },
     ...AGENT_STATUSES.map((st) => ({
       href: `/agents?status=${st}`,
       label: AGENT_STATUS[st],
@@ -1197,7 +1200,7 @@ export function agentList(
   ]);
   const table =
     agents.length === 0
-      ? '<p class="panel">No agents here.</p>'
+      ? `<p class="panel">${yours ? 'No application waits for you.' : 'No agents here.'}</p>`
       : `<table><thead><tr><th>Agent</th><th>City</th><th>Status</th><th>Whose move</th><th>IBAN</th><th class="num">Open claims</th><th class="num">Deliveries</th><th class="num">Strikes</th><th>Since</th></tr></thead><tbody>${agents
           .map(
             (a) => `<tr>
@@ -2124,7 +2127,7 @@ export function systemPage(
      <div class="counts">
        ${tile(errors, 'Errors in the last 24 hours')}
        ${tile(waiting, 'Oldest review waiting', '/reviews')}
-       ${tile(o.queues.agents_waiting, 'Agents waiting for KYC', '/agents?status=kyc_pending')}
+       ${tile(o.queues.agents_waiting, 'Applications waiting for you', '/agents?turn=staff')}
        ${tile(o.queues.requests_open, 'Privacy requests open', '/privacy')}
        ${tile(o.queues.requests_overdue, 'Privacy requests overdue', '/privacy')}
        ${tile(o.queues.files_due, 'Files waiting to be deleted')}
