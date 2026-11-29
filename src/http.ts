@@ -80,7 +80,8 @@ export function safeReturnTo(value: string | undefined | null): string | null {
 }
 
 /**
- * Strict CSP: one script of our own (it only helps: the file picker), no framing, forms post only
+ * Strict CSP: one script of our own (it only helps: the file picker and the searchable list), no
+ * framing, forms post only
  * to this origin.
  */
 export const CSP = [

@@ -494,6 +494,9 @@ describe('money', () => {
 
   it('records a partner’s payment once', async () => {
     const cookie = await signIn('owner-1!aal2');
+    // The open invoices are a searchable list (the combobox in app.js); the select still submits.
+    const money = await (await request('/money', { headers: { Cookie: cookie } })).text();
+    expect(money).toContain('<select name="invoice_id" required data-combo>');
     const form = {
       invoice_id: 'i-1',
       amount: '12.000,00',
