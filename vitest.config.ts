@@ -840,6 +840,9 @@ export class ControlApi extends WorkerEntrypoint {
     s.breaches.set(id, next);
     return ok(next);
   }
+  async mailFailures() {
+    return ok([{ address: 'ops@bank.example', code: 'E_RECIPIENT_SUPPRESSED', failures: 3, first_at: now() - 86400, last_at: now() - 600 }]);
+  }
   async auditSeals() {
     return ok({
       latest: { day: '2026-11-28', hash: 'ab'.repeat(32), events: 412 },

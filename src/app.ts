@@ -25,6 +25,7 @@ import {
   type NewField,
   type AuditSealCheck,
   type BreachInput,
+  type MailFailure,
   type ReviewItem,
   type VehicleState,
 } from './core';
@@ -2132,8 +2133,22 @@ export function createApp(now: () => number) {
     } catch {
       seals = null;
     }
+    let mail: MailFailure[] | null = null;
+    try {
+      const result = await core(c.env).mailFailures();
+      if (result.ok) mail = result.value;
+    } catch {
+      mail = null;
+    }
     return c.html(
-      pages.systemPage(nav(c), unwrap(await core(c.env).ops()), c.get('now'), unmatched, seals),
+      pages.systemPage(
+        nav(c),
+        unwrap(await core(c.env).ops()),
+        c.get('now'),
+        unmatched,
+        seals,
+        mail,
+      ),
     );
   });
 

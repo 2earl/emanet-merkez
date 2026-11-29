@@ -193,6 +193,15 @@ export interface PayoutRow {
 /** A vehicle's state, as the Vehicles tabs show it. */
 export type VehicleState = 'custody' | 'waiting' | 'agents';
 
+/** An address mail couldn't reach (emanet-core mail_failures). */
+export interface MailFailure {
+  address: string;
+  code: string;
+  failures: number;
+  first_at: number;
+  last_at: number;
+}
+
 /** The audit log's seals, as the System page shows them. */
 export interface AuditSealCheck {
   latest: { day: string; hash: string; events: number } | null;
@@ -1302,6 +1311,8 @@ export interface ControlApi {
   ops(): Promise<Result<OpsOverview>>;
   /** The audit log's daily seals: the latest, and whether each links to the one before. */
   auditSeals(): Promise<Result<AuditSealCheck>>;
+  /** Addresses mail couldn't reach lately, most recent first. */
+  mailFailures(): Promise<Result<MailFailure[]>>;
   processingInventory(): Promise<Result<{ entries: InventoryEntry[]; measures: string[] }>>;
   destructionRegister(
     staffId: string,

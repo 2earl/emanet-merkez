@@ -36,6 +36,14 @@ export const tr: Catalog = {
     'Before inviting': 'Davet etmeden önce',
     'Keys: <0/> and <1/> move down and up the list, <2/> opens a review, <3/> on a review opens the next one, <4/> goes to search.':
       'Tuşlar: <0/> ve <1/> listede aşağı ve yukarı gider, <2/> incelemeyi açar, <3/> bir incelemedeyken sıradakini açar, <4/> aramaya gider.',
+    'Email that couldn’t be sent': 'Gönderilemeyen e-postalar',
+    Last: 'Son',
+    Times: 'Kez',
+    'Suppressed by Cloudflare (a hard bounce or a spam complaint)':
+      'Cloudflare engelledi (kalıcı geri dönüş ya da spam şikâyeti)',
+    'These people get no email from Emanet: notices, codes and replies don’t reach them. Check the address with the person (in the app, or by phone) and correct it where it is kept. If Cloudflare suppressed it and the mailbox works again, remove it under Email Sending → Suppressions in the Cloudflare dashboard. A row goes once an email gets through, or 90 days after the last failure.':
+      'Bu kişilere Emanet’ten e-posta ulaşmıyor: bildirimler, kodlar ve yanıtlar gitmiyor. Adresi kişiyle (uygulamada ya da telefonla) doğrulayın ve tutulduğu yerde düzeltin. Cloudflare engellediyse ve posta kutusu yeniden çalışıyorsa, Cloudflare panelinde Email Sending → Suppressions altından kaldırın. Satır, bir e-posta ulaştığında ya da son hatadan 90 gün sonra kalkar.',
+    'Every recent email was accepted.': 'Son e-postaların hepsi kabul edildi.',
     'Audit log seal': 'Denetim kaydı mührü',
     'The audit log doesn’t match its seal from <0/> on: the seal differs from its locked copy in storage, or a copy is missing or has no seal. Tell the owner, and don’t change anything in the database until it is looked at.':
       'Denetim kaydı <0/> tarihinden itibaren mührüyle uyuşmuyor: mühür depodaki kilitli kopyasından farklı ya da bir kopya eksik veya mühürsüz. Sahibine haber verin ve incelenene kadar veritabanında hiçbir şeyi değiştirmeyin.',
