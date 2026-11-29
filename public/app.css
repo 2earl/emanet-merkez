@@ -5244,3 +5244,94 @@ textarea.draft {
     outline: 2px solid Highlight;
   }
 }
+
+/* A document to print: a gider pusulası, a review pack. On paper, only the document. */
+.print-doc {
+  max-width: 52rem;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 8px;
+  padding: 2rem;
+}
+.print-doc header h1 {
+  margin: 0 0 0.25rem;
+  letter-spacing: 0.02em;
+}
+.print-doc .doc-parties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.print-doc .doc-parties h2,
+.print-doc h2 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+.print-doc .doc-lines {
+  width: 100%;
+}
+.print-doc .doc-signatures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 2rem;
+  margin-top: 3rem;
+}
+.print-doc .doc-signatures div {
+  border-top: 1px solid currentColor;
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 4rem;
+}
+.print-doc .pack-meta code {
+  word-break: break-all;
+}
+.print-doc .pack-questions .answer-space {
+  min-height: 4rem;
+  border-bottom: 1px dashed var(--line, #ccc);
+}
+.reviewer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.reviewer-head h2 {
+  margin: 0;
+}
+.review-steps li {
+  margin-bottom: 0.5rem;
+}
+.review-steps p {
+  margin: 0.15rem 0 0;
+}
+.reviewers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 1rem;
+}
+@media print {
+  .rail,
+  .topbar,
+  footer,
+  .no-print,
+  .skip {
+    display: none !important;
+  }
+  .frame,
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-doc {
+    border: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .print-doc .pack-doc {
+    break-before: page;
+  }
+}

@@ -22,6 +22,7 @@ import type {
   UninvoicedRow,
 } from './core';
 import { icon, scene, type IconName } from './icons';
+import { DOCUMENT_KIND, TAX_CLASS } from './tax-labels';
 import { currentLocale, languageSwitcher } from './i18n';
 import { dateText, dateTimeText, isoTurkey } from './dates';
 import { DELIVERY_CHECKS, type Queue, type QueueKey } from './core';
@@ -972,6 +973,11 @@ function taxFields(values: Record<string, string>): string {
       <label>Tax office <input name="tax_office" maxlength="100" value="${attr(values.tax_office ?? '')}"></label>
       <label>KEP address <input name="kep_address" type="email" maxlength="200" value="${attr(values.kep_address ?? '')}"></label>
       <label>Re-confirm cases every (days) <input name="reconfirm_days" type="number" min="1" max="90" required value="${attr(values.reconfirm_days ?? '14')}"></label>
+      ${
+        values.kdv_withholding_tenths === undefined
+          ? ''
+          : `<label><span translate="no">${esc(L('VAT the partner withholds (tevkifat, tenths)', 'Kurumun tevkif ettiği KDV (onda)'))}</span> <input name="kdv_withholding_tenths" type="number" min="0" max="10" required value="${attr(values.kdv_withholding_tenths)}"><small class="hint" translate="no">${esc(L('Banks: 5 (5/10). 0 if the partner doesn’t withhold. Applies to invoices issued from now on.', 'Bankalar: 5 (5/10). Kurum tevkifat yapmıyorsa 0. Bundan sonra kesilen faturalara uygulanır.'))}</small></label>`
+      }
     </div>
     <label class="check"><input type="checkbox" name="e_invoice" value="1"${values.e_invoice === '1' ? ' checked' : ''}> Registered for e-invoices (e-Fatura)</label>`;
 }
@@ -1117,6 +1123,7 @@ export function partnerDetail(
             tax_office: p.tax_office ?? '',
             kep_address: p.kep_address ?? '',
             reconfirm_days: String(p.reconfirm_days),
+            kdv_withholding_tenths: String(p.kdv_withholding_tenths ?? 0),
             e_invoice: p.e_invoice ? '1' : '',
           })}
           <div><button type="submit">Save details</button></div>
@@ -1136,6 +1143,7 @@ export function partnerDetail(
        <dt>KEP address</dt><dd>${p.kep_address ? data(p.kep_address) : '—'}</dd>
        <dt>E-invoices</dt><dd>${p.e_invoice ? 'Yes' : 'No'}</dd>
        <dt>Re-confirm cases every</dt><dd>${data(String(p.reconfirm_days))} days</dd>
+       <dt>VAT withheld (tevkifat)</dt><dd translate="no">${p.kdv_withholding_tenths ? `${String(p.kdv_withholding_tenths)}/10` : esc(L('None', 'Yok'))}</dd>
        <dt>Open cases</dt><dd translate="no">${String(p.active_cases)}</dd>
        <dt>Delivered</dt><dd translate="no">${String(p.delivered_cases)}</dd>
      </dl></div>
@@ -1404,7 +1412,7 @@ export function agentDetail(
        <dt>City</dt><dd>${a.city ? data(a.city) : '—'}</dd>
        <dt translate="no">${esc(L('Home address', 'İkamet adresi'))}</dt><dd>${a.address ? data(a.address) : '—'}</dd>
        <dt>IBAN</dt><dd>${a.iban ? data(a.iban) : '—'} ${a.iban ? (a.iban_verified ? '<span class="status active">Verified</span>' : '<span class="status kyc_pending">Not verified</span>') : ''}</dd>
-       <dt>Tax</dt><dd>${TAX_LABEL[a.tax_profile] ?? data(a.tax_profile)}${a.vkn ? ` · ${data(a.vkn)}` : ''}</dd>
+       <dt>Tax</dt><dd>${TAX_LABEL[a.tax_profile] ?? data(a.tax_profile)}${a.tax_profile === 'company' || a.tax_regime ? ` · <span translate="no">${esc(L(...(TAX_CLASS[a.tax_profile === 'company' ? 'company' : (a.tax_regime ?? '')] ?? ['', ''])))}</span>` : ''}${a.vkn ? ` · ${data(a.vkn)}` : ''}</dd>
        <dt>Applied</dt><dd>${day(a.submitted_at)}</dd>
        <dt>Rules accepted</dt><dd>${a.terms_version ? data(a.terms_version) : '—'}</dd>
        <dt>Open claims</dt><dd translate="no">${String(a.open_claims)}</dd>
@@ -1449,11 +1457,16 @@ const PAYOUT_STATUS: Record<PayoutRow['status'], string> = {
 };
 
 /** Whose move a payout is: the reader's, another admin's, or the partners' (their payment). */
-type PayoutTurn = 'order' | 'send' | 'other' | 'blocked' | 'payment' | 'done';
+type PayoutTurn = 'order' | 'send' | 'other' | 'blocked' | 'payment' | 'document' | 'done';
+
+/** A payout to an agent registered for VAT, still without their e-Fatura or e-SMM. */
+const needsDocument = (p: PayoutRow) =>
+  (p.document_kind === 'e_fatura' || p.document_kind === 'e_smm') && !p.document_no;
 
 function payoutTurn(p: PayoutRow, staffId: string): PayoutTurn {
   if (p.status === 'awaiting_receipt') return 'payment';
   if (p.status === 'sent' || p.status === 'cancelled') return 'done';
+  if (p.status === 'ready' && needsDocument(p)) return 'document';
   if (p.status === 'approved') return p.iban_changed ? 'blocked' : 'send';
   // Ready: ordered by this admin (a second must approve), or the delivery they confirmed.
   if (p.ordered_by === staffId || p.confirmed_by === staffId) return 'other';
@@ -1475,7 +1488,7 @@ function payoutBoard(
   const who = (p: PayoutRow) =>
     `<span class="payout-who">${p.legal_name ? data(p.legal_name) : '—'}${p.plate ? ` ${plate(p.plate)}` : ''}</span>`;
   const money = (p: PayoutRow) =>
-    `<span class="payout-net">${lira(p.net_kurus)}</span><span class="hint" translate="no">${esc(L('gross', 'brüt'))} ${lira(p.gross_kurus)}${p.withholding_kurus > 0 ? ` · ${esc(L('withholding', 'stopaj'))} ${lira(p.withholding_kurus)}` : ''}</span>`;
+    `<span class="payout-net">${lira(p.net_kurus)}</span><span class="hint" translate="no">${esc(L('fee', 'ücret'))} ${lira(p.gross_kurus)}${(p.kdv_kurus ?? 0) > 0 ? ` · ${esc(L('VAT', 'KDV'))} ${lira(p.kdv_kurus ?? 0)}` : ''}${p.withholding_kurus > 0 ? ` · ${esc(L('withholding', 'stopaj'))} ${lira(p.withholding_kurus)}${p.withholding_basis ? ` (${esc(p.withholding_basis)})` : ''}` : ''}${p.document_kind ? ` · <a href="/money/payouts/${attr(p.id)}/document">${esc(p.document_no ?? L(...(DOCUMENT_KIND[p.document_kind] ?? [p.document_kind, p.document_kind])))}</a>` : ''}${needsDocument(p) ? ` · <strong>${esc(L('document missing', 'belge eksik'))}</strong>` : ''}</span>`;
   const creditors = (p: PayoutRow) =>
     (p.creditors ?? []).length === 0
       ? ''
@@ -1552,6 +1565,22 @@ function payoutBoard(
     })
     .join('');
 
+  // Waiting for the agent's own document: entered here or by the agent in Saha.
+  const toDocument = by('document');
+  const documentRows = toDocument
+    .map(
+      (p) => `<li><div class="payout-row">${who(p)}<span class="payout-money">${money(p)}</span>
+        ${
+          act
+            ? `<form method="post" action="/money/payouts/${attr(p.id)}/document" class="inline payout-send" translate="no">
+                 <label><span class="visually-hidden">${esc(L('Document number', 'Belge numarası'))}</span><input name="number" required pattern="[A-Za-z0-9]{3}20[0-9]{11}" maxlength="16" placeholder="ABC2026000000001" autocomplete="off"></label>
+                 <label><span class="visually-hidden">${esc(L('Document date', 'Belge tarihi'))}</span><input type="date" name="date" required></label>
+                 <button type="submit">${esc(L('Record the document', 'Belgeyi kaydet'))}</button></form>`
+            : ''
+        }</div></li>`,
+    )
+    .join('');
+
   const waiting = by('payment');
   const waitingRows = waiting
     .map(
@@ -1565,12 +1594,13 @@ function payoutBoard(
     finished.length === 0
       ? ''
       : `<details class="payout-done"><summary translate="no">${esc(L(`Sent and cancelled (${String(finished.length)})`, `Gönderilen ve iptal edilen (${String(finished.length)})`))}</summary>
-          <div class="table-wrap"><table><thead><tr><th>Created</th><th>Agent</th><th class="num">Net</th><th>Status</th><th>Send to IBAN</th><th>Bank reference</th></tr></thead><tbody>${finished
+          <div class="table-wrap"><table><thead><tr><th>Created</th><th>Agent</th><th class="num">Net</th><th>Status</th><th>Document</th><th>Send to IBAN</th><th>Bank reference</th></tr></thead><tbody>${finished
             .map(
               (
                 p,
               ) => `<tr><td>${day(p.created_at)}</td><td>${p.legal_name ? data(p.legal_name) : '—'}</td>
                 <td class="num">${lira(p.net_kurus)}</td><td><span class="status ${p.status}">${PAYOUT_STATUS[p.status]}</span></td>
+                <td>${p.document_kind ? `<a href="/money/payouts/${attr(p.id)}/document">${esc(p.document_no ?? '—')}</a>` : '—'}</td>
                 <td>${iban(p)}</td><td>${p.bank_ref ? data(p.bank_ref) : '—'}</td></tr>`,
             )
             .join('')}</tbody></table></div></details>`;
@@ -1600,6 +1630,15 @@ function payoutBoard(
           ),
           toSend.length,
           `<ul class="payout-list">${sendBlock}</ul>`,
+          'is-yours',
+        )}${group(
+          `${yours}${L('the agent’s document', 'görevlinin belgesi')}`,
+          L(
+            'The agent is registered for VAT: they are paid against their own e-Fatura or e-SMM, with the VAT and withholding shown. Enter its number when it arrives (they can also enter it in Saha).',
+            'Görevli KDV mükellefi: kendi e-Faturası veya e-SMM’si karşılığında, gösterilen KDV ve stopajla ödenir. Belge gelince numarasını girin (görevli de Saha’dan girebilir).',
+          ),
+          toDocument.length,
+          `<ul class="payout-list">${documentRows}</ul>`,
           'is-yours',
         )}${group(
           L('Waiting for another admin', 'Başka bir yönetici bekleniyor'),

@@ -18,6 +18,24 @@ export const tr: Catalog = {
   ],
   monthsShort: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
   messages: {
+    ABC2026000000001: 'ABC2026000000001',
+    'The VAT withholding is a whole number of tenths, 0 to 10.':
+      'KDV tevkifatı 0 ile 10 arasında tam sayı (onda) olmalıdır.',
+    'This agent is registered for VAT: enter their e-Fatura or e-SMM number before ordering the payout.':
+      'Bu görevli KDV mükellefi: ödeme talimatından önce e-Fatura veya e-SMM numarasını girin.',
+    'That isn’t an e-document number: three characters, the year and nine digits, like ABC2026000000001.':
+      'Bu bir e-belge numarası değil: üç karakter, yıl ve dokuz rakam, ör. ABC2026000000001.',
+    'The document’s date must be on or after the delivery and not in the future.':
+      'Belge tarihi teslimden önce ve ileri bir tarih olamaz.',
+    'That document number is already recorded on another payout.':
+      'Bu belge numarası başka bir ödemede kayıtlı.',
+    'We issue the document for this payout (a gider pusulası); there is nothing to enter.':
+      'Bu ödemenin belgesini biz düzenleriz (gider pusulası); girilecek bir şey yok.',
+    'This payout is sent or cancelled: its document can’t change.':
+      'Bu ödeme gönderildi ya da iptal edildi: belgesi değiştirilemez.',
+    'The agent’s document is recorded; its VAT is booked.':
+      'Görevlinin belgesi kaydedildi; KDV’si deftere işlendi.',
+    'VAT withheld (tevkifat)': 'Tevkif edilen KDV',
     'Send to IBAN': 'Gönderilecek IBAN',
     'The agent changed their IBAN: it isn’t the one that was checked or approved. Don’t send money; verify the new IBAN with the agent first.':
       'Görevli IBAN’ını değiştirdi: kontrol edilen ya da onaylanan IBAN bu değil. Para göndermeyin; önce yeni IBAN’ı görevliyle doğrulayın.',

@@ -479,3 +479,11 @@
     rows[to].closest('tr')?.scrollIntoView({ block: 'nearest' });
   });
 })();
+
+// A print button: the page's own content, without the rail (see @media print in app.css).
+document.addEventListener('click', (event) => {
+  const target = event.target;
+  if (target && typeof target.closest === 'function' && target.closest('[data-print]')) {
+    window.print();
+  }
+});

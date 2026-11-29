@@ -439,13 +439,13 @@ ${table(
 <h2>Fatura</h2>
 <ul>
 <li>Teslim edilen dosyalar kurum bazında <strong>Faturalanacaklar</strong>’da birikir. Fatura, teslimden itibaren {{invoice_days}} içinde kesilmelidir (VUK 231/5); Bugün sayfası yaklaşanları ve gecikenleri gösterir.</li>
-<li>Faturaya {{kdv_bp}} KDV eklenir. Fatura Merkez’de oluşturulur; e-Fatura sistemindeki numara sonradan faturaya işlenir.</li>
+<li>Faturaya {{kdv_bp}} KDV eklenir; banka gibi belirlenmiş alıcılar KDV’nin bir kısmını kendileri öder (tevkifat, kurum sayfasında). Fatura Merkez’de oluşturulur; e-Fatura sistemindeki numara sonradan faturaya işlenir.</li>
 <li>Kurumdan gelen ödeme <strong>tahsilat</strong> olarak kaydedilir; fatura “ödendi” olur.</li>
 </ul>
 <h2>Görevli ödemesi</h2>
 <ul>
 <li>Ödeme tutarı, teslim onaylandığı anda geçerli olan <strong>ödeme kuralından</strong> hesaplanır (ücretin bir yüzdesi veya sabit tutar; alt ve üst sınırla). Bir araçta birden fazla dosya varsa görevliye en yüksek ücret üzerinden bir kez ödenir. Ödeme, o dosyanın faturası ödenince ya da aynı teslimin ödenen faturaları ödemeyi karşılayınca hazır olur: görevli en yavaş kurumu beklemez.</li>
-<li>Görevlinin vergi durumuna göre stopaj kesilir (gerçek kişi {{withholding_individual_bp}}, serbest meslek {{withholding_sole_trader_bp}}, şirket {{withholding_company_bp}}).</li>
+<li>Görevlinin vergi sınıfına göre belge, KDV ve stopaj belirlenir: mükellef olmayana gider pusulası ve {{withholding_non_taxpayer_bp}} stopaj, serbest meslek erbabına e-SMM ve {{withholding_professional_bp}}; KDV mükellefi görevli ücrete {{agent_kdv_bp}} KDV ekler ve belgesi girilmeden ödenmez. Ayrıntı: Mali müşavirin ayı.</li>
 <li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Görevli IBAN’ını değiştirirse doğrulama düşer.</li>
 <li>{{dual_approval_kurus}} ve üzeri ödemelerde talimatı veren ile onaylayan farklı iki yönetici olmalıdır.</li>
 <li>Banka havalesi yapıldıktan sonra dekont numarasıyla “gönderildi” işaretlenir; görevliye e-posta gider.</li>
@@ -455,13 +455,13 @@ ${note('Kayıtlar çift taraflıdır: her fatura, tahsilat ve ödeme büyük def
 <h2>Invoices</h2>
 <ul>
 <li>Delivered cases gather per partner under <strong>To invoice</strong>. An invoice must be issued within {{invoice_days}} of the delivery (VUK 231/5); Today shows what is close and what is late.</li>
-<li>{{kdv_bp}} VAT is added. The invoice is created in Merkez; its number in the e-invoice system is recorded on it afterwards.</li>
+<li>{{kdv_bp}} VAT is added; buyers such as banks pay part of it themselves (tevkifat, on the partner page). The invoice is created in Merkez; its number in the e-invoice system is recorded on it afterwards.</li>
 <li>The partner’s payment is recorded as a <strong>receipt</strong>, and the invoice becomes paid.</li>
 </ul>
 <h2>Paying the agent</h2>
 <ul>
 <li>The amount comes from the <strong>payout rule</strong> in force when the delivery is confirmed (a share of the fee or a fixed amount, with a floor and a ceiling). When a vehicle has several cases, the agent is paid once, on the highest fee. The payout is ready when the invoice of that case is paid, or as soon as the paid invoices of the same delivery cover it: the agent doesn’t wait for the slowest partner.</li>
-<li>Tax is withheld by the agent’s tax profile (individual {{withholding_individual_bp}}, sole trader {{withholding_sole_trader_bp}}, company {{withholding_company_bp}}).</li>
+<li>The agent’s tax class decides the document, the VAT and the withholding: a gider pusulası and {{withholding_non_taxpayer_bp}} for someone not registered, an e-SMM and {{withholding_professional_bp}} for a profession; an agent registered for VAT adds {{agent_kdv_bp}} VAT and isn’t paid before their document is entered. More in The accountant’s month.</li>
 <li>Money goes only to an IBAN staff have verified. If the agent changes the IBAN, the verification lapses.</li>
 <li>For payouts of {{dual_approval_kurus}} or more, the admin who orders and the admin who approves must be two different people.</li>
 <li>After the bank transfer, the payout is marked sent with the bank’s reference, and the agent is mailed.</li>
@@ -1038,6 +1038,13 @@ ${table(
     body: (l) =>
       l === 'tr'
         ? `<p><strong>Hazırlık</strong> sayfası iki tür kontrol gösterir: sistemin kendisinin görebildikleri ve bir kişinin kaydettiği onaylar. Onay, verildiği sürüm için geçerlidir; metin değişince onay düşer. Ayar açıkken onaylar tamamlanmadan kurum onaylanamaz, görevli etkinleştirilemez.</p>
+<h2>Avukat ve mali müşavir için süreç</h2>
+<ol>
+<li><strong>Paketi gönderin.</strong> Hazırlık sayfasında her inceleyenin bir şeridi vardır; “Paketi yazdırmak için aç” ile paketi yazdırın ya da PDF kaydedin. Avukatın paketinde sözleşmelerin tam metni, sürümü ve SHA-256 özeti; mali müşavirin paketinde şirket bilgileri, vergi sınıfları ve oranlar, kurumların KDV tevkifatı, yevmiye kayıtları ve süreler vardır. İkisinde de açık sorular ve imza sayfası bulunur.</li>
+<li><strong>İnceleme ve düzeltmeler.</strong> İnceleyen soruları yazılı yanıtlar. Metin değişikliğini geliştirici yapar; oran değişikliğini siz Ayarlar’da yaparsınız.</li>
+<li><strong>Son metin.</strong> Metinler “taslak” ibaresi kaldırılarak yayımlanır; sürüm değiştiği için paket yeniden yazdırılır ve imzalatılır.</li>
+<li><strong>Onayı kaydedin.</strong> İmzalı paket gelince şeritteki onayı inceleyenin adıyla kaydedin; nota imzalı paketin tarihini yazın.</li>
+</ol>
 <h2>Mevzuat haritası</h2>
 ${table(
   ['Konu', 'Dayanak', 'Emanet ne yapıyor', 'Kimin imzası'],
@@ -1120,6 +1127,13 @@ ${note('Bu tablo bir yol haritasıdır, hukuki görüş değildir. Her satırın
 <li><strong>Muhasebe</strong> (mali müşavir): KDV ve stopaj oranları, belge akışı, hesap planı eşlemesi.</li>
 </ul>`
         : `<p>The <strong>Readiness</strong> page shows two kinds of checks: ones the system can see for itself, and sign-offs a person records. A sign-off holds for the version it was given for; when the text changes, it lapses. While the setting is on, no company can be approved and no agent activated without them.</p>
+<h2>The process for the lawyer and the accountant</h2>
+<ol>
+<li><strong>Send the pack.</strong> Each reviewer has a lane on the Readiness page; “Open the pack to print” prints it or saves it as PDF. The lawyer’s pack holds the agreements in full with their version and SHA-256 digest; the accountant’s holds the company details, the tax classes and rates, each partner’s VAT withholding, the journal entries and the deadlines. Both carry the open questions and a signature page.</li>
+<li><strong>Review and changes.</strong> The reviewer answers the questions in writing. The developer changes a text; you change a rate in Settings.</li>
+<li><strong>Final texts.</strong> The texts are published without the “draft” mark; the version changes, so the pack is printed and signed again.</li>
+<li><strong>Record the sign-off.</strong> When the signed pack is back, record the sign-off in the lane with the reviewer’s name; put the signed pack’s date in the note.</li>
+</ol>
 <h2>The map of the law</h2>
 ${table(
   ['Subject', 'Basis', 'What Emanet does', 'Whose signature'],
@@ -1218,20 +1232,30 @@ ${note('This table is a map, not legal advice. When the person named in a row ha
     body: (l) =>
       l === 'tr'
         ? `<p><strong>Para → Muhasebe</strong> sayfası bir takvim ayında (Türkiye saati) kayda geçen her şeyi, mali müşavirin kendi programına gireceği biçimde verir. Hiçbir şeyi değiştirmez. Sayfayı her açış, T.C. kimlik numaraları gösterildiği için denetim kaydına işlenir.</p>
-<h2>Dört dosya</h2>
+<h2>Altı dosya</h2>
 ${table(
   ['Dosya', 'İçeriği', 'Ne için'],
   [
     [
       'Satış faturaları',
-      'Fatura no, tarih, kurum unvanı, VKN, vergi dairesi, matrah, KDV, toplam, durum.',
-      'KDV beyannamesi, BA/BS, cari hesap.',
+      'Fatura no, tarih, kurum unvanı, VKN, vergi dairesi, matrah, KDV, tevkifat oranı ve tutarı, tahsil edilecek toplam, durum.',
+      'KDV beyannamesi (tevkifatlı işlemler dahil), cari hesap.',
     ],
     ['Tahsilatlar', 'Valör tarihi, kurum, tutar, banka referansı, fatura no.', 'Banka mutabakatı.'],
     [
       'Görevli ödemeleri',
-      'Ödeme tarihi, ad soyad, T.C. kimlik no veya VKN, adres, vergi durumu, brüt, stopaj, net, IBAN, banka referansı.',
-      'e-Gider pusulası ya da görevlinin faturası/SMM’si; muhtasar beyanname.',
+      'Ödeme ve teslim tarihi, ad soyad, T.C. kimlik no veya VKN, adres, vergi sınıfı, belge türü ve no, brüt, KDV, stopaj oranı ve bendi, stopaj, net, IBAN, banka referansı.',
+      'Gider pusulası ya da görevlinin e-Fatura/e-SMM’si; muhtasar.',
+    ],
+    [
+      'Muhtasar',
+      'Ayda alacaklandırılan ücretlerin stopajı, GVK 94 bendine ve orana göre.',
+      'Muhtasar ve prim hizmet beyannamesi (izleyen ayın 26’sı).',
+    ],
+    [
+      'KDV özeti',
+      'Satış matrahı ve KDV’si, alıcıların tevkif ettiği KDV, ödenecek KDV, görevli belgelerindeki indirilecek KDV.',
+      'KDV beyannamesi.',
     ],
     [
       'Yevmiye',
@@ -1240,40 +1264,68 @@ ${table(
     ],
   ],
 )}
-<p>Dosyalar noktalı virgülle ayrılmış CSV’dir (UTF-8); tutarlar virgüllü ondalıkla liradır. Excel’de doğrudan açılır.</p>
+<p>Dosyalar noktalı virgülle ayrılmış CSV’dir (UTF-8); tutarlar virgüllü ondalıkla liradır. Excel’de doğrudan açılır. Ba/Bs formları Eylül 2024’ten beri verilmiyor (VUK Genel Tebliği 565).</p>
 <h2>Hangi ödemeye hangi belge</h2>
+<p>Görevli Saha’da vergi durumunu seçer; ödemenin vergi sınıfı ücret kaydedildiği anda sabitlenir. Görevliye gösterilen tutar KDV hariçtir; stopaj bu tutar üzerinden kesilir.</p>
 ${table(
-  ['Görevlinin vergi durumu', 'Belge', 'Kim düzenler'],
+  ['Vergi sınıfı', 'Belge', 'KDV', 'Stopaj'],
   [
     [
-      'Gerçek kişi (mükellef değil)',
-      'Gider pusulası (e-Fatura mükellefi için e-gider pusulası); üzerinde ad, adres, T.C. kimlik no, brüt, stopaj, net.',
-      'Emanet (mali müşavir)',
+      'Mükellef değil',
+      'Gider pusulası; Emanet ödeme günü düzenler (GP-yıl-sıra), görevli imzalar.',
+      'Yok',
+      'GVK 94/2-b, {{withholding_non_taxpayer_bp}}',
     ],
-    ['Serbest meslek erbabı', 'Serbest meslek makbuzu (e-SMM).', 'Görevli'],
-    ['Şirket', 'Fatura.', 'Görevli'],
+    ['Esnaf muafiyeti', 'Gider pusulası.', 'Yok', 'GVK 94/13-d, {{withholding_esnaf_exempt_bp}}'],
+    [
+      'Ticari kazanç',
+      'Görevlinin e-Fatura / e-Arşiv faturası.',
+      '{{agent_kdv_bp}} eklenir',
+      '{{withholding_commercial_bp}}',
+    ],
+    [
+      'Serbest meslek',
+      'Görevlinin e-SMM’si.',
+      '{{agent_kdv_bp}} eklenir',
+      'GVK 94/2-b, {{withholding_professional_bp}}',
+    ],
+    ['Şirket', 'Görevlinin e-Faturası.', '{{agent_kdv_bp}} eklenir', '{{withholding_company_bp}}'],
   ],
 )}
-${note('Hangi stopaj oranının uygulanacağı (GVK 94 kapsamındaki hangi bent) işin niteliğine bağlıdır ve mali müşavirin kararıdır. Ayarlardaki üç oran, o karar verilene kadar %0’dır; Hazırlık sayfasındaki muhasebe onayı bu kararın verildiğini kaydeder.')}
+${note('KDV mükellefi görevliye, belgesinin numarası girilmeden (görevli Saha’dan ya da siz ödeme sayfasından) ödeme talimatı verilemez. Belgedeki KDV o anda 191’e kaydedilir. Oranlar ve bentler araştırılmış varsayılanlardır; Hazırlık’taki muhasebe paketiyle mali müşavire onaylatılır.')}
+<h2>Stopaj hangi ay beyan edilir</h2>
+<p>Ücret, teslim onaylandığında görevlinin hesabına (320) alacak yazılır. GVK 94’e göre bu “hesaben ödeme”dir; stopaj, ödeme ayı değil teslim ayı için beyan edilir. Muhtasar dosyası bu yüzden ayda alacaklandırılan ücretleri gösterir. Mali müşavir 381’de tahakkuk ettirmeyi tercih ederse Hazırlık’taki soruya yazsın.</p>
+<h2>KDV tevkifatı</h2>
+<p>Bankalar “belirlenmiş alıcı”dır ve hizmet alımlarında KDV’nin 5/10’unu kendileri öder. Faturada KDV’nin tamamı görünür; kurum bize matrah + KDV − tevkifatı öder, tevkif edilen kısım 391’e yazılmaz. Her kurumun oranı kurum sayfasındadır (bankalarda varsayılan 5/10).</p>
 <h2>Aylık sıra</h2>
 <ol>
 <li>Ay bitince <strong>Para → Muhasebe</strong>’de ayı seçin.</li>
-<li><strong>Eksik bilgiler</strong> uyarısı varsa önce onları tamamlayın (adresi ya da kimlik numarası olmayan görevli).</li>
+<li><strong>Eksik bilgiler</strong> ve <strong>belge bekleyen ödemeler</strong> uyarısı varsa önce onları tamamlayın.</li>
 <li>Borç ve alacak toplamlarının eşit olduğunu kontrol edin.</li>
-<li>Dört dosyayı indirip mali müşavire gönderin.</li>
+<li>Dosyaları indirip mali müşavire gönderin; muhtasar son günü sayfada yazar.</li>
 <li><strong>Ayı teslim edildi olarak işaretleyin.</strong> Geçmiş bir aya zaten kayıt düşülemez; bu işaret, paketin kim tarafından ve ne zaman alındığını kaydeder.</li>
 </ol>
 <h2>Hesaplar</h2>
-<p>Kayıtlar Tekdüzen Hesap Planı kodlarıyla tutulur (ör. 120 Alıcılar, 391 Hesaplanan KDV, 600 Yurt İçi Satışlar, 360 Ödenecek Vergi ve Fonlar). Kurum bazlı alt hesaplar “120.&lt;kurum&gt;” biçimindedir. Mali müşavir farklı bir eşleme isterse hesap adlarını bildirmeniz yeterlidir.</p>`
+${table(
+  ['Olay', 'Kayıt'],
+  [
+    ['Teslim onaylandı', '740 ücret / 320.görevli ücret − stopaj / 360 stopaj'],
+    ['Görevli belgesi girildi', '191 KDV / 320.görevli KDV'],
+    ['Fatura kesildi', '120.kurum toplam / 600 matrah / 391 KDV − tevkifat'],
+    ['Kurum ödedi', '102 / 120.kurum'],
+    ['Görevliye ödendi', '320.görevli / 102'],
+  ],
+)}
+<p>Kayıtlar Tekdüzen Hesap Planı kodlarıyla tutulur. Mali müşavir farklı bir eşleme isterse hesap adlarını bildirmeniz yeterlidir.</p>`
         : `<p><strong>Money → Accounting</strong> gives everything booked in one calendar month (Turkey time) in the shape an accountant enters into their own system. It changes nothing. Each opening of the page is written to the audit log, because it shows national ID numbers.</p>
-<h2>Four files</h2>
+<h2>Six files</h2>
 ${table(
   ['File', 'What it holds', 'What for'],
   [
     [
       'Sales invoices',
-      'Number, date, the partner’s legal name, tax number, tax office, net, VAT, total, status.',
-      'The VAT return, BA/BS forms, receivables.',
+      'Number, date, the partner’s legal name, tax number, tax office, net, VAT, the VAT share the partner withholds, total to collect, status.',
+      'The VAT return (including withheld VAT), receivables.',
     ],
     [
       'Receipts',
@@ -1282,8 +1334,18 @@ ${table(
     ],
     [
       'Payments to agents',
-      'Date paid, name, national ID or tax number, address, tax profile, gross, withholding, net, IBAN, bank reference.',
-      'The e-gider pusulası, or the agent’s invoice or receipt; the withholding return.',
+      'Dates paid and delivered, name, national ID or tax number, address, tax class, document kind and number, gross, VAT, withholding rate and article, withholding, net, IBAN, bank reference.',
+      'The gider pusulası, or the agent’s e-Fatura/e-SMM; the withholding return.',
+    ],
+    [
+      'Withholding return',
+      'Withholding on fees credited in the month, by GVK 94 article and rate.',
+      'The muhtasar return (26th of the next month).',
+    ],
+    [
+      'VAT summary',
+      'Sales base and VAT, VAT withheld by buyers, VAT due, deductible VAT on agents’ documents.',
+      'The VAT return.',
     ],
     [
       'Journal',
@@ -1292,31 +1354,64 @@ ${table(
     ],
   ],
 )}
-<p>The files are semicolon-separated CSV (UTF-8); amounts are lira with a decimal comma. They open directly in Excel.</p>
+<p>The files are semicolon-separated CSV (UTF-8); amounts are lira with a decimal comma. They open directly in Excel. Ba/Bs forms were abolished in September 2024 (VUK General Communiqué 565).</p>
 <h2>Which document for which payment</h2>
+<p>The agent chooses their tax status in Saha; the payment’s tax class is fixed when the fee is booked. The amount shown to the agent is before VAT; withholding is on that amount.</p>
 ${table(
-  ['The agent’s tax profile', 'Document', 'Who issues it'],
+  ['Tax class', 'Document', 'VAT', 'Withholding'],
   [
     [
-      'Individual (not a taxpayer)',
-      'A gider pusulası (an e-gider pusulası for e-invoice taxpayers), carrying name, address, national ID number, gross, withholding and net.',
-      'Emanet (the accountant)',
+      'Not registered',
+      'A gider pusulası Emanet issues on the day of payment (GP-year-number); the agent signs it.',
+      'None',
+      'GVK 94/2-b, {{withholding_non_taxpayer_bp}}',
     ],
-    ['Sole trader', 'A self-employment receipt (e-SMM).', 'The agent'],
-    ['Company', 'An invoice.', 'The agent'],
+    [
+      'Esnaf muafiyeti',
+      'A gider pusulası.',
+      'None',
+      'GVK 94/13-d, {{withholding_esnaf_exempt_bp}}',
+    ],
+    [
+      'Commercial',
+      'The agent’s e-Fatura / e-Arşiv invoice.',
+      '{{agent_kdv_bp}} added',
+      '{{withholding_commercial_bp}}',
+    ],
+    [
+      'Profession',
+      'The agent’s e-SMM.',
+      '{{agent_kdv_bp}} added',
+      'GVK 94/2-b, {{withholding_professional_bp}}',
+    ],
+    ['Company', 'The agent’s e-Fatura.', '{{agent_kdv_bp}} added', '{{withholding_company_bp}}'],
   ],
 )}
-${note('Which withholding rate applies (which paragraph of GVK 94) depends on the nature of the work and is the accountant’s decision. The three rates in Settings are 0 % until that decision is made; the accounting sign-off on the Readiness page records that it has been.')}
+${note('A payout to an agent registered for VAT can’t be ordered until their document’s number is entered (by them in Saha, or by you on the payout page). Its VAT is booked to 191 then. The rates and articles are researched defaults; the accountant confirms them with the accounting pack under Readiness.')}
+<h2>Which month the withholding is declared for</h2>
+<p>The fee is credited to the agent’s account (320) when the delivery is confirmed. Under GVK 94 that is “hesaben ödeme”: the withholding is declared for the month of delivery, not of payment. So the withholding file shows fees credited in the month. If the accountant prefers accruing to 381, they answer the question in the pack.</p>
+<h2>KDV tevkifatı</h2>
+<p>Banks are “belirlenmiş alıcılar” and pay 5/10 of the VAT on services themselves. The invoice shows all the VAT; the partner pays us net + VAT − the withheld share, and that share isn’t booked to 391. Each partner’s share is on its page (banks start at 5/10).</p>
 <h2>Each month</h2>
 <ol>
 <li>When the month is over, choose it under <strong>Money → Accounting</strong>.</li>
-<li>If there is a <strong>missing details</strong> warning, complete those first (an agent without an address or ID number).</li>
+<li>If there is a <strong>missing details</strong> or <strong>waiting for a document</strong> warning, deal with those first.</li>
 <li>Check that debits equal credits.</li>
-<li>Download the four files and send them to the accountant.</li>
+<li>Download the files and send them to the accountant; the page shows the withholding return’s due date.</li>
 <li><strong>Mark the month as handed over.</strong> Nothing can be booked into a past month anyway; the mark records who took the pack and when.</li>
 </ol>
 <h2>Accounts</h2>
-<p>Entries use codes from the Uniform Chart of Accounts (e.g. 120 Receivables, 391 VAT Payable, 600 Domestic Sales, 360 Taxes and Funds Payable). Per-partner sub-accounts are “120.&lt;partner&gt;”. If the accountant wants a different mapping, the account names are all that needs to change.</p>`,
+${table(
+  ['Event', 'Entry'],
+  [
+    ['Delivery confirmed', '740 fee / 320.agent fee − withholding / 360 withholding'],
+    ['Agent’s document entered', '191 VAT / 320.agent VAT'],
+    ['Invoice issued', '120.partner total / 600 net / 391 VAT − withheld VAT'],
+    ['Partner pays', '102 / 120.partner'],
+    ['Agent paid', '320.agent / 102'],
+  ],
+)}
+<p>Entries use codes from the Uniform Chart of Accounts. If the accountant wants a different mapping, the account names are all that needs to change.</p>`,
   },
   {
     slug: 'roles',

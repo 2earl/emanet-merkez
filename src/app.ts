@@ -87,6 +87,17 @@ const ERROR_TEXT: Record<string, string> = {
   missing_legal_name: 'Enter the legal name.',
   invalid_vkn: 'The tax number has 10 digits (11 for a person).',
   invalid_reconfirm_days: 'Re-confirming must be every 1 to 90 days.',
+  invalid_kdv_withholding: 'The VAT withholding is a whole number of tenths, 0 to 10.',
+  agent_document_missing:
+    'This agent is registered for VAT: enter their e-Fatura or e-SMM number before ordering the payout.',
+  invalid_document_number:
+    'That isn’t an e-document number: three characters, the year and nine digits, like ABC2026000000001.',
+  invalid_document_date:
+    'The document’s date must be on or after the delivery and not in the future.',
+  document_number_taken: 'That document number is already recorded on another payout.',
+  no_agent_document:
+    'We issue the document for this payout (a gider pusulası); there is nothing to enter.',
+  payout_closed: 'This payout is sent or cancelled: its document can’t change.',
   no_agreement:
     'This company hasn’t accepted the agreement. Invite it under Onboarding; it becomes active when its onboarding is approved.',
   invalid_search: 'Enter a plate, a chassis number, an account ID or an email address.',
@@ -193,6 +204,7 @@ const errorText = (error: string, detail?: string) =>
   `${ERROR_TEXT[error] ?? 'That didn’t work.'}${detail && WITH_DETAIL.has(error) ? ` (${detail})` : ''}`;
 
 const DONE: Record<string, string> = {
+  document: 'The agent’s document is recorded; its VAT is booked.',
   breach_recorded: 'Recorded. Now fill in what you know, and tell the Board within 72 hours.',
   breach_closed: 'Closed.',
   accepted: 'Accepted. Agents can look for the vehicle now.',
@@ -543,18 +555,44 @@ export function createApp(now: () => number) {
     );
   });
 
-  const showReadiness = async (c: AppContext, error: string | null, status: 200 | 422 = 200) =>
-    c.html(
+  /** A reviewer's pack, or null when emanet-core can't give one (then the page lists sign-offs). */
+  const packOf = async (c: AppContext, reviewer: 'lawyer' | 'accountant') => {
+    try {
+      const pack = await core(c.env).reviewPack(reviewer);
+      return pack.ok ? pack.value : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const showReadiness = async (c: AppContext, error: string | null, status: 200 | 422 = 200) => {
+    const [state, lawyer, accountant] = await Promise.all([
+      core(c.env).readiness(),
+      packOf(c, 'lawyer'),
+      packOf(c, 'accountant'),
+    ]);
+    return c.html(
       ops.readinessPage(
         nav(c),
-        unwrap(await core(c.env).readiness()),
+        unwrap(state),
         may(c, 'emanet:control.settings'),
         fresh(c),
         done(c),
         error,
+        lawyer && accountant ? [lawyer, accountant] : null,
       ),
       status,
     );
+  };
+
+  // The pack to print and have signed: the texts or set-up in force, with versions and questions.
+  app.get('/readiness/pack/:reviewer', async (c) => {
+    const reviewer = c.req.param('reviewer');
+    if (reviewer !== 'lawyer' && reviewer !== 'accountant') return notFound(c);
+    const pack = await packOf(c, reviewer);
+    if (!pack) return notFound(c);
+    return c.html(ops.reviewPackPage(nav(c), pack, c.get('now')));
+  });
 
   app.get('/readiness', (c) => showReadiness(c, null));
 
@@ -938,6 +976,9 @@ export function createApp(now: () => number) {
     kepAddress: v.kep_address ? v.kep_address : null,
     eInvoice: v.e_invoice === '1',
     reconfirmDays: Number(v.reconfirm_days),
+    ...(v.kdv_withholding_tenths === undefined || v.kdv_withholding_tenths === ''
+      ? {}
+      : { kdvWithholdingTenths: Number(v.kdv_withholding_tenths) }),
   });
 
   // A company becomes a partner only through Onboarding: its accepted agreement and a second
@@ -1493,6 +1534,27 @@ export function createApp(now: () => number) {
     if (!result.ok) return showMoney(c, errorText(result.error), 422);
     const outcome = result.value.status === 'ready' ? 'waiting' : 'approved';
     return c.redirect(`/money?done=${outcome}#payouts`, 303);
+  });
+
+  // The agent's own e-Fatura or e-SMM: the payout can't be ordered without it.
+  app.post('/money/payouts/:id/document', async (c) => {
+    const denied = sensitive(c, '/money', 'emanet:control.money');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const result = await core(c.env).recordPayoutDocument(uid(c), c.req.param('id'), {
+      number: v.number ?? '',
+      date: v.date ?? '',
+    });
+    if (!result.ok) return showMoney(c, errorText(result.error), 422);
+    return c.redirect('/money?done=document#payouts', 303);
+  });
+
+  // A payment's tax document: the gider pusulası to print, or the agent's own document.
+  app.get('/money/payouts/:id/document', async (c) => {
+    if (!may(c, 'emanet:control.money')) return forbidden(c);
+    const doc = await core(c.env).payoutDocument(uid(c), c.req.param('id'));
+    if (!doc.ok) return notFound(c);
+    return c.html(ops.payoutDocumentPage(nav(c), doc.value));
   });
 
   app.post('/money/payouts/:id/sent', async (c) => {

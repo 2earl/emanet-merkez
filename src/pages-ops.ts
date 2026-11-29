@@ -10,11 +10,14 @@ import type {
   AgentDocument,
   AgentRow,
   PartnerRow,
+  PayoutDocument,
   Readiness,
   ReadinessCheck,
+  ReviewPack,
   VehicleRow,
 } from './core';
 import { icon, scene, type IconName } from './icons';
+import { DOCUMENT_KIND, TAX_CLASS } from './tax-labels';
 import { DOCUMENT_NAME } from './pages-requests';
 import {
   L,
@@ -265,6 +268,7 @@ export function readinessPage(
   fresh: boolean,
   noticeText: string | null,
   errorText: string | null,
+  packs: ReviewPack[] | null = null,
 ): string {
   const act = canChange && fresh;
   const auto = r.checks.filter((c) => c.kind === 'auto');
@@ -288,8 +292,12 @@ export function readinessPage(
        <h2>${esc(L('What the system checks itself', 'Sistemin kendi kontrol ettikleri'))}</h2>
        <ul class="checks-list">${auto.map((c) => checkRow(c, false)).join('')}</ul>
        <h2>${esc(L('Sign-offs', 'Onaylar'))}</h2>
-       <p class="hint">${esc(L('Record a sign-off when the lawyer or the accountant has read and confirmed the text in writing. It holds for the version shown; a changed text needs a new one. Each is written to the audit log with your name.', 'Avukat ya da mali müşavir metni okuyup yazılı olarak onayladığında onayı kaydedin. Gösterilen sürüm için geçerlidir; metin değişirse yenisi gerekir. Her biri adınızla denetim kaydına işlenir.'))}</p>
-       <ul class="checks-list">${signs.map((c) => checkRow(c, act)).join('')}</ul>
+       <p class="hint">${esc(L('Each reviewer gets a pack to print: the texts or the set-up in force, with versions, digests and the open questions. Record a sign-off only when they have signed the pack for the version shown; a changed text needs a new pack and a new sign-off. Each is written to the audit log with your name.', 'Her inceleyene yazdırılacak bir paket verilir: yürürlükteki metinler ya da kurulum, sürümleri, özetleri ve açık sorularla. Onayı yalnızca paketi gösterilen sürüm için imzaladığında kaydedin; değişen metin yeni paket ve yeni onay ister. Her biri adınızla denetim kaydına işlenir.'))}</p>
+       ${
+         packs
+           ? `<div class="reviewers">${packs.map((pack) => reviewerLane(pack, act)).join('')}</div>`
+           : `<ul class="checks-list">${signs.map((c) => checkRow(c, act)).join('')}</ul>`
+       }
      </div>`,
   );
 }
@@ -298,15 +306,21 @@ export function readinessPage(
 
 const PROFILE: Record<string, [string, string]> = {
   individual: ['Individual', 'Gerçek kişi'],
-  sole_trader: ['Sole trader', 'Serbest meslek'],
+  sole_trader: ['Sole trader', 'Şahıs işletmesi'],
   company: ['Company', 'Şirket'],
 };
+
+const classLabel = (taxClass: string | null | undefined, profile: string) =>
+  taxClass
+    ? L(...(TAX_CLASS[taxClass] ?? [taxClass, taxClass]))
+    : L(...(PROFILE[profile] ?? [profile, profile]));
 
 const MISSING: Record<string, [string, string]> = {
   name: ['name', 'ad soyad'],
   tckn: ['national ID number', 'T.C. kimlik no'],
   vkn: ['tax number', 'vergi no'],
   address: ['address', 'adres'],
+  document: ['the agent’s document', 'görevlinin belgesi'],
 };
 
 export function accountingPage(
@@ -348,16 +362,44 @@ export function accountingPage(
               `<li><a href="/agents/${attr(x.agent_id)}">${esc(x.name ?? x.agent_id)}</a>: ${esc(x.missing.map((k) => L(...(MISSING[k] ?? [k, k]))).join(', '))}</li>`,
           )
           .join('')}</ul></div>`;
-  const withholding =
-    m.withholding.length === 0
+  const pct = (bp: number) => `%${(bp / 100).toLocaleString('tr-TR')}`;
+  const muhtasar = m.muhtasar;
+  const muhtasarTable = !muhtasar
+    ? ''
+    : `<h2>${esc(L('Withholding return (muhtasar)', 'Muhtasar beyanname'))}</h2>
+       <p class="hint">${esc(L(`Withholding on fees credited to agents this month (hesaben ödeme, GVK 94). Declare and pay by ${muhtasar.due}.`, `Bu ay görevlilere alacak yazılan ücretlerin stopajı (hesaben ödeme, GVK 94). Son beyan ve ödeme: ${muhtasar.due}.`))}</p>
+       ${
+         muhtasar.rows.length === 0
+           ? `<p class="panel">${esc(L('Nothing to declare this month.', 'Bu ay beyan edilecek stopaj yok.'))}</p>`
+           : `<table><thead><tr><th>${esc(L('Article', 'Bent'))}</th><th>${esc(L('Tax class', 'Vergi sınıfı'))}</th><th class="num">${esc(L('Rate', 'Oran'))}</th><th class="num">${esc(L('Payments', 'Ödeme'))}</th><th class="num">${esc(L('Base', 'Matrah'))}</th><th class="num">${esc(L('Withheld', 'Stopaj'))}</th></tr></thead><tbody>${muhtasar.rows
+               .map(
+                 (r) =>
+                   `<tr><td>${esc(r.basis)}</td><td>${esc(classLabel(r.tax_class || null, ''))}</td><td class="num">${pct(r.rate_bp)}</td><td class="num">${String(r.payouts)}</td><td class="num">${lira(r.gross_kurus)}</td><td class="num">${lira(r.withheld_kurus)}</td></tr>`,
+               )
+               .join(
+                 '',
+               )}</tbody><tfoot><tr><th colspan="5">${esc(L('Total', 'Toplam'))}</th><th class="num">${lira(muhtasar.withheld_kurus)}</th></tr></tfoot></table>`
+       }`;
+  const k = m.kdv;
+  const kdvTable = !k
+    ? ''
+    : `<h2>${esc(L('VAT return inputs', 'KDV beyannamesi için'))}</h2>
+       <dl class="facts">
+         <dt>${esc(L('Sales base', 'Satış matrahı'))}</dt><dd>${lira(k.sales_base_kurus)}</dd>
+         <dt>${esc(L('VAT charged', 'Hesaplanan KDV'))}</dt><dd>${lira(k.sales_kdv_kurus)}</dd>
+         <dt>${esc(L('Withheld by buyers (tevkifat)', 'Alıcıların tevkif ettiği KDV'))}</dt><dd>${lira(k.withheld_by_buyers_kurus)}</dd>
+         <dt>${esc(L('Sales VAT we owe', 'Ödenecek satış KDV’si'))}</dt><dd>${lira(k.sales_kdv_due_kurus)}</dd>
+         <dt>${esc(L('Deductible VAT, agents’ documents (191)', 'İndirilecek KDV, görevli belgeleri (191)'))}</dt><dd>${lira(k.purchase_kdv_kurus)}</dd>
+       </dl>`;
+  const waiting =
+    !m.documents_missing || m.documents_missing.length === 0
       ? ''
-      : `<h2>${esc(L('Withholding by tax profile', 'Vergi durumuna göre stopaj'))}</h2>
-         <table><thead><tr><th>${esc(L('Tax profile', 'Vergi durumu'))}</th><th class="num">${esc(L('Payments', 'Ödeme'))}</th><th class="num">${esc(L('Gross', 'Brüt'))}</th><th class="num">${esc(L('Withheld', 'Stopaj'))}</th></tr></thead><tbody>${m.withholding
-           .map(
-             (w) =>
-               `<tr><td>${esc(L(...(PROFILE[w.tax_profile] ?? [w.tax_profile, w.tax_profile])))}</td><td class="num">${String(w.payouts)}</td><td class="num">${lira(w.gross_kurus)}</td><td class="num">${lira(w.withheld_kurus)}</td></tr>`,
-           )
-           .join('')}</tbody></table>`;
+      : `<div class="error"><strong>${esc(L('Waiting for the agent’s document: these can’t be paid', 'Görevli belgesi bekleniyor: bunlar ödenemez'))}</strong><ul>${m.documents_missing
+          .map(
+            (x) =>
+              `<li><a href="/money/payouts/${attr(x.id)}">${esc(x.name ?? x.agent_id)}</a>: ${esc(L(...(DOCUMENT_KIND[x.document_kind] ?? [x.document_kind, x.document_kind])))}, ${lira(x.net_kurus)} · ${day(x.delivered_at)}</li>`,
+          )
+          .join('')}</ul></div>`;
   return layout(
     'Accounting',
     { ...nav, current: 'money' },
@@ -369,6 +411,7 @@ export function accountingPage(
        ${picker}
        ${m.closed ? `<p class="notice">${esc(L('Handed to the accountant on', 'Mali müşavire teslim edildi:'))} ${day(m.closed.at)}</p>` : ''}
        ${incomplete}
+       ${waiting}
        <div class="counts">
          ${tile('invoice', lira(m.totals.invoiced_net), L('Invoiced, net', 'Faturalanan, matrah'))}
          ${tile('scale', lira(m.totals.invoiced_kdv), L('VAT charged', 'Hesaplanan KDV'))}
@@ -382,17 +425,20 @@ export function accountingPage(
          ${file('invoices', 'Sales invoices', 'Satış faturaları', m.invoices.length)}
          ${file('receipts', 'Receipts', 'Tahsilatlar', m.receipts.length)}
          ${file('payouts', 'Payments to agents', 'Görevli ödemeleri', m.payouts.length)}
+         ${muhtasar ? file('muhtasar', 'Withholding return', 'Muhtasar', muhtasar.rows.length) : ''}
+         ${k ? file('kdv', 'VAT summary', 'KDV özeti', 5) : ''}
          ${file('journal', 'Journal', 'Yevmiye', m.journal.length)}
        </div>
-       ${withholding}
+       ${muhtasarTable}
+       ${kdvTable}
        <h2>${esc(L('Payments to agents', 'Görevli ödemeleri'))}</h2>
        ${
          m.payouts.length === 0
            ? `<p class="panel">${esc(L('No payment was sent this month.', 'Bu ay gönderilen ödeme yok.'))}</p>`
-           : `<table><thead><tr><th>${esc(L('Paid', 'Ödeme'))}</th><th>${esc(L('Name', 'Ad soyad'))}</th><th>${esc(L('Tax profile', 'Vergi durumu'))}</th><th class="num">${esc(L('Gross', 'Brüt'))}</th><th class="num">${esc(L('Withheld', 'Stopaj'))}</th><th class="num">${esc(L('Net', 'Net'))}</th></tr></thead><tbody>${m.payouts
+           : `<table><thead><tr><th>${esc(L('Paid', 'Ödeme'))}</th><th>${esc(L('Name', 'Ad soyad'))}</th><th>${esc(L('Tax class', 'Vergi sınıfı'))}</th><th>${esc(L('Document', 'Belge'))}</th><th class="num">${esc(L('Gross', 'Brüt'))}</th><th class="num">${esc(L('VAT', 'KDV'))}</th><th class="num">${esc(L('Withheld', 'Stopaj'))}</th><th class="num">${esc(L('Net', 'Net'))}</th></tr></thead><tbody>${m.payouts
                .map(
                  (p) =>
-                   `<tr><td>${day(p.paid_at)}</td><td><a href="/agents/${attr(p.agent_id)}">${esc(p.name ?? '—')}</a></td><td>${esc(L(...(PROFILE[p.tax_profile] ?? [p.tax_profile, p.tax_profile])))}</td><td class="num">${lira(p.gross_kurus)}</td><td class="num">${lira(p.withholding_kurus)}</td><td class="num">${lira(p.net_kurus)}</td></tr>`,
+                   `<tr><td>${day(p.paid_at)}</td><td><a href="/agents/${attr(p.agent_id)}">${esc(p.name ?? '—')}</a></td><td>${esc(classLabel(p.tax_class, p.tax_profile))}</td><td>${p.document_kind === 'gider_pusulasi' ? `<a href="/money/payouts/${attr(p.id)}/document">${esc(p.document_no ?? L('Gider pusulası', 'Gider pusulası'))}</a>` : esc(p.document_no ?? '—')}</td><td class="num">${lira(p.gross_kurus)}</td><td class="num">${lira(p.kdv_kurus ?? 0)}</td><td class="num">${lira(p.withholding_kurus)}</td><td class="num">${lira(p.net_kurus)}</td></tr>`,
                )
                .join('')}</tbody></table>
               <p class="hint">${esc(L('ID numbers and addresses are in the file, not on this page.', 'Kimlik numaraları ve adresler bu sayfada değil, dosyadadır.'))}</p>`
@@ -403,6 +449,226 @@ export function accountingPage(
            : ''
        }
      </div>`,
+  );
+}
+
+// ---- A payment's tax document ----------------------------------------------------------------------
+
+const tlText = (kurus: number) =>
+  `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+
+/**
+ * The gider pusulası we issue for a payment to someone not registered for tax (VUK 234), ready to
+ * print and have the agent sign; or, for an agent registered for VAT, what their own document must
+ * show. In Turkish only: it is a tax document.
+ */
+export function payoutDocumentPage(nav: Nav, d: PayoutDocument): string {
+  const ours = d.document_kind === 'gider_pusulasi';
+  const issuer = d.issuer;
+  const rate = `%${(d.withholding_bp / 100).toLocaleString('tr-TR')}`;
+  const rows = `<table class="doc-lines"><thead><tr><th>İşin mahiyeti</th><th class="num">Tutar</th></tr></thead><tbody>
+      <tr><td>Araç yeri tespiti ve bildirim hizmeti${d.plate ? ` (plaka ${esc(d.plate)})` : ''}, teslim ${day(d.delivered_at)}</td><td class="num">${tlText(d.gross_kurus)}</td></tr>
+      ${d.kdv_kurus > 0 ? `<tr><td>KDV</td><td class="num">${tlText(d.kdv_kurus)}</td></tr>` : ''}
+      ${d.withholding_kurus > 0 ? `<tr><td>Gelir vergisi stopajı (${esc(rate)}${d.withholding_basis ? `, ${esc(d.withholding_basis)}` : ''})</td><td class="num">− ${tlText(d.withholding_kurus)}</td></tr>` : ''}
+    </tbody><tfoot><tr><th>Ödenecek net tutar</th><th class="num">${tlText(d.net_kurus)}</th></tr></tfoot></table>`;
+  const body = ours
+    ? `<article class="print-doc" lang="tr">
+        <header><h1>GİDER PUSULASI</h1>
+          <p><strong>No:</strong> ${esc(d.document_no ?? 'Ödeme günü verilir')} · <strong>Tarih:</strong> ${d.document_at ? day(d.document_at) : '—'}</p></header>
+        ${d.document_no ? '' : `<p class="error no-print">Taslak: ödeme henüz gönderilmedi. Numara ve tarih, ödeme gönderildi olarak işaretlendiğinde verilir; imzaya o zaman yazdırın.</p>`}
+        <div class="doc-parties">
+          <section><h2>Düzenleyen (hizmeti alan)</h2>
+            ${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">2earl’in şirket bilgileri Ayarlar’da girilmemiş.</p>'}</section>
+          <section><h2>İşi yapan</h2>
+            <p>${esc(d.agent.name ?? '—')}<br>T.C. kimlik no: ${esc(d.agent.tckn ?? '— (eksik)')}<br>${esc(d.agent.address ?? 'Adres eksik')}</p></section>
+        </div>
+        ${rows}
+        <p class="hint">Vergi Usul Kanunu’nun 234. maddesi uyarınca, vergi mükellefi olmayan kişiden alınan hizmet için düzenlenmiştir. Kesilen stopaj, ${esc(d.delivered_at ? new Date((d.delivered_at + 3 * 3600) * 1000).toISOString().slice(0, 7) : '')} dönemi muhtasar beyannamesiyle beyan edilir.</p>
+        <div class="doc-signatures"><div><span>Düzenleyen</span><span>Ad soyad, imza</span></div><div><span>İşi yapan</span><span>${esc(d.agent.name ?? '')}, imza</span></div></div>
+      </article>
+      <p class="no-print"><button type="button" data-print>Yazdır</button></p>`
+    : `<article class="print-doc" lang="tr">
+        <header><h1>${esc(d.document_kind === 'e_smm' ? 'Görevlinin e-Serbest Meslek Makbuzu' : 'Görevlinin e-Faturası')}</h1>
+          <p><strong>No:</strong> ${esc(d.document_no ?? 'Henüz girilmedi')}${d.document_at ? ` · <strong>Tarih:</strong> ${day(d.document_at)}` : ''}</p></header>
+        <p>Görevli belgeyi 2earl adına düzenler; belgede aşağıdaki tutarlar görünmelidir. Belge numarası girilmeden ödeme talimatı verilemez.</p>
+        <div class="doc-parties">
+          <section><h2>Alıcı</h2>${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">2earl’in şirket bilgileri Ayarlar’da girilmemiş.</p>'}</section>
+          <section><h2>Düzenleyen</h2><p>${esc(d.agent.name ?? '—')}<br>VKN ${esc(d.agent.vkn ?? '— (eksik)')}</p></section>
+        </div>
+        ${rows}
+      </article>`;
+  return layout(
+    'Payout document',
+    { ...nav, current: 'money' },
+    `<div translate="no">${crumbs([`<a href="/money#payouts">${esc(L('Money', 'Para'))}</a>`, esc(L('Payout document', 'Ödeme belgesi'))])}${body}</div>`,
+  );
+}
+
+// ---- The lawyer's and the accountant's packs -------------------------------------------------------
+
+const REVIEWER: Record<ReviewPack['reviewer'], [string, string]> = {
+  lawyer: ['The lawyer', 'Avukat'],
+  accountant: ['The accountant', 'Mali müşavir'],
+};
+
+const SIGNOFF_TITLE: Record<string, [string, string]> = {
+  legal_service_agreement: ['Service agreement', 'Hizmet sözleşmesi'],
+  legal_agent_agreement: [
+    'Agent agreement, notice and consent',
+    'Görevli sözleşmesi, aydınlatma ve rıza',
+  ],
+  legal_privacy: ['Privacy arrangements', 'Kişisel veri düzeni'],
+  accounting_setup: ['How money is booked and taxed', 'Paranın kaydı ve vergilendirilmesi'],
+};
+
+/** Where a reviewer stands, from what the system knows: drafts left, sign-offs recorded. */
+function reviewerState(pack: ReviewPack): { done: boolean; drafts: number; text: string } {
+  const drafts = pack.documents.filter((d) => !d.final).length;
+  const open = pack.signoffs.filter((s) => !s.ok).length;
+  if (open === 0) {
+    return {
+      done: true,
+      drafts,
+      text: L(
+        'Signed off for the versions in force. Nothing to do.',
+        'Yürürlükteki sürümler için onaylandı. Yapılacak bir şey yok.',
+      ),
+    };
+  }
+  if (drafts > 0) {
+    return {
+      done: false,
+      drafts,
+      text: L(
+        `${String(drafts)} text(s) still marked as draft. Send the pack, collect the changes, have the texts published as final, then print the pack again for the signature.`,
+        `${String(drafts)} metin hâlâ taslak. Paketi gönderin, düzeltmeleri toplayın, metinleri son hâliyle yayımlatın, imza için paketi yeniden yazdırın.`,
+      ),
+    };
+  }
+  return {
+    done: false,
+    drafts,
+    text: L(
+      `Send the pack, get it signed, then record ${String(open)} sign-off(s) here.`,
+      `Paketi gönderin, imzalatın, sonra ${String(open)} onayı burada kaydedin.`,
+    ),
+  };
+}
+
+/**
+ * One reviewer's lane on the Readiness page, as a line of steps like an applicant's: who acts at
+ * each step, what they look at, and the sign-offs it ends with. Only what the system can see is
+ * marked done (final texts, recorded sign-offs); the reading itself is shown as open work.
+ */
+export function reviewerLane(pack: ReviewPack, act: boolean): string {
+  const state = reviewerState(pack);
+  const reviewer = L(...REVIEWER[pack.reviewer]);
+  const stateOf = (key: string): 'done' | 'now' | 'todo' => {
+    if (state.done) return 'done';
+    if (key === 'final') return state.drafts === 0 ? 'done' : 'now';
+    if (key === 'record') return state.drafts === 0 ? 'now' : 'todo';
+    return 'now';
+  };
+  const ownerOf = (key: string) =>
+    key === 'send' || key === 'record'
+      ? L('You', 'Siz')
+      : key === 'final'
+        ? L('The developer', 'Geliştirici')
+        : reviewer;
+  const steps = pack.steps
+    .map((st) => {
+      const s = stateOf(st.key);
+      const owner = ownerOf(st.key);
+      return `<li class="${s}"${s === 'now' ? ' aria-current="step"' : ''}>
+          <div class="journey-head"><h3>${esc(L(st.title.en, st.title.tr))}</h3><span class="journey-owner${owner === L('You', 'Siz') ? ' yours' : ''}">${esc(owner)}</span></div>
+          <div class="journey-body"><p>${esc(L(st.what.en, st.what.tr))}${st.href ? ` <a href="${attr(st.href)}">${esc(L('Open', 'Aç'))}</a>` : ''}</p>${
+            st.key === 'send'
+              ? `<p><a class="button secondary" href="/readiness/pack/${pack.reviewer}">${icon('download')}<span>${esc(L('Open the pack to print', 'Paketi yazdırmak için aç'))}</span></a></p>`
+              : st.key === 'record'
+                ? `<ul class="checks-list">${pack.signoffs.map((c) => checkRow(c, act)).join('')}</ul>`
+                : ''
+          }</div>
+        </li>`;
+    })
+    .join('');
+  return `<section class="journey-panel reviewer" id="${pack.reviewer}">
+      <h2>${esc(reviewer)}</h2>
+      <p class="journey-turn ${state.done ? 'theirs' : 'yours'}">${icon(state.done ? 'check' : 'arrow')}<span>${esc(state.text)}</span></p>
+      <ol class="journey">${steps}</ol>
+    </section>`;
+}
+
+/** The pack itself, to print or save as PDF and have signed: in Turkish, the binding language. */
+export function reviewPackPage(nav: Nav, pack: ReviewPack, at: number): string {
+  const who = L(...REVIEWER[pack.reviewer]);
+  const pct = (bp: number) => `%${(bp / 100).toLocaleString('tr-TR')}`;
+  const docs = pack.documents
+    .map(
+      (d) => `<section class="pack-doc">
+        <h2>${esc(d.title.tr)}</h2>
+        <p class="pack-meta">Sürüm <code>${esc(d.version)}</code> · SHA-256 <code>${esc(d.sha256)}</code>${d.final ? '' : ' · <strong>TASLAK</strong>'}</p>
+        ${d.sections.map((sec) => `<h3>${esc(sec.title)}</h3>${sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}
+      </section>`,
+    )
+    .join('');
+  const facts =
+    pack.facts.length === 0
+      ? ''
+      : `<section><h2>Kurulum</h2><dl class="facts">${pack.facts.map((f) => `<dt>${esc(f.label.tr)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl></section>`;
+  const company = pack.provider
+    ? `<section><h2>Şirket bilgileri</h2><dl class="facts"><dt>Unvan</dt><dd>${esc(pack.provider.name)}</dd><dt>Adres</dt><dd>${esc(pack.provider.address)}</dd><dt>Vergi dairesi</dt><dd>${esc(pack.provider.taxOffice)}</dd><dt>VKN</dt><dd>${esc(pack.provider.vkn)}</dd><dt>MERSİS</dt><dd>${esc(pack.provider.mersis)}</dd></dl></section>`
+    : `<section><h2>Şirket bilgileri</h2><p class="error">Henüz girilmedi (Ayarlar).</p></section>`;
+  const classes =
+    pack.tax_classes.length === 0
+      ? ''
+      : `<section><h2>Görevli ödemeleri: vergi sınıfları</h2><table><thead><tr><th>Sınıf</th><th>Belge</th><th>KDV</th><th>Stopaj bendi</th><th class="num">Oran</th></tr></thead><tbody>${pack.tax_classes
+          .map(
+            (t) =>
+              `<tr><td>${esc((TAX_CLASS[t.class] ?? [t.class, t.class])[1])}</td><td>${esc((DOCUMENT_KIND[t.document] ?? [t.document, t.document])[1])}</td><td>${t.kdv ? 'Eklenir' : 'Yok'}</td><td>${esc(t.basis ?? '—')}</td><td class="num">${pct(t.rate_bp)}</td></tr>`,
+          )
+          .join('')}</tbody></table></section>`;
+  const partners =
+    pack.reviewer !== 'accountant'
+      ? ''
+      : `<section><h2>Kurumlar ve KDV tevkifatı</h2>${
+          pack.partners.length === 0
+            ? '<p>Henüz kurum yok.</p>'
+            : `<table><thead><tr><th>Kurum</th><th>Tür</th><th class="num">Tevkifat</th></tr></thead><tbody>${pack.partners
+                .map(
+                  (p) =>
+                    `<tr><td>${esc(p.legal_name)}</td><td>${esc(p.kind)}</td><td class="num">${p.kdv_withholding_tenths ? `${String(p.kdv_withholding_tenths)}/10` : 'Yok'}</td></tr>`,
+                )
+                .join('')}</tbody></table>`
+        }</section>`;
+  const journal =
+    pack.reviewer !== 'accountant'
+      ? ''
+      : `<section><h2>Yevmiye kayıtları</h2><table><thead><tr><th>Olay</th><th>Kayıt</th></tr></thead><tbody>
+          <tr><td>Teslim onaylandı</td><td>740 ücret / 320.görevli ücret − stopaj / 360 stopaj</td></tr>
+          <tr><td>Görevli belgesi girildi</td><td>191 KDV / 320.görevli KDV</td></tr>
+          <tr><td>Fatura kesildi</td><td>120.kurum toplam / 600 matrah / 391 KDV − tevkifat</td></tr>
+          <tr><td>Kurum ödedi</td><td>102 / 120.kurum</td></tr>
+          <tr><td>Görevliye ödendi</td><td>320.görevli / 102</td></tr></tbody></table></section>`;
+  const questions = `<section><h2>Açık sorular</h2><p>Her birine yazılı yanıt istenir; yanıtlar metinleri veya ayarları değiştirebilir.</p><ol class="pack-questions">${pack.questions
+    .map((q) => `<li><p>${esc(q.tr)}</p><div class="answer-space"></div></li>`)
+    .join('')}</ol></section>`;
+  const sign = `<section class="pack-sign"><h2>Onay</h2>
+      <p>Bu paketteki ${pack.reviewer === 'lawyer' ? 'metinleri, belirtilen sürümleri ve SHA-256 özetleriyle,' : 'muhasebe ve vergi kurgusunu, belirtilen sürüm ve oranlarla,'} inceledim. Açık sorulara yanıtlarım ektedir.</p>
+      <ul>${pack.signoffs.map((s) => `<li>☐ ${esc((SIGNOFF_TITLE[s.key] ?? [s.key, s.key])[1])}: sürüm <code>${esc(s.version ?? '')}</code></li>`).join('')}</ul>
+      <div class="doc-signatures"><div><span>${esc(pack.reviewer === 'lawyer' ? 'Avukat' : 'Mali müşavir')}</span><span>Ad soyad, sicil no, tarih, imza</span></div></div>
+    </section>`;
+  return layout(
+    'Review pack',
+    { ...nav, current: 'readiness' },
+    `<div translate="no">${crumbs([`<a href="/readiness">${esc(L('Readiness', 'Hazırlık'))}</a>`, esc(who)])}
+      <p class="no-print"><button type="button" data-print>${esc(L('Print or save as PDF', 'Yazdır ya da PDF kaydet'))}</button></p>
+      <article class="print-doc pack" lang="tr">
+        <header><h1>Emanet: ${esc(pack.reviewer === 'lawyer' ? 'hukuki inceleme paketi' : 'mali inceleme paketi')}</h1>
+          <p>Hazırlanma: ${day(at)}. Sürümler değişirse bu paket geçersizdir; Emanet Merkez’den yenisini yazdırın.</p></header>
+        <section><h2>Yapılacaklar</h2><ol>${pack.steps.map((st) => `<li><strong>${esc(st.title.tr)}.</strong> ${esc(st.what.tr)}</li>`).join('')}</ol></section>
+        ${pack.reviewer === 'accountant' ? company : ''}
+        ${facts}${classes}${partners}${journal}${docs}${questions}${sign}
+      </article></div>`,
   );
 }
 
@@ -431,7 +697,9 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
       'Vergi Dairesi',
       'Matrah',
       'KDV',
-      'Toplam',
+      'Tevkifat Orani',
+      'Tevkif Edilen KDV',
+      'Tahsil Edilecek',
       'Durum',
       'Dosya Sayisi',
       'Emanet No',
@@ -444,6 +712,8 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
       i.tax_office,
       tl(i.net_kurus),
       tl(i.kdv_kurus),
+      i.kdv_withholding_tenths ? `${String(i.kdv_withholding_tenths)}/10` : '',
+      tl(i.kdv_withheld_kurus ?? 0),
       tl(i.total_kurus),
       i.status,
       i.cases,
@@ -462,12 +732,20 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
   } else if (name === 'payouts') {
     head = [
       'Odeme Tarihi',
+      'Teslim Tarihi',
       'Ad Soyad',
       'TCKN',
       'VKN',
       'Adres',
       'Vergi Durumu',
+      'Vergi Sinifi',
+      'Belge Turu',
+      'Belge No',
+      'Belge Tarihi',
       'Brut',
+      'KDV',
+      'Stopaj Orani',
+      'Stopaj Bendi',
       'Stopaj',
       'Net',
       'IBAN',
@@ -476,18 +754,49 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
     ];
     rows = m.payouts.map((p) => [
       date(p.paid_at),
+      date(p.delivered_at ?? null),
       p.name,
       p.tckn,
       p.vkn,
       p.address,
       p.tax_profile,
+      p.tax_class ?? '',
+      p.document_kind ?? '',
+      p.document_no ?? '',
+      date(p.document_at ?? null),
       tl(p.gross_kurus),
+      tl(p.kdv_kurus ?? 0),
+      p.withholding_bp === undefined ? '' : (p.withholding_bp / 100).toFixed(2).replace('.', ','),
+      p.withholding_basis ?? '',
       tl(p.withholding_kurus),
       tl(p.net_kurus),
       p.iban,
       p.bank_ref,
       p.id,
     ]);
+  } else if (name === 'muhtasar' && m.muhtasar) {
+    head = ['Donem', 'Son Gun', 'Bent', 'Vergi Sinifi', 'Oran', 'Odeme Sayisi', 'Matrah', 'Stopaj'];
+    const due = m.muhtasar.due;
+    rows = m.muhtasar.rows.map((r) => [
+      m.month,
+      due,
+      r.basis,
+      r.tax_class,
+      (r.rate_bp / 100).toFixed(2).replace('.', ','),
+      r.payouts,
+      tl(r.gross_kurus),
+      tl(r.withheld_kurus),
+    ]);
+  } else if (name === 'kdv' && m.kdv) {
+    head = ['Donem', 'Kalem', 'Tutar'];
+    const k = m.kdv;
+    rows = [
+      [m.month, 'Satis matrahi', tl(k.sales_base_kurus)],
+      [m.month, 'Hesaplanan KDV', tl(k.sales_kdv_kurus)],
+      [m.month, 'Alicilarin tevkif ettigi KDV', tl(k.withheld_by_buyers_kurus)],
+      [m.month, 'Odenecek satis KDV', tl(k.sales_kdv_due_kurus)],
+      [m.month, 'Indirilecek KDV (gorevli belgeleri, 191)', tl(k.purchase_kdv_kurus)],
+    ];
   } else if (name === 'journal') {
     head = [
       'Tarih',

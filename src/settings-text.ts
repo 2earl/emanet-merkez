@@ -27,9 +27,12 @@ export const SETTING_KEYS = [
   'kdv_bp',
   'invoice_days',
   'dual_approval_kurus',
-  'withholding_individual_bp',
-  'withholding_sole_trader_bp',
+  'withholding_non_taxpayer_bp',
+  'withholding_esnaf_exempt_bp',
+  'withholding_professional_bp',
+  'withholding_commercial_bp',
   'withholding_company_bp',
+  'agent_kdv_bp',
   'evidence_retention_days',
   'failed_claim_evidence_days',
   'place_retention_days',
@@ -83,9 +86,12 @@ export const SETTING_UNITS: Record<SettingKey, SettingUnit> = {
   kdv_bp: 'bp',
   invoice_days: 'days',
   dual_approval_kurus: 'kurus',
-  withholding_individual_bp: 'bp',
-  withholding_sole_trader_bp: 'bp',
+  withholding_non_taxpayer_bp: 'bp',
+  withholding_esnaf_exempt_bp: 'bp',
+  withholding_professional_bp: 'bp',
+  withholding_commercial_bp: 'bp',
   withholding_company_bp: 'bp',
+  agent_kdv_bp: 'bp',
   evidence_retention_days: 'days',
   failed_claim_evidence_days: 'days',
   place_retention_days: 'days',
@@ -409,24 +415,54 @@ export const SETTING_TEXT: Record<SettingKey, Both<Words>> = {
       help: 'Bu tutar ve üzerindeki ödeme, talimatı verenden farklı ikinci bir yönetici tarafından onaylanmalıdır. 0 her ödemeyi iki kişilik yapar.',
     },
   },
-  withholding_individual_bp: {
+  withholding_non_taxpayer_bp: {
     en: {
-      label: 'Withholding for individuals',
-      help: 'Income tax withheld from payouts to agents paid as individuals. Set it as the accountant advises.',
+      label: 'Withholding: not registered for tax',
+      help: 'Income tax withheld when we pay someone not registered for tax, on a gider pusulası (GVK 94/2-b; 20 % researched). On the fee before VAT. Set it as the accountant confirms.',
     },
     tr: {
-      label: 'Gerçek kişiler için stopaj',
-      help: 'Gerçek kişi olarak ödeme alan görevlilerin ödemesinden kesilen gelir vergisi. Mali müşavirin önerdiği oranı girin.',
+      label: 'Stopaj: vergi mükellefi olmayan',
+      help: 'Vergi mükellefi olmayan görevliye gider pusulasıyla yapılan ödemeden kesilen gelir vergisi (GVK 94/2-b; araştırılan oran %20). KDV hariç bedel üzerinden. Mali müşavirin onayladığı oranı girin.',
     },
   },
-  withholding_sole_trader_bp: {
+  withholding_esnaf_exempt_bp: {
     en: {
-      label: 'Withholding for sole traders',
-      help: 'For agents who issue a self-employment receipt (serbest meslek makbuzu).',
+      label: 'Withholding: esnaf muafiyeti',
+      help: 'For agents with an esnaf muafiyeti belgesi, on a gider pusulası (GVK 94/13-d, other services; 10 % researched).',
     },
     tr: {
-      label: 'Serbest meslek erbabı için stopaj',
-      help: 'Serbest meslek makbuzu düzenleyen görevliler için.',
+      label: 'Stopaj: esnaf muafiyeti',
+      help: 'Esnaf muafiyeti belgesi olan görevliler için, gider pusulasıyla (GVK 94/13-d, diğer hizmet alımları; araştırılan oran %10).',
+    },
+  },
+  withholding_professional_bp: {
+    en: {
+      label: 'Withholding: profession (e-SMM)',
+      help: 'For agents who issue an e-SMM (serbest meslek; GVK 94/2-b, 20 %). The e-SMM shows it.',
+    },
+    tr: {
+      label: 'Stopaj: serbest meslek (e-SMM)',
+      help: 'e-SMM düzenleyen görevliler için (serbest meslek; GVK 94/2-b, %20). e-SMM’de görünür.',
+    },
+  },
+  withholding_commercial_bp: {
+    en: {
+      label: 'Withholding: commercial sole trader',
+      help: 'Usually none: a sole trader with commercial earnings invoices Emanet with VAT.',
+    },
+    tr: {
+      label: 'Stopaj: ticari kazanç (şahıs işletmesi)',
+      help: 'Genellikle yoktur: ticari kazanç sahibi şahıs işletmesi Emanet’e KDV’li fatura keser.',
+    },
+  },
+  agent_kdv_bp: {
+    en: {
+      label: 'VAT on agents’ documents',
+      help: 'VAT an agent registered for VAT adds to the fee on their e-Fatura or e-SMM. We pay it and deduct it (191) once the document is entered.',
+    },
+    tr: {
+      label: 'Görevli belgelerinde KDV',
+      help: 'KDV mükellefi görevlinin e-Fatura veya e-SMM’de ücrete eklediği KDV. Belge girildiğinde ödenir ve indirilir (191).',
     },
   },
   withholding_company_bp: {
