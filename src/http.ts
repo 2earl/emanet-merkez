@@ -81,8 +81,7 @@ export function safeReturnTo(value: string | undefined | null): string | null {
 
 /**
  * Strict CSP: one script of our own (it only helps: the file picker and the searchable list), no
- * framing, forms post only
- * to this origin.
+ * framing, forms post only to this origin.
  */
 export const CSP = [
   "default-src 'none'",
