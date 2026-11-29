@@ -1675,7 +1675,7 @@ export function money(
     ? `<p class="hint">Copy it from the bank statement. The bank reference is recorded once, so the same payment can’t be counted twice.</p>
        <form method="post" action="/money/receipts" class="stack">
          <div class="grid2">
-           <label>Invoice <select name="invoice_id" required>${open
+           <label>Invoice <select name="invoice_id" required data-combo>${open
              .map(
                (i) =>
                  `<option value="${attr(i.id)}" translate="no">${esc(`${i.legal_name} · ${i.number ?? i.id.slice(0, 8)} · ${liraInput(i.total_kurus - i.paid_kurus)}`)}</option>`,
