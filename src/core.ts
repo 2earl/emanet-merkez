@@ -813,7 +813,7 @@ export interface Hold {
 }
 
 export interface ApprovalItem {
-  key: 'agreement' | 'details' | 'unique_vkn' | 'signoffs' | 'four_eyes';
+  key: 'agreement' | 'details' | 'documents' | 'unique_vkn' | 'signoffs' | 'four_eyes';
   ok: boolean;
   blocking: true;
   detail?: string[];

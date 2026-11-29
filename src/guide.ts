@@ -317,7 +317,7 @@ ${flow(['Claims', 'Looks', 'Sees it: photo + location', 'Calls 112', 'Police sei
 <li><strong>Hesap.</strong> Yetkili, davet edilen adresle 2earl hesabına girer ve kurumun 2earl organizasyonunu bağlar.</li>
 <li><strong>Bilgiler ve belgeler.</strong> Unvan, vergi dairesi ve numarası, MERSİS, KEP, adres, iletişim adresleri; imza sirküleri ve yetki belgeleri.</li>
 <li><strong>Sözleşme.</strong> Yetkili Emanet Hizmet Sözleşmesi’ni okur ve onaylar. Onaylanan metnin özeti (SHA-256) saklanır; metin sonradan değişmez.</li>
-<li><strong>Merkez onayı.</strong> Daveti gönderen kişiden <em>farklı</em> bir yönetici bilgileri ve belgeleri kontrol eder: onaylar, düzeltme ister ya da reddeder. Hedef süre {{onboarding_sla_hours}}.</li>
+<li><strong>Merkez onayı.</strong> Daveti gönderen kişiden <em>farklı</em> bir yönetici bilgileri ve belgeleri kontrol eder: onaylar, düzeltme ister ya da reddeder. İmza sirküleri ve vergi levhası yüklenmeden onay verilemez. Katılım sayfası altı adımı ve sıranın kimde olduğunu gösterir. Hedef süre {{onboarding_sla_hours}}.</li>
 </ol>
 ${note('Sözleşme olmadan kurum etkinleştirilemez. “Kurum ekle” gibi bir kısa yol yoktur; bu bilinçli bir tercihtir: her etkin kurumun arkasında onaylanmış bir sözleşme ve iki kişinin kararı vardır.')}
 <h2>Kurum sayfasında</h2>
@@ -335,7 +335,7 @@ ${note('Sözleşme olmadan kurum etkinleştirilemez. “Kurum ekle” gibi bir k
 <li><strong>Account.</strong> The contact signs in to a 2earl account with the invited address and links the company’s 2earl organization.</li>
 <li><strong>Details and documents.</strong> Legal name, tax office and number, MERSİS, KEP, address, contact addresses; the signature circular and proof of authority.</li>
 <li><strong>Agreement.</strong> The contact reads and accepts the Emanet service agreement. A digest (SHA-256) of the accepted text is kept; the text can’t change afterwards.</li>
-<li><strong>Merkez approval.</strong> An admin <em>other than</em> the one who sent the invitation checks the details and documents: approves, asks for a correction, or rejects. The target is {{onboarding_sla_hours}}.</li>
+<li><strong>Merkez approval.</strong> An admin <em>other than</em> the one who sent the invitation checks the details and documents: approves, asks for a correction, or rejects. Approval needs the signature circular and the tax certificate. The onboarding page shows the six steps and whose move it is. The target is {{onboarding_sla_hours}}.</li>
 </ol>
 ${note('A company can’t be made active without the agreement. There is no “add a partner” shortcut, on purpose: behind every active partner there is an accepted agreement and two people’s decision.')}
 <h2>On the partner’s page</h2>

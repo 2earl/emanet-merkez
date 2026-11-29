@@ -417,6 +417,8 @@ export const tr: Catalog = {
     Tax: 'Vergi',
     IBAN: 'IBAN',
     'Whose move': 'Sıra kimde',
+    'The signature circular and the tax certificate must be uploaded before approval. Send it back to ask for them.':
+      'Onaydan önce imza sirküleri ve vergi levhası yüklenmeli. İstemek için geri gönderin.',
     'Open claims': 'Açık üstlenmeler',
     Deliveries: 'Teslimler',
     Strikes: 'İhtarlar',

@@ -103,6 +103,8 @@ const ERROR_TEXT: Record<string, string> = {
   invalid_setting: 'That value isn’t allowed.',
   checklist_incomplete: 'Tick every point of the checklist before confirming.',
   documents_not_verified: 'Both e-Devlet documents must be verified as clear first.',
+  documents_missing:
+    'The signature circular and the tax certificate must be uploaded before approval. Send it back to ask for them.',
   call_not_passed: 'The video call hasn’t passed yet. Record a passed call first.',
   call_not_due:
     'Not yet: the call is booked once both documents are clear and every answer is settled.',
