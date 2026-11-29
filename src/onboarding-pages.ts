@@ -1,4 +1,7 @@
 import {
+  type CompanyJourney,
+  type CompanyPhase,
+  type CompanyStepKey,
   ONBOARDING_STATUSES,
   type ApprovalChecklist,
   PARTNER_KINDS,
@@ -48,7 +51,120 @@ export const DOCUMENT_LABEL: Record<DocumentKind, string> = {
   other: 'Other document',
 };
 
+const DOCUMENT_LABEL_TR: Record<DocumentKind, string> = {
+  signature_circular: 'İmza sirküleri',
+  tax_certificate: 'Vergi levhası',
+  trade_registry: 'Ticaret Sicil Gazetesi',
+  signed_contract: 'Islak imzalı sözleşme',
+  other: 'Diğer belge',
+};
+
 const status = (s: OnboardingStatus) => `<span class="status ${s}">${STATUS_LABEL[s]}</span>`;
+
+// ---- The company's way in, as the six steps Kurumsal shows (emanet-core src/company-journey.ts) ----
+
+const COMPANY_STEP: Record<CompanyStepKey, [string, string]> = {
+  invite: ['Invitation', 'Davet'],
+  org: ['Organization', 'Kuruluş'],
+  details: ['Company details', 'Şirket bilgileri'],
+  documents: ['Documents', 'Belgeler'],
+  agreement: ['Agreement', 'Sözleşme'],
+  approve: ['Approval', 'Onay'],
+};
+
+const COMPANY_PHASE: Partial<Record<CompanyPhase, [string, string]>> = {
+  open_link: [
+    'The contact hasn’t opened the invitation yet. Send a new link if it was lost.',
+    'İrtibat kişisi daveti henüz açmadı. Kaybolduysa yeni bir bağlantı gönderin.',
+  ],
+  org: ['The company creates its organization.', 'Şirket kuruluşunu oluşturacak.'],
+  details: ['The company gives its details.', 'Şirket bilgilerini girecek.'],
+  documents: [
+    'The company uploads the signature circular and the tax certificate.',
+    'Şirket imza sirkülerini ve vergi levhasını yükleyecek.',
+  ],
+  agreement: [
+    'The company reads and accepts the agreement.',
+    'Şirket sözleşmeyi okuyup onaylayacak.',
+  ],
+  agreement_waits: [
+    'Your move: the company is at the agreement, but 2earl’s company details are missing. Set them in Settings.',
+    'Sıra sizde: şirket sözleşme adımında, ama 2earl’ün şirket bilgileri eksik. Ayarlar’dan girin.',
+  ],
+  approve: [
+    'Your move: check and approve. Another admin than the inviter approves.',
+    'Sıra sizde: kontrol edip onaylayın. Davet edenden başka bir yönetici onaylar.',
+  ],
+};
+
+/** For the list: who acts, and on which step. */
+function companyTurn(j: CompanyJourney | undefined): string {
+  if (!j || j.turn === null) return '—';
+  const now = j.steps.find((st) => st.state === 'now');
+  const who = j.turn === 'staff' ? L('You', 'Sizde') : L('Company', 'Şirkette');
+  return `<span class="turn ${j.turn === 'staff' ? 'yours' : 'theirs'}" translate="no">${esc(who)}</span> <span translate="no">${esc(now ? L(...COMPANY_STEP[now.key]) : '')}</span>`;
+}
+
+function companyStepBody(
+  key: CompanyStepKey,
+  o: OnboardingDetail,
+  missing: DocumentKind[],
+): string {
+  switch (key) {
+    case 'invite':
+      return `${esc(L('Invited', 'Davet edildi'))} ${day(o.invited_at)} · ${esc(L('last link', 'son bağlantı'))} ${day(o.sent_at)}`;
+    case 'org':
+      return o.org_id
+        ? data(o.org_id)
+        : esc(
+            L(
+              'The contact creates it at login.2earl.com.',
+              'İrtibat kişisi login.2earl.com’da oluşturur.',
+            ),
+          );
+    case 'details':
+      return o.details ? data(o.details.legalName) : esc(L('Not given yet.', 'Henüz girilmedi.'));
+    case 'documents':
+      return esc(
+        missing.length === 0
+          ? L(
+              'The required documents are in. Read them below.',
+              'Gerekli belgeler geldi. Aşağıda okuyun.',
+            )
+          : `${L('Missing:', 'Eksik:')} ${missing.map((k) => L(DOCUMENT_LABEL[k], DOCUMENT_LABEL_TR[k])).join(', ')}`,
+      );
+    case 'agreement':
+      return o.signed_at !== null
+        ? `${esc(L('Accepted by', 'Onaylayan:'))} ${data(o.signer_name ?? '')} · ${moment(o.signed_at)}`
+        : esc(L('Not accepted yet.', 'Henüz onaylanmadı.'));
+    case 'approve':
+      return o.status === 'approved'
+        ? esc(L('Approved.', 'Onaylandı.'))
+        : `${esc(L('Before you approve, and the decision, are below.', 'Onaylamadan önce bölümü ve karar aşağıda.'))} <a href="#decide">${esc(L('Go there', 'Oraya git'))}</a>`;
+  }
+}
+
+function companyJourneyPanel(o: OnboardingDetail, missing: DocumentKind[]): string {
+  const j = o.journey;
+  if (!j || j.phase === 'closed') return '';
+  const banner = COMPANY_PHASE[j.phase];
+  return `<section class="journey-panel" id="journey" translate="no">
+      <h2>${esc(L('The way in', 'Katılım süreci'))}</h2>
+      ${
+        banner && j.turn
+          ? `<p class="journey-turn ${j.turn === 'staff' ? 'yours' : 'theirs'}">${icon(j.turn === 'staff' ? 'arrow' : 'clock')}<span>${esc(L(...banner))}${j.phase === 'agreement_waits' ? ` <a href="/settings#g-company">${esc(L('Open Settings', 'Ayarları aç'))}</a>` : ''}</span></p>`
+          : ''
+      }
+      <ol class="journey">${j.steps
+        .map(
+          (st) => `<li class="${st.state}"${st.state === 'now' ? ' aria-current="step"' : ''}>
+          <div class="journey-head"><h3>${esc(L(...COMPANY_STEP[st.key]))}</h3><span class="journey-owner${st.owner === 'staff' ? ' yours' : ''}">${esc(st.owner === 'staff' ? L('You', 'Siz') : L('Company', 'Şirket'))}</span><span class="visually-hidden">${esc(st.state === 'done' ? L('Done', 'Tamam') : st.state === 'now' ? L('In hand', 'Şu an') : L('Later', 'Sonra'))}</span></div>
+          <div class="journey-body"><p>${companyStepBody(st.key, o, missing)}</p></div>
+        </li>`,
+        )
+        .join('')}</ol>
+    </section>`;
+}
 
 export function onboardingList(
   nav: Nav,
@@ -72,13 +188,14 @@ export function onboardingList(
   const table =
     rows.length === 0
       ? '<p class="panel">No companies here.</p>'
-      : `<table><thead><tr><th>Company</th><th>Kind</th><th>Contact</th><th>Status</th><th>Invited</th><th>Link valid until</th></tr></thead><tbody>${rows
+      : `<table><thead><tr><th>Company</th><th>Kind</th><th>Contact</th><th>Status</th><th>Whose move</th><th>Invited</th><th>Link valid until</th></tr></thead><tbody>${rows
           .map(
             (o) => `<tr>
               <td><a href="/onboarding/${attr(o.id)}">${data(o.legal_name ?? o.company)}</a></td>
               <td>${KIND_LABEL[o.kind]}</td>
               <td>${data(o.contact_name)}</td>
               <td>${status(o.status)}</td>
+              <td>${companyTurn(o.journey)}</td>
               <td>${day(o.invited_at)}</td>
               <td>${o.status === 'invited' || o.status === 'in_progress' ? day(o.expires_at) : '—'}</td>
             </tr>`,
@@ -260,13 +377,14 @@ export function onboardingDetail(
     `${notice(done)}${error(message)}
      <p><a href="/onboarding">All companies</a></p>
      <h1>${data(d?.legalName ?? o.company)}</h1>
+     ${companyJourneyPanel(o, missing)}
      ${facts}
      ${company}
      ${documents}
      ${agreement}
      ${history}
      ${prices}
-     ${actions ? `<h2>Decide</h2>${actions}` : ''}`,
+     ${actions ? `<h2 id="decide">Decide</h2>${actions}` : ''}`,
   );
 }
 

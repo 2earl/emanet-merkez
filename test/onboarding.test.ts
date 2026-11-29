@@ -72,6 +72,17 @@ describe('onboarding', () => {
     // The acceptance cleared by an earlier send-back is still listed.
     expect(page).toContain('Earlier acceptances');
     expect(page).toContain('efefefefefefefef');
+    // The six steps: accepted, but the tax certificate is still the company's to upload.
+    expect(page).toContain('The way in');
+    expect(page).toContain('The company uploads the signature circular and the tax certificate.');
+    expect(page).toMatch(
+      /<li class="now" aria-current="step">\s*<div class="journey-head"><h3>Documents/,
+    );
+    expect(page).toContain('Missing: Tax certificate');
+    expect(page).toContain('id="decide"');
+    const list = await (await request('/onboarding', { headers: { Cookie: cookie } })).text();
+    expect(list).toContain('Whose move');
+    expect(list).toContain('<span class="turn theirs" translate="no">Company</span>');
   });
 
   it('lets someone other than the inviter approve, with a fresh second factor', async () => {

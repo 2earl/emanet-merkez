@@ -963,6 +963,25 @@ export interface OnboardingRow {
   decided_at: number | null;
   partner_id: string | null;
   updated_at: number;
+  /** Where it stands, step by step, and whose move it is (emanet-core src/company-journey.ts). */
+  journey?: CompanyJourney;
+}
+
+export type CompanyStepKey = 'invite' | 'org' | 'details' | 'documents' | 'agreement' | 'approve';
+export type CompanyPhase =
+  | 'open_link'
+  | 'org'
+  | 'details'
+  | 'documents'
+  | 'agreement'
+  | 'agreement_waits'
+  | 'approve'
+  | 'active'
+  | 'closed';
+export interface CompanyJourney {
+  steps: { key: CompanyStepKey; owner: 'company' | 'staff'; state: 'done' | 'now' | 'todo' }[];
+  phase: CompanyPhase;
+  turn: 'company' | 'staff' | null;
 }
 
 export interface CompanyDetails {
