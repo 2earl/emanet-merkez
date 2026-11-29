@@ -34,6 +34,9 @@ export const tr: Catalog = {
     'Anyone with a 2earl account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.':
       '2earl hesabı olan herkes herhangi bir kurum adına isteyebilir. Davet yalnızca bu kişinin kendi adresine gider ve onay için şirketin belgeleri ve sözleşmesi gerekir; yine de davet etmeden önce kim olduğunu doğrulayın.',
     'Before inviting': 'Davet etmeden önce',
+    'Keys: <0/> and <1/> move down and up the list, <2/> opens a review, <3/> on a review opens the next one, <4/> goes to search.':
+      'Tuşlar: <0/> ve <1/> listede aşağı ve yukarı gider, <2/> incelemeyi açar, <3/> bir incelemedeyken sıradakini açar, <4/> aramaya gider.',
+    'Next review': 'Sıradaki inceleme',
     'The address is a free email account, not the organization’s own domain. Confirm by phone, on a number you find yourself, that <0/> works there.':
       'Adres, kurumun kendi alan adı değil, ücretsiz bir e-posta hesabı. <0/> kişisinin orada çalıştığını, numarasını kendiniz bulduğunuz bir telefonla doğrulayın.',
     'This account asked before: <0/> earlier requests.':

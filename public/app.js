@@ -150,3 +150,46 @@
     else wait();
   }
 })();
+
+// Keys for working through reviews without the mouse: j and k move down and up a list (any link
+// marked data-row), Enter opens it (the browser does that), n follows the link marked
+// data-key="n" (Next review), and / goes to the search box. Ignored while typing in a field or
+// with Ctrl, Alt or Cmd held, so nothing the browser or a screen reader uses is taken.
+(() => {
+  const typing = (target) =>
+    target instanceof HTMLElement &&
+    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (typing(event.target)) return;
+    if (event.key === '/') {
+      const search = document.querySelector('form[role=search] input[name=q]');
+      if (search) {
+        event.preventDefault();
+        search.focus();
+      }
+      return;
+    }
+    if (event.key === 'n') {
+      const next = document.querySelector('a[data-key="n"]');
+      if (next) {
+        event.preventDefault();
+        next.click();
+      }
+      return;
+    }
+    if (event.key !== 'j' && event.key !== 'k') return;
+    const rows = Array.from(document.querySelectorAll('a[data-row]'));
+    if (rows.length === 0) return;
+    event.preventDefault();
+    const at = rows.indexOf(document.activeElement);
+    const to =
+      at === -1
+        ? event.key === 'j'
+          ? 0
+          : rows.length - 1
+        : Math.min(rows.length - 1, Math.max(0, at + (event.key === 'j' ? 1 : -1)));
+    rows[to].focus();
+    rows[to].closest('tr')?.scrollIntoView({ block: 'nearest' });
+  });
+})();
