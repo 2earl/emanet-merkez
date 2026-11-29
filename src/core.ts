@@ -420,7 +420,9 @@ export interface VehicleDetail {
     status: 'pending_identity' | 'active' | 'delivered' | 'withdrawn' | 'expired';
     fee_kurus: number;
     created_at: number;
-    expires_at: number;
+    /** Null for a standing case (no expiry). */
+    expires_at: number | null;
+    standing?: number;
     delivered_at: number | null;
     closed_reason: string | null;
     review_id: string | null;
