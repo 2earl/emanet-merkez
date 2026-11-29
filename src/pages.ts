@@ -3,6 +3,7 @@ import type {
   AgentRow,
   AuditRow,
   AuditSealCheck,
+  MailFailure,
   Inventory,
   KycCheck,
   OpsOverview,
@@ -2040,7 +2041,27 @@ export function systemPage(
   unmatched: UnmatchedPlace[] | null = null,
   /** The audit log's seals; null before core seals. */
   seals: AuditSealCheck | null = null,
+  /** Addresses mail couldn't reach; null before core records them. */
+  mail: MailFailure[] | null = null,
 ): string {
+  const why = (code: string) =>
+    code === 'E_RECIPIENT_SUPPRESSED'
+      ? 'Suppressed by Cloudflare (a hard bounce or a spam complaint)'
+      : code;
+  const mailPanel = !mail
+    ? ''
+    : `<h2>Email that couldn’t be sent</h2>
+       ${
+         mail.length
+           ? `<div class="table-wrap"><table><thead><tr><th>Address</th><th>Why</th><th class="num">Times</th><th>Since</th><th>Last</th></tr></thead><tbody>${mail
+               .map(
+                 (m) =>
+                   `<tr><td>${data(m.address)}</td><td>${esc(why(m.code))}</td><td class="num" translate="no">${String(m.failures)}</td><td>${day(m.first_at)}</td><td>${moment(m.last_at)}</td></tr>`,
+               )
+               .join('')}</tbody></table></div>
+             <p class="hint">These people get no email from Emanet: notices, codes and replies don’t reach them. Check the address with the person (in the app, or by phone) and correct it where it is kept. If Cloudflare suppressed it and the mailbox works again, remove it under Email Sending → Suppressions in the Cloudflare dashboard. A row goes once an email gets through, or 90 days after the last failure.</p>`
+           : '<p class="panel">Every recent email was accepted.</p>'
+       }`;
   const sealDay = (day: string) =>
     `<span translate="no">${dateText(Date.parse(`${day}T00:00:00Z`) / 1000)}</span>`;
   const sealPanel = !seals
@@ -2101,6 +2122,7 @@ export function systemPage(
      </div>
      <h2>Jobs</h2>${jobs}
      <h2>Errors and warnings</h2>${events}
+     ${mailPanel}
      ${sealPanel}
      ${placesPanel(unmatched)}`,
   );

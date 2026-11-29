@@ -939,6 +939,9 @@ describe('system', () => {
     expect(page).toContain('Atlantis');
     expect(page).toContain('Sealed and linked through <span translate="no">28 Nov 2026</span>');
     expect(page).toContain(`<code translate="no">${'ab'.repeat(32)}</code>`);
+    expect(page).toContain('Email that couldn’t be sent');
+    expect(page).toContain('ops@bank.example');
+    expect(page).toContain('Suppressed by Cloudflare');
     expect((await request('/system')).headers.get('Location')).toBe('/signin?return=%2Fsystem');
   });
 
