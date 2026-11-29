@@ -1431,6 +1431,7 @@ describe('KVKK records', () => {
     // Drafts for the Board's form and the people concerned, filled from the record.
     expect(edit).toContain('VERİ İHLALİ BİLDİRİMİ – TASLAK');
     expect(edit).toContain('A support laptop was stolen.');
+    expect(edit).toContain('İhlalin öğrenildiği an: 29.11.2026 08:00 (TSİ)');
     expect(edit).toContain('Konu: Kişisel verilerinizle ilgili bir güvenlik olayı');
     expect(shown).not.toContain('VERİ İHLALİ BİLDİRİMİ');
     const early = await post(page.split('?')[0] ?? '', admin, {

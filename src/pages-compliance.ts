@@ -350,8 +350,13 @@ function breachForm(b: Breach | null, now: number): string {
 }
 
 /** Turkey time, as the Board's form and the letter write it. */
-const trTime = (unix: number | null) =>
-  unix === null ? 'bilinmiyor' : `${dateTimeText(unix)} (TSİ)`;
+const trTime = (unix: number | null) => {
+  if (unix === null) return 'bilinmiyor';
+  // Always 29.11.2026 14:05 here, whatever the page's language: the drafts are Turkish.
+  const d = new Date((unix + 3 * HOUR) * 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getUTCDate())}.${two(d.getUTCMonth() + 1)}.${String(d.getUTCFullYear())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} (TSİ)`;
+};
 const or = (text: string | null | undefined, missing: string) =>
   text?.trim() ? text.trim() : `[${missing}]`;
 
