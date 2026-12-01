@@ -1028,5 +1028,14 @@ export const tr: Catalog = {
     'Search plates, agents, companies': 'Plaka, görevli, şirket ara',
     Views: 'Görünümler',
     Copy: 'Kopyala',
+    '2earl staff · Internal console': '2earl ekibi · İç yönetim paneli',
+    'Console areas': 'Panel alanları',
+    'Partners and onboarding': 'Kurumlar ve katılım',
+    'Field agents and KYC': 'Saha görevlileri ve kimlik doğrulama',
+    'Delivery reviews': 'Teslim incelemeleri',
+    'Invoices and payouts': 'Faturalar ve ödemeler',
+    'Second factor required · Every view and action is recorded in the audit log.':
+      'İki adımlı doğrulama zorunludur · Her görüntüleme ve işlem denetim kaydına yazılır.',
+    'Looking for the public site?': 'Genel siteyi mi arıyorsunuz?',
   },
 };
