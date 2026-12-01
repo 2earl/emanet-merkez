@@ -487,3 +487,32 @@ document.addEventListener('click', (event) => {
     window.print();
   }
 });
+
+// One-click copy for IBANs and references (buttons carry data-copy).
+(() => {
+  if (!window.navigator?.clipboard?.writeText) return;
+  const tr = document.documentElement.lang === 'tr';
+  const done = tr ? 'Kopyalandı' : 'Copied';
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    const button =
+      target && typeof target.closest === 'function' ? target.closest('button[data-copy]') : null;
+    if (!button) return;
+    event.stopPropagation();
+    const text = button.dataset.copy;
+    if (!text) return;
+    const label = button.dataset.label || button.textContent || '';
+    button.dataset.label = label;
+    void window.navigator.clipboard.writeText(text).then(() => {
+      button.textContent = done;
+      button.classList.add('copied');
+      window.clearTimeout(Number(button.dataset.timer || 0));
+      button.dataset.timer = String(
+        window.setTimeout(() => {
+          button.textContent = button.dataset.label || label;
+          button.classList.remove('copied');
+        }, 1800),
+      );
+    });
+  });
+})();

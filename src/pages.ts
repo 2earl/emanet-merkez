@@ -213,6 +213,8 @@ export function layout(title: string, nav: Nav, body: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141315" media="(prefers-color-scheme: dark)">
 <title>${esc(title)} · Emanet Merkez</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
@@ -1411,7 +1413,7 @@ export function agentDetail(
        <dt>Birth year</dt><dd>${a.birth_year ? data(String(a.birth_year)) : '—'}</dd>
        <dt>City</dt><dd>${a.city ? data(a.city) : '—'}</dd>
        <dt translate="no">${esc(L('Home address', 'İkamet adresi'))}</dt><dd>${a.address ? data(a.address) : '—'}</dd>
-       <dt>IBAN</dt><dd>${a.iban ? data(a.iban) : '—'} ${a.iban ? (a.iban_verified ? '<span class="status active">Verified</span>' : '<span class="status kyc_pending">Not verified</span>') : ''}</dd>
+       <dt>IBAN</dt><dd>${a.iban ? `${data(a.iban)} <button type="button" class="secondary copy-btn" data-copy="${attr(a.iban)}">Copy</button>` : '—'} ${a.iban ? (a.iban_verified ? '<span class="status active">Verified</span>' : '<span class="status kyc_pending">Not verified</span>') : ''}</dd>
        <dt>Tax</dt><dd>${TAX_LABEL[a.tax_profile] ?? data(a.tax_profile)}${a.tax_profile === 'company' || a.tax_regime ? ` · <span translate="no">${esc(L(...(TAX_CLASS[a.tax_profile === 'company' ? 'company' : (a.tax_regime ?? '')] ?? ['', ''])))}</span>` : ''}${a.vkn ? ` · ${data(a.vkn)}` : ''}</dd>
        <dt>Applied</dt><dd>${day(a.submitted_at)}</dd>
        <dt>Rules accepted</dt><dd>${a.terms_version ? data(a.terms_version) : '—'}</dd>
@@ -1509,7 +1511,7 @@ function payoutBoard(
           .join(' ')}</span>`;
   const iban = (p: PayoutRow) =>
     p.iban
-      ? `<code class="payout-iban" translate="no">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</code>`
+      ? `<code class="payout-iban" translate="no">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</code> <button type="button" class="secondary copy-btn" data-copy="${attr(p.iban)}">Copy</button>`
       : '—';
 
   // Yours to order or approve: each row is one big target; tick several, then one button.
