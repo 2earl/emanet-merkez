@@ -259,7 +259,7 @@ export function erasePage(
       <li>${esc(L('Removed from the working database: name, ID number, phone, email, address, city, IBAN, tax details, identity checks, documents, requests.', 'Çalışan veritabanından kaldırılır: ad soyad, kimlik no, telefon, e-posta, adres, şehir, IBAN, vergi bilgileri, kimlik doğrulamaları, belgeler, talepler.'))}</li>
       <li>${esc(L('Kept, as the law requires: payouts and the journal, tied to an account ID that no longer names anyone.', 'Mevzuat gereği kalır: ödemeler ve yevmiye; artık kimseyi göstermeyen bir hesap kimliğine bağlı olarak.'))}</li>
       <li>${esc(L(`Sealed into the archive for ${String(years)} years: one encrypted copy of what was removed, and the documents still in storage. A criminal-record file is destroyed, never archived.`, `${String(years)} yıl için arşive mühürlenir: kaldırılanların şifreli bir kopyası ve depoda duran belgeler. Adli sicil kaydı dosyası arşivlenmez, yok edilir.`))}</li>
-      <li>${esc(L('The account is closed for good and the agent is emailed that it was done.', 'Hesap kalıcı olarak kapatılır ve görevliye işlemin yapıldığı e-postayla bildirilir.'))}</li>
+      <li>${esc(L('The agent’s personal data is removed and they are emailed that it was done. Unless banned, they may apply again later.', 'Görevlinin kişisel verileri kaldırılır ve işlemin yapıldığı e-postayla bildirilir. Yasaklı değilse daha sonra yeniden başvurabilir.'))}</li>
     </ul>`;
   const forms = !isAdmin
     ? `<p class="panel">${esc(L('Only an owner or admin can erase or refuse.', 'Yalnızca sahip ya da yönetici silebilir veya reddedebilir.'))}</p>`
