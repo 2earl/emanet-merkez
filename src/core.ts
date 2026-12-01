@@ -162,8 +162,12 @@ export interface AgentRow {
   /** What staff asked the applicant to correct, while the application is back with them. */
   review_note?: string | null;
   address?: string | null;
-  /** When the person's data was erased; nothing can be done with the account after. */
+  /** When the person's data was erased; nothing can be done with the account unless re-registered. */
   erased_at?: number | null;
+  /** True when the agent was banned for cause (cannot re-register after erasure). */
+  banned?: boolean;
+  /** Number of prior sealed erasure archive records for this account. */
+  previous_erasures?: number;
   requests_open?: number;
   requests_answered?: number;
   /** Where an application stands (emanet-core src/journey.ts). */
