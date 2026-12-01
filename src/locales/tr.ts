@@ -1027,5 +1027,6 @@ export const tr: Catalog = {
     Menu: 'Menü',
     'Search plates, agents, companies': 'Plaka, görevli, şirket ara',
     Views: 'Görünümler',
+    Copy: 'Kopyala',
   },
 };
