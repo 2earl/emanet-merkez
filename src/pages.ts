@@ -282,11 +282,24 @@ export function home(): string {
   return layout(
     'Staff console',
     { signedIn: false },
-    `<section class="hero">
-      ${scene('shield')}
-      <h1>Emanet Merkez</h1>
-      <p class="lede">The 2earl staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your 2earl account and its second factor.</p>
-      <p><a class="button" href="/signin">Sign in with 2earl</a></p>
+    `<section class="auth-gate auth-center">
+      <div class="auth-card auth-card-staff">
+        <div class="auth-staff-head">
+          <span class="auth-emblem">${icon('privacy')}</span>
+          <p class="auth-eyebrow">2earl staff · Internal console</p>
+          <h1>Emanet Merkez</h1>
+          <p class="lede">The 2earl staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your 2earl account and its second factor.</p>
+        </div>
+        <ul class="auth-scope" aria-label="Console areas">
+          <li>${icon('partners')}<span>Partners and onboarding</span></li>
+          <li>${icon('agents')}<span>Field agents and KYC</span></li>
+          <li>${icon('reviews')}<span>Delivery reviews</span></li>
+          <li>${icon('money')}<span>Invoices and payouts</span></li>
+        </ul>
+        <a class="button auth-cta" href="/signin"><span>Sign in with 2earl</span>${icon('arrow')}</a>
+        <p class="auth-trust">${icon('lock')}<span>Second factor required · Every view and action is recorded in the audit log.</span></p>
+      </div>
+      <p class="auth-outside">Looking for the public site? <a href="https://emanet.dev">emanet.dev</a></p>
     </section>`,
   );
 }
