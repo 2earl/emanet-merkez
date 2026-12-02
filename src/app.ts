@@ -5,14 +5,17 @@ import {
   SESSION_ABSOLUTE_SECONDS,
   SIGNIN_TTL_SECONDS,
   SignInError,
+  clientId,
   clientMetadata,
   createWebSession,
   currentSession,
+  endSessionsByOidc,
   endWebSession,
   hasFreshSecondFactor,
   finishSignIn,
   startSignIn,
 } from './auth';
+import { verifyLogoutToken } from './oidc-jwt';
 import {
   DELIVERY_CHECKS,
   authz,
@@ -280,6 +283,7 @@ const PUBLIC_PATHS = new Set([
   '/callback',
   '/signout',
   '/oauth/client.json',
+  '/oauth/backchannel-logout',
   '/robots.txt',
   '/app.css',
   '/icon.svg',
@@ -359,7 +363,7 @@ export function createApp(now: () => number) {
       'session',
       await currentSession(c.env, c.get('now'), readCookie(c.req.header('Cookie'), SESSION_COOKIE)),
     );
-    if (c.req.method === 'POST' && !isSameOrigin(c)) {
+    if (c.req.method === 'POST' && c.req.path !== '/oauth/backchannel-logout' && !isSameOrigin(c)) {
       return c.html(
         pages.problem(
           { signedIn: false },
@@ -410,6 +414,16 @@ export function createApp(now: () => number) {
    * Every staff page: a session signed in with a second factor, and a staff role in login, read
    * live on every request, so a removed staff member loses access at once.
    */
+  const STAFF_PERMISSIONS: readonly Permission[] = [
+    'emanet:control.review',
+    'emanet:control.partners',
+    'emanet:control.agents',
+    'emanet:control.deliveries',
+    'emanet:control.money',
+    'emanet:control.settings',
+    'emanet:control.privacy',
+  ];
+
   const staffGate = async (c: AppContext, next: () => Promise<void>) => {
     const session = c.get('session');
     const back = encodeURIComponent(c.req.method === 'GET' ? c.req.path : '/');
@@ -420,13 +434,24 @@ export function createApp(now: () => number) {
         c.req.method === 'GET' ? 302 : 303,
       );
     }
+    const az = authz(c.env);
+    const context = { aal2At: session.aal2At, ip: c.req.header('CF-Connecting-IP') ?? null };
     const [role, granted] = await Promise.all([
       staff(c.env).roleOf(session.uid),
-      authz(c.env).permissionsOf({
-        subject: { type: 'user', id: session.uid },
-        // For app roles the owner limited to a recent second factor or to networks.
-        context: { aal2At: session.aal2At, ip: c.req.header('CF-Connecting-IP') ?? null },
-      }),
+      az.checkMany
+        ? az
+            .checkMany({
+              subject: { type: 'user', id: session.uid },
+              evaluations: STAFF_PERMISSIONS.map((action) => ({ action })),
+              context,
+            })
+            .then((decisions) => ({
+              permissions: STAFF_PERMISSIONS.filter((_, i) => decisions[i]?.decision === true),
+            }))
+        : az.permissionsOf({
+            subject: { type: 'user', id: session.uid },
+            context,
+          }),
     ]);
     // Login decides: 2earl staff get Emanet's staff roles, and so do members of Emanet's team
     // (login DESIGN §4.35), who aren't 2earl staff. Reviewing is the least anyone here holds.
@@ -718,6 +743,8 @@ export function createApp(now: () => number) {
         uid: user,
         aal2At,
         returnTo,
+        oidcSub,
+        oidcSid,
       } = await finishSignIn(c.env, c.get('now'), {
         cookieValue: readCookie(c.req.header('Cookie'), SIGNIN_COOKIE),
         state: c.req.query('state') ?? null,
@@ -739,7 +766,7 @@ export function createApp(now: () => number) {
       setCookie(
         c,
         SESSION_COOKIE,
-        await createWebSession(c.env, c.get('now'), user, aal2At),
+        await createWebSession(c.env, c.get('now'), user, aal2At, oidcSub, oidcSid),
         SESSION_ABSOLUTE_SECONDS,
       );
       return c.redirect(safeReturnTo(returnTo) ?? '/', 302);
@@ -751,6 +778,21 @@ export function createApp(now: () => number) {
         400,
       );
     }
+  });
+
+  app.post('/oauth/backchannel-logout', async (c) => {
+    const body = await c.req.parseBody();
+    const token = typeof body.logout_token === 'string' ? body.logout_token : '';
+    const claims = token
+      ? await verifyLogoutToken(c.env, token, clientId(c.env), c.get('now'))
+      : null;
+    if (!claims) {
+      c.header('Cache-Control', 'no-store');
+      return c.json({ error: 'invalid_request' }, 400);
+    }
+    await endSessionsByOidc(c.env, claims);
+    c.header('Cache-Control', 'no-store');
+    return c.body(null, 200);
   });
 
   app.post('/signout', async (c) => {
