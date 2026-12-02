@@ -1948,3 +1948,53 @@ describe('review round', () => {
     expect(page).toContain('data-picker="files"');
   });
 });
+
+describe('IAM policies and OIDC Back-Channel Logout', () => {
+  it('enforces live IAM deny policies via checkMany', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    expect((await request('/reviews', { headers: { Cookie: cookie } })).status).toBe(200);
+
+    const authz = env.AUTHZ as unknown as {
+      testDeny(uid: string, actions: string[]): Promise<void>;
+    };
+    await authz.testDeny('admin-1', ['emanet:control.review']);
+    try {
+      expect((await request('/reviews', { headers: { Cookie: cookie } })).status).toBe(403);
+    } finally {
+      await authz.testDeny('admin-1', []);
+    }
+    expect((await request('/reviews', { headers: { Cookie: cookie } })).status).toBe(200);
+  });
+
+  it('rejects invalid logout tokens and ends matching web sessions on a valid ES256 logout_token', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    expect((await request('/reviews', { headers: { Cookie: cookie } })).status).toBe(200);
+
+    const bad = await request('/oauth/backchannel-logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ logout_token: 'invalid' }),
+    });
+    expect(bad.status).toBe(400);
+
+    const authServer = env.AUTH_SERVER as unknown as {
+      testLogoutToken(args: { sub: string; sid: string; aud: string }): Promise<string>;
+    };
+    const logoutToken = await authServer.testLogoutToken({
+      sub: 'pair-admin-1!aal2',
+      sid: 'sid-admin-1!aal2',
+      aud: `${ORIGIN}/oauth/client.json`,
+    });
+    const ok = await request('/oauth/backchannel-logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ logout_token: logoutToken }),
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('Cache-Control')).toBe('no-store');
+
+    const after = await request('/reviews', { headers: { Cookie: cookie } });
+    expect(after.status).toBe(302);
+    expect(after.headers.get('Location')).toMatch(/^\/signin\?return=/);
+  });
+});

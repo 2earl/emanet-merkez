@@ -44,6 +44,12 @@ export type Permission =
   | 'emanet:control.settings'
   | 'emanet:control.privacy';
 export interface Authorization {
+  checkMany?(query: {
+    subject: { type: 'user' | 'service_account'; id: string };
+    orgId?: string | null;
+    evaluations: { action: string }[];
+    context?: { aal2At?: number | null; ip?: string | null };
+  }): Promise<{ decision: boolean }[]>;
   permissionsOf(query: {
     subject: { type: 'user' | 'service_account'; id: string };
     orgId?: string;
