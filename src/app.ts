@@ -470,8 +470,9 @@ export function createApp(now: () => number) {
             context,
           }),
     ]);
-    // Login decides: 2earl staff get Emanet's staff roles, and so do members of Emanet's team
-    // (login DESIGN §4.35), who aren't 2earl staff. Reviewing is the least anyone here holds.
+    // Login decides: Emanet's staff roles go to the members of Emanet's team and the 2earl owner
+    // only (login DESIGN §4.58); a 2earl staff role alone gives none. Reviewing is the least
+    // anyone here holds.
     if (!granted.permissions.includes('emanet:control.review')) {
       return c.html(
         pages.problem(
