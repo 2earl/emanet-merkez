@@ -2,7 +2,7 @@
 
 The 2earl staff console for Emanet at **merkez.emanet.dev**: partners and their price lists
 and fields, agents and their verification, the review queue, deliveries, invoices, partners'
-payments, agents' payouts, the trial balance and the rules. Only 2earl staff can sign in.
+payments, agents' payouts, the trial balance and the rules. Only the people on Emanet's team in login, and the 2earl owner, can sign in (login DESIGN §4.58); a 2earl staff role alone gives nothing here.
 
 Data and rules live in [emanet-core](https://github.com/2earl/emanet-core) (its `ControlApi`
 entrypoint, over a Service Binding); this Worker keeps only sign-in transactions and sessions.
