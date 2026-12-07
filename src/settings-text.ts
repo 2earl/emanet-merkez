@@ -27,6 +27,7 @@ export const SETTING_KEYS = [
   'kdv_bp',
   'invoice_days',
   'dual_approval_kurus',
+  'kdv_withholding_min_kurus',
   'unregistered_yearly_limit_kurus',
   'withholding_non_taxpayer_bp',
   'withholding_esnaf_exempt_bp',
@@ -87,6 +88,7 @@ export const SETTING_UNITS: Record<SettingKey, SettingUnit> = {
   kdv_bp: 'bp',
   invoice_days: 'days',
   dual_approval_kurus: 'kurus',
+  kdv_withholding_min_kurus: 'kurus',
   unregistered_yearly_limit_kurus: 'kurus',
   withholding_non_taxpayer_bp: 'bp',
   withholding_esnaf_exempt_bp: 'bp',
@@ -415,6 +417,16 @@ export const SETTING_TEXT: Record<SettingKey, Both<Words>> = {
     tr: {
       label: 'İkinci onay gerektiren ödeme tutarı',
       help: 'Bu tutar ve üzerindeki ödeme, talimatı verenden farklı ikinci bir yönetici tarafından onaylanmalıdır. 0 her ödemeyi iki kişilik yapar.',
+    },
+  },
+  kdv_withholding_min_kurus: {
+    en: {
+      label: 'KDV tevkifatı only above',
+      help: 'A bank withholds part of the VAT only when the invoice’s total with VAT exceeds this (KDV GUT I/C-2.1.3.4.1: the year’s invoice limit under VUK 232; 12,000 TL in 2026). Update it every January. 0: tevkifat on every invoice to a withholding partner.',
+    },
+    tr: {
+      label: 'KDV tevkifatı uygulanacak alt sınır',
+      help: 'Banka, KDV’nin bir kısmını yalnızca faturanın KDV dahil toplamı bu tutarı aşarsa tevkif eder (KDV GUT I/C-2.1.3.4.1: VUK 232’deki yıllık fatura düzenleme sınırı; 2026’da 12.000 TL). Her ocak ayında güncelleyin. 0: tevkifat yapan kuruma kesilen her faturada tevkifat.',
     },
   },
   unregistered_yearly_limit_kurus: {

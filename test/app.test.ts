@@ -1216,16 +1216,21 @@ describe('the accountant’s month', () => {
     expect(text).toContain(';gider_pusulasi;GP-2026-000001;');
     expect(text).toContain('5000,00;0,00;10,00;GVK 94/2-b;500,00;4500,00');
     expect(page).toContain('Withholding return (muhtasar)');
-    expect(page).toContain('2026-12-26');
+    // 26 December 2026 is a Saturday: the core moves it to Monday (VUK 18).
+    expect(page).toContain('2026-12-28');
+    expect(page).toContain('KDV-1 for this month: declare and pay by 2026-12-28');
+    expect(page).toContain('VAT to pay (this month alone)');
     expect(page).toContain('Waiting for the agent’s document');
     const muhtasar = await (
       await request('/money/accounting/2026-11/muhtasar.csv', { headers: { Cookie: cookie } })
     ).text();
-    expect(muhtasar).toContain('2026-11;2026-12-26;GVK 94/2-b;non_taxpayer;10,00;1;5000,00;500,00');
+    expect(muhtasar).toContain('2026-11;2026-12-28;GVK 94/2-b;non_taxpayer;10,00;1;5000,00;500,00');
     const kdv = await (
       await request('/money/accounting/2026-11/kdv.csv', { headers: { Cookie: cookie } })
     ).text();
     expect(kdv).toContain('Alicilarin tevkif ettigi KDV;1000,00');
+    expect(kdv).toContain('Odenecek KDV (yalniz bu ay);1000,00');
+    expect(kdv).toContain('Son beyan ve odeme;2026-12-28');
     // A quote is doubled, and a value that would run as a formula is kept as text.
     expect(text).toContain('"Örnek Mah. No:1 ""A"" Blok"');
     expect(text).toContain(";'=cmd;");

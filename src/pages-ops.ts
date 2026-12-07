@@ -384,13 +384,17 @@ export function accountingPage(
   const kdvTable = !k
     ? ''
     : `<h2>${esc(L('VAT return inputs', 'KDV beyannamesi için'))}</h2>
+       ${k.due ? `<p class="hint">${esc(L(`KDV-1 for this month: declare and pay by ${k.due}. Religious holidays are not in this calendar; check them.`, `Bu ayın KDV-1 beyannamesi: son beyan ve ödeme ${k.due}. Dini bayramlar bu takvimde yok; kontrol edin.`))}</p>` : ''}
        <dl class="facts">
          <dt>${esc(L('Sales base', 'Satış matrahı'))}</dt><dd>${lira(k.sales_base_kurus)}</dd>
          <dt>${esc(L('VAT charged', 'Hesaplanan KDV'))}</dt><dd>${lira(k.sales_kdv_kurus)}</dd>
          <dt>${esc(L('Withheld by buyers (tevkifat)', 'Alıcıların tevkif ettiği KDV'))}</dt><dd>${lira(k.withheld_by_buyers_kurus)}</dd>
          <dt>${esc(L('Sales VAT we owe', 'Ödenecek satış KDV’si'))}</dt><dd>${lira(k.sales_kdv_due_kurus)}</dd>
          <dt>${esc(L('Deductible VAT, agents’ documents (191)', 'İndirilecek KDV, görevli belgeleri (191)'))}</dt><dd>${lira(k.purchase_kdv_kurus)}</dd>
-       </dl>`;
+         ${k.payable_kurus === undefined ? '' : `<dt>${esc(L('VAT to pay (this month alone)', 'Ödenecek KDV (yalnız bu ay)'))}</dt><dd>${lira(k.payable_kurus)}</dd>`}
+         ${k.carried_forward_kurus ? `<dt>${esc(L('Carried to next month', 'Sonraki aya devreden KDV'))}</dt><dd>${lira(k.carried_forward_kurus)}</dd>` : ''}
+       </dl>
+       <p class="hint">${esc(L('VAT carried in from earlier months is not included: take it from the last return.', 'Önceki aylardan devreden KDV dahil değildir: son beyannameden alın.'))}</p>`;
   const waiting =
     !m.documents_missing || m.documents_missing.length === 0
       ? ''
@@ -699,6 +703,7 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
       'KDV',
       'Tevkifat Orani',
       'Tevkif Edilen KDV',
+      'Tevkifat Kodu',
       'Tahsil Edilecek',
       'Durum',
       'Dosya Sayisi',
@@ -714,6 +719,7 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
       tl(i.kdv_kurus),
       i.kdv_withholding_tenths ? `${String(i.kdv_withholding_tenths)}/10` : '',
       tl(i.kdv_withheld_kurus ?? 0),
+      i.kdv_withholding_code ?? '',
       tl(i.total_kurus),
       i.status,
       i.cases,
@@ -796,6 +802,13 @@ export function accountingCsv(m: AccountingMonth, name: string): string | null {
       [m.month, 'Alicilarin tevkif ettigi KDV', tl(k.withheld_by_buyers_kurus)],
       [m.month, 'Odenecek satis KDV', tl(k.sales_kdv_due_kurus)],
       [m.month, 'Indirilecek KDV (gorevli belgeleri, 191)', tl(k.purchase_kdv_kurus)],
+      ...(k.payable_kurus === undefined
+        ? []
+        : [
+            [m.month, 'Odenecek KDV (yalniz bu ay)', tl(k.payable_kurus)],
+            [m.month, 'Sonraki aya devreden KDV (yalniz bu ay)', tl(k.carried_forward_kurus ?? 0)],
+          ]),
+      ...(k.due ? [[m.month, 'Son beyan ve odeme', k.due]] : []),
     ];
   } else if (name === 'journal') {
     head = [

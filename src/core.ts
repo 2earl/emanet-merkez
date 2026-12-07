@@ -935,6 +935,8 @@ export interface AccountingMonth {
     kdv_kurus: number;
     kdv_withholding_tenths?: number;
     kdv_withheld_kurus?: number;
+    /** GİB's tevkifat code for the e-invoice (616), or null without tevkifat. */
+    kdv_withholding_code?: string | null;
     total_kurus: number;
     status: string;
     cases: number;
@@ -1012,11 +1014,16 @@ export interface AccountingMonth {
     withheld_kurus: number;
   };
   kdv?: {
+    /** When the KDV-1 return is due (28th of next month, next working day). Newer cores. */
+    due?: string;
     sales_base_kurus: number;
     sales_kdv_kurus: number;
     withheld_by_buyers_kurus: number;
     sales_kdv_due_kurus: number;
     purchase_kdv_kurus: number;
+    /** This month alone: VAT to pay, or the excess carried to next month. Newer cores. */
+    payable_kurus?: number;
+    carried_forward_kurus?: number;
   };
   /** Payouts waiting for the agent's own e-Fatura or e-SMM. */
   documents_missing?: {
