@@ -1238,7 +1238,7 @@ ${table(
   [
     [
       'Satış faturaları',
-      'Fatura no, tarih, kurum unvanı, VKN, vergi dairesi, matrah, KDV, tevkifat oranı ve tutarı, tahsil edilecek toplam, durum.',
+      'Fatura no, tarih, kurum unvanı, VKN, vergi dairesi, matrah, KDV, tevkifat oranı, tutarı ve kodu, tahsil edilecek toplam, durum.',
       'KDV beyannamesi (tevkifatlı işlemler dahil), cari hesap.',
     ],
     ['Tahsilatlar', 'Valör tarihi, kurum, tutar, banka referansı, fatura no.', 'Banka mutabakatı.'],
@@ -1250,12 +1250,12 @@ ${table(
     [
       'Muhtasar',
       'Ayda alacaklandırılan ücretlerin stopajı, GVK 94 bendine ve orana göre.',
-      'Muhtasar ve prim hizmet beyannamesi (izleyen ayın 26’sı).',
+      'Muhtasar ve prim hizmet beyannamesi (izleyen ayın 26’sı; tatilse ilk iş günü).',
     ],
     [
       'KDV özeti',
-      'Satış matrahı ve KDV’si, alıcıların tevkif ettiği KDV, ödenecek KDV, görevli belgelerindeki indirilecek KDV.',
-      'KDV beyannamesi.',
+      'Satış matrahı ve KDV’si, alıcıların tevkif ettiği KDV, ödenecek KDV, görevli belgelerindeki indirilecek KDV, yalnız bu ayın ödenecek ya da devreden KDV’si, son gün.',
+      'KDV beyannamesi (izleyen ayın 28’i; tatilse ilk iş günü).',
     ],
     [
       'Yevmiye',
@@ -1297,7 +1297,7 @@ ${note('KDV mükellefi görevliye, belgesinin numarası girilmeden (görevli Sah
 <h2>Stopaj hangi ay beyan edilir</h2>
 <p>Ücret, teslim onaylandığında görevlinin hesabına (320) alacak yazılır. GVK 94’e göre bu “hesaben ödeme”dir; stopaj, ödeme ayı değil teslim ayı için beyan edilir. Muhtasar dosyası bu yüzden ayda alacaklandırılan ücretleri gösterir. Mali müşavir 381’de tahakkuk ettirmeyi tercih ederse Hazırlık’taki soruya yazsın.</p>
 <h2>KDV tevkifatı</h2>
-<p>Bankalar “belirlenmiş alıcı”dır ve hizmet alımlarında KDV’nin 5/10’unu kendileri öder. Faturada KDV’nin tamamı görünür; kurum bize matrah + KDV − tevkifatı öder, tevkif edilen kısım 391’e yazılmaz. Her kurumun oranı kurum sayfasındadır (bankalarda varsayılan 5/10).</p>
+<p>Bankalar “belirlenmiş alıcı”dır ve hizmet alımlarında KDV’nin 5/10’unu kendileri öder. Faturada KDV’nin tamamı görünür; kurum bize matrah + KDV − tevkifatı öder, tevkif edilen kısım 391’e yazılmaz. Her kurumun oranı kurum sayfasındadır (bankalarda varsayılan 5/10). e-Faturada tevkifat kodu 616’dır (diğer hizmetler, KDV GUT I/C-2.1.3.2.13). KDV dahil toplamı {{kdv_withholding_min_kurus}} tutarını aşmayan faturada tevkifat uygulanmaz (I/C-2.1.3.4.1; VUK 232’deki yıllık fatura sınırı, her ocak Ayarlar’da güncellenir).</p>
 <h2>Aylık sıra</h2>
 <ol>
 <li>Ay bitince <strong>Para → Muhasebe</strong>’de ayı seçin.</li>
@@ -1393,7 +1393,7 @@ ${note('A payout to an agent registered for VAT can’t be ordered until their d
 <h2>Which month the withholding is declared for</h2>
 <p>The fee is credited to the agent’s account (320) when the delivery is confirmed. Under GVK 94 that is “hesaben ödeme”: the withholding is declared for the month of delivery, not of payment. So the withholding file shows fees credited in the month. If the accountant prefers accruing to 381, they answer the question in the pack.</p>
 <h2>KDV tevkifatı</h2>
-<p>Banks are “belirlenmiş alıcılar” and pay 5/10 of the VAT on services themselves. The invoice shows all the VAT; the partner pays us net + VAT − the withheld share, and that share isn’t booked to 391. Each partner’s share is on its page (banks start at 5/10).</p>
+<p>Banks are “belirlenmiş alıcılar” and pay 5/10 of the VAT on services themselves. The invoice shows all the VAT; the partner pays us net + VAT − the withheld share, and that share isn’t booked to 391. Each partner’s share is on its page (banks start at 5/10). On the e-invoice the tevkifat code is 616 (other services, KDV GUT I/C-2.1.3.2.13). An invoice whose total with VAT does not exceed {{kdv_withholding_min_kurus}} has no tevkifat (I/C-2.1.3.4.1; the year’s VUK 232 invoice limit, updated in Settings each January).</p>
 <h2>Each month</h2>
 <ol>
 <li>When the month is over, choose it under <strong>Money → Accounting</strong>.</li>

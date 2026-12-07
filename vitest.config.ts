@@ -161,6 +161,7 @@ const SPECS = {
   max_webhooks: ['partners', 'count', 5, 1, 20],
   kdv_bp: ['money', 'bp', 2000, 0, 5000], invoice_days: ['money', 'days', 7, 1, 7],
   dual_approval_kurus: ['money', 'kurus', 2500000, 0, 100000000000],
+  kdv_withholding_min_kurus: ['money', 'kurus', 1200000, 0, 100000000000],
   withholding_non_taxpayer_bp: ['money', 'bp', 2000, 0, 5000], withholding_esnaf_exempt_bp: ['money', 'bp', 1000, 0, 5000],
   withholding_professional_bp: ['money', 'bp', 2000, 0, 5000], withholding_commercial_bp: ['money', 'bp', 0, 0, 5000],
   withholding_company_bp: ['money', 'bp', 0, 0, 5000], agent_kdv_bp: ['money', 'bp', 2000, 0, 5000],
@@ -501,8 +502,8 @@ export class ControlApi extends WorkerEntrypoint {
       totals: { invoiced_net: 1000000, invoiced_kdv: 200000, received: 1200000, paid_gross: 500000, withheld: 50000, paid_net: 450000, debit: 1200000, credit: 1200000 },
       withholding: [{ tax_profile: 'individual', payouts: 1, gross_kurus: 500000, withheld_kurus: 50000 }],
       incomplete: [{ agent_id: 'agent-2', name: null, missing: ['name', 'address'] }],
-      muhtasar: { due: '2026-12-26', rows: [{ basis: 'GVK 94/2-b', tax_class: 'non_taxpayer', rate_bp: 1000, payouts: 1, gross_kurus: 500000, withheld_kurus: 50000 }], withheld_kurus: 50000 },
-      kdv: { sales_base_kurus: 1000000, sales_kdv_kurus: 200000, withheld_by_buyers_kurus: 100000, sales_kdv_due_kurus: 100000, purchase_kdv_kurus: 0 },
+      muhtasar: { due: '2026-12-28', rows: [{ basis: 'GVK 94/2-b', tax_class: 'non_taxpayer', rate_bp: 1000, payouts: 1, gross_kurus: 500000, withheld_kurus: 50000 }], withheld_kurus: 50000 },
+      kdv: { due: '2026-12-28', sales_base_kurus: 1000000, sales_kdv_kurus: 200000, withheld_by_buyers_kurus: 100000, sales_kdv_due_kurus: 100000, purchase_kdv_kurus: 0, payable_kurus: 100000, carried_forward_kurus: 0 },
       documents_missing: [{ id: 'po-esmm', agent_id: 'agent-2', name: 'Ayşe Yılmaz', document_kind: 'e_smm', net_kurus: 500000, delivered_at: t - 1000 }] });
   }
   async closeMonth(staffId, month) { log('closeMonth', [staffId, month]); return month >= '2026-11' ? fail('month_not_over') : ok(null); }
