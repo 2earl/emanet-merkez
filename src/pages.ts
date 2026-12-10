@@ -760,7 +760,7 @@ export function reviewDetail(
     const gallery =
       evidence.length === 0
         ? '<p class="panel">No evidence uploaded yet.</p>'
-        : `<ul class="evidence">${evidence
+        : `<ul class="evidence" data-plate="${attr(claim?.plate ?? '')}" data-vin="${attr(claim?.vin ?? '')}">${evidence
             .map((e) =>
               e.erased === 1
                 ? `<li><span>${EVIDENCE_LABEL[e.kind]}</span><span class="status expired">File deleted</span></li>`
@@ -774,6 +774,7 @@ export function reviewDetail(
             .join('')}</ul>`;
     body = `<p>${plate(claim?.plate ?? null, 'large')}</p>
       <h1>Delivery: ${data(`${claim?.make ?? ''} ${claim?.model ?? ''}`)}</h1>
+      <div class="workspace"><div class="workspace-main">
       <div class="panel"><dl class="facts">
         <dt>Chassis number (VIN)</dt><dd>${claim?.vin ? data(claim.vin) : '—'}</dd>
         <dt>Agent</dt><dd>${claim?.agent_name ? data(claim.agent_name) : '—'}</dd>
@@ -806,6 +807,8 @@ export function reviewDetail(
               )
               .join('')}</tbody></table>`
       }
+      </div>
+      <aside class="workspace-side"><div class="panel decision">
       ${error(errorText)}
       ${
         !changeAllowed
@@ -832,7 +835,8 @@ export function reviewDetail(
                   <p class="hint">The claim ends and these photos can’t be used again. The agent reads your reason and can’t take this vehicle again for a while. No partner is told and nothing is booked.</p>
                   <div><button class="secondary" type="submit">Don’t accept this delivery</button></div>
                 </form>`
-      }`;
+      }
+      </div></aside></div>`;
   } else if (kind === 'in_custody') {
     const c = r.case;
     const v = r.vehicle;
