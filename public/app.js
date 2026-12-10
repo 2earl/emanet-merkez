@@ -516,3 +516,614 @@ document.addEventListener('click', (event) => {
     });
   });
 })();
+
+// 2earl theme switcher: Auto (device) / Light / Dark, persisted in localStorage.
+(() => {
+  const KEY = 'emanet.theme';
+  const MODES = ['auto', 'light', 'dark'];
+  const tr = document.documentElement.lang === 'tr';
+  const labels = {
+    auto: tr ? 'Tema: Otomatik' : 'Theme: Auto',
+    light: tr ? 'Tema: Açık' : 'Theme: Light',
+    dark: tr ? 'Tema: Koyu' : 'Theme: Dark',
+  };
+  const icons = {
+    auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 7l5 5-5 5"/></svg>',
+    light:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  };
+  const read = () => {
+    try {
+      const saved = window.localStorage.getItem(KEY);
+      return saved && MODES.includes(saved) ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  };
+  const apply = (mode) => {
+    if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.dataset.theme = mode;
+    const isDark =
+      mode === 'dark' ||
+      (mode === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute('content', isDark ? '#141315' : '#f7f7f8');
+    }
+  };
+  let current = read();
+  apply(current);
+
+  const railAccount = document.querySelector('.rail .account');
+  if (!railAccount) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-btn';
+  const sync = () => {
+    btn.setAttribute('aria-label', labels[current]);
+    btn.setAttribute('title', labels[current]);
+    btn.innerHTML = `${icons[current]}<span>${labels[current]}</span>`;
+  };
+  btn.addEventListener('click', () => {
+    current = MODES[(MODES.indexOf(current) + 1) % MODES.length];
+    try {
+      window.localStorage.setItem(KEY, current);
+    } catch {
+      // Private browsing: applies for this view only.
+    }
+    apply(current);
+    sync();
+  });
+  railAccount.prepend(btn);
+  sync();
+})();
+
+// Mobile menu drawer: close on Escape or outside tap.
+(() => {
+  const menu = document.querySelector('.rail .menu');
+  if (!menu) return;
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!menu.open) return;
+    const target = event.target;
+    if (target instanceof window.Node && !target.closest?.('.rail')) {
+      menu.open = false;
+    }
+  });
+})();
+
+// Light-dismiss fallback for native <dialog closedby="any"> where closedBy isn't supported yet.
+const enableBackdropDismiss = (dialog) => {
+  if ('closedBy' in window.HTMLDialogElement.prototype) return;
+  let pressedOutside = false;
+  const outside = (e) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  dialog.addEventListener('pointerdown', (e) => {
+    pressedOutside = outside(e);
+  });
+  dialog.addEventListener('pointerup', (e) => {
+    if (pressedOutside && outside(e)) dialog.close();
+  });
+};
+
+// Command palette (Cmd+K / Ctrl+K) for quick navigation, filters, and global search.
+(() => {
+  const navLinks = Array.from(document.querySelectorAll('.rail nav a[href]'));
+  const searchForm = document.querySelector('.topbar form[role="search"]');
+  if (navLinks.length === 0 && !searchForm) return;
+  const tr = document.documentElement.lang === 'tr';
+  const fold = (s) =>
+    s
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  if (searchForm) {
+    const label = searchForm.querySelector('label');
+    if (label && !label.querySelector('.search-kbd')) {
+      const kbdBtn = document.createElement('button');
+      kbdBtn.type = 'button';
+      kbdBtn.className = 'search-kbd';
+      kbdBtn.textContent = /Mac|iPhone|iPad/i.test(window.navigator?.platform || '')
+        ? '⌘K'
+        : 'Ctrl+K';
+      kbdBtn.setAttribute(
+        'aria-label',
+        tr ? 'Komut paletini aç (⌘K)' : 'Open command palette (⌘K)',
+      );
+      kbdBtn.addEventListener('click', () => openPalette());
+      label.append(kbdBtn);
+    }
+  }
+
+  const items = [];
+  for (const a of navLinks) {
+    let group = tr ? 'Bölümler' : 'Sections';
+    let prev = a.previousElementSibling;
+    while (prev) {
+      if (prev.classList.contains('group')) {
+        group = prev.textContent.trim();
+        break;
+      }
+      prev = prev.previousElementSibling;
+    }
+    const label = (a.querySelector('span')?.textContent || a.textContent || '').trim();
+    const icon = a.querySelector('svg')?.outerHTML || '';
+    items.push({
+      group,
+      label,
+      key: fold(`${group} ${label}`),
+      icon,
+      run: () => window.location.assign(a.href),
+    });
+  }
+  for (const tab of document.querySelectorAll('.tabs a[href]')) {
+    const label = tab.textContent.replace(/\s+/g, ' ').trim();
+    items.push({
+      group: tr ? 'Bu sayfadaki görünümler' : 'Views on this page',
+      label,
+      key: fold(label),
+      icon: '',
+      run: () => window.location.assign(tab.href),
+    });
+  }
+  const nextReview = document.querySelector('a[data-key="n"]');
+  if (nextReview) {
+    items.push({
+      group: tr ? 'İşlemler' : 'Actions',
+      label: nextReview.textContent.trim(),
+      sub: 'n',
+      key: fold(nextReview.textContent),
+      icon: nextReview.querySelector('svg')?.outerHTML || '',
+      run: () => nextReview.click(),
+    });
+  }
+  const printBtn = document.querySelector('[data-print]');
+  if (printBtn) {
+    items.push({
+      group: tr ? 'İşlemler' : 'Actions',
+      label: printBtn.textContent.trim() || (tr ? 'Yazdır' : 'Print'),
+      key: fold(printBtn.textContent || 'print yazdir'),
+      icon: '',
+      run: () => window.print(),
+    });
+  }
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'cmd-dialog';
+  dialog.setAttribute('closedby', 'any');
+  dialog.setAttribute('aria-label', tr ? 'Komut paleti' : 'Command palette');
+  dialog.innerHTML = `<div class="cmd-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input type="search" autocomplete="off" spellcheck="false" placeholder="${tr ? 'Sayfaya git veya plaka, görevli, kurum ara…' : 'Jump to page or search plates, agents, companies…'}">
+      <button type="button" class="secondary cmd-close">${tr ? 'Kapat' : 'Esc'}</button>
+    </div>
+    <ul class="cmd-list" role="listbox"></ul>`;
+  document.body.append(dialog);
+  enableBackdropDismiss(dialog);
+
+  const input = dialog.querySelector('input');
+  const list = dialog.querySelector('.cmd-list');
+  const closeBtn = dialog.querySelector('.cmd-close');
+  let active = 0;
+  let visible = [];
+
+  const highlight = (idx) => {
+    const els = list.querySelectorAll('[role="option"]');
+    els.forEach((el) => el.classList.remove('is-active'));
+    if (els.length === 0) {
+      active = -1;
+      return;
+    }
+    active = Math.max(0, Math.min(idx, els.length - 1));
+    els[active].classList.add('is-active');
+    els[active].scrollIntoView({ block: 'nearest' });
+  };
+
+  const render = () => {
+    const raw = input.value.trim();
+    const q = fold(raw);
+    const words = q ? q.split(' ') : [];
+    const matched = items.filter((item) => words.every((w) => item.key.includes(w)));
+    visible = [...matched];
+    if (raw.length >= 2 && searchForm) {
+      visible.unshift({
+        group: tr ? 'Ara' : 'Search',
+        label: tr
+          ? `“${raw}” için plaka, görevli, kurum ara`
+          : `Search plates, agents, companies for “${raw}”`,
+        sub: '↵',
+        key: q,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
+        run: () =>
+          window.location.assign(`/search?${new window.URLSearchParams({ q: raw }).toString()}`),
+      });
+    }
+    list.replaceChildren();
+    if (visible.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'cmd-empty';
+      li.textContent = tr ? 'Eşleşen sonuç yok.' : 'No matching command.';
+      list.append(li);
+      active = -1;
+      return;
+    }
+    let lastGroup = '';
+    visible.forEach((item, idx) => {
+      if (item.group !== lastGroup) {
+        lastGroup = item.group;
+        const g = document.createElement('li');
+        g.className = 'cmd-group';
+        g.textContent = item.group;
+        list.append(g);
+      }
+      const li = document.createElement('li');
+      li.className = 'cmd-item';
+      li.setAttribute('role', 'option');
+      li.innerHTML = `${item.icon}<span></span>${item.sub ? `<span class="cmd-item-sub"><kbd>${item.sub}</kbd></span>` : ''}`;
+      li.querySelector('span').textContent = item.label;
+      li.addEventListener('click', () => {
+        dialog.close();
+        item.run();
+      });
+      li.addEventListener('mouseenter', () => highlight(idx));
+      list.append(li);
+    });
+    highlight(0);
+  };
+
+  function openPalette() {
+    input.value = '';
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+
+  closeBtn.addEventListener('click', () => dialog.close());
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      highlight(active + 1 < visible.length ? active + 1 : 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      highlight(active > 0 ? active - 1 : visible.length - 1);
+    } else if (e.key === 'Enter' && visible[active]) {
+      e.preventDefault();
+      const chosen = visible[active];
+      dialog.close();
+      chosen.run();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dialog.open) dialog.close();
+      else openPalette();
+    }
+  });
+})();
+
+// Evidence Lightbox (<dialog>) on delivery reviews: zoom and inspect next to expected plate/VIN.
+(() => {
+  const gallery = document.querySelector('ul.evidence');
+  if (!gallery) return;
+  const links = Array.from(gallery.querySelectorAll('li a[href]'));
+  if (links.length === 0) return;
+  const tr = document.documentElement.lang === 'tr';
+  const expectedPlate = gallery.dataset.plate || '';
+  const expectedVin = gallery.dataset.vin || '';
+
+  const items = links.map((a) => {
+    const li = a.closest('li');
+    const title = li?.querySelector(':scope > span')?.textContent?.trim() || '';
+    const meta = li?.querySelector(':scope > .hint')?.textContent?.trim() || '';
+    const warn = li?.querySelector(':scope > .status.rejected')?.textContent?.trim() || '';
+    return { href: a.href, title, meta, warn };
+  });
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lightbox';
+  dialog.setAttribute('closedby', 'any');
+  dialog.setAttribute('aria-labelledby', 'lb-title');
+  dialog.innerHTML = `<header class="lb-head">
+      <h2 id="lb-title" class="lb-title"></h2>
+      <div class="lb-meta"></div>
+      <div class="lb-tools">
+        <button type="button" class="secondary" data-lb-zoom>${tr ? 'Yakınlaştır (2×)' : 'Zoom (2×)'}</button>
+        <a class="button secondary" target="_blank" rel="noopener" data-lb-open>${tr ? 'Yeni sekmede aç' : 'Open original'}</a>
+        <button type="button" class="secondary" data-lb-close>${tr ? 'Kapat' : 'Close'}</button>
+      </div>
+    </header>
+    <div class="lb-stage"><img alt=""></div>
+    <footer class="lb-foot">
+      <span data-lb-count></span>
+      <div class="lb-nav">
+        <button type="button" class="secondary" data-lb-prev>${tr ? '← Önceki' : '← Previous'}</button>
+        <button type="button" class="secondary" data-lb-next>${tr ? 'Sonraki →' : 'Next →'}</button>
+      </div>
+    </footer>`;
+  document.body.append(dialog);
+  enableBackdropDismiss(dialog);
+
+  const titleEl = dialog.querySelector('#lb-title');
+  const metaEl = dialog.querySelector('.lb-meta');
+  const stage = dialog.querySelector('.lb-stage');
+  const img = stage.querySelector('img');
+  const openLink = dialog.querySelector('[data-lb-open]');
+  const zoomBtn = dialog.querySelector('[data-lb-zoom]');
+  const closeBtn = dialog.querySelector('[data-lb-close]');
+  const prevBtn = dialog.querySelector('[data-lb-prev]');
+  const nextBtn = dialog.querySelector('[data-lb-next]');
+  const countEl = dialog.querySelector('[data-lb-count]');
+  let index = 0;
+
+  const setZoom = (on) => {
+    stage.classList.toggle('is-zoomed', on);
+    zoomBtn.textContent = on
+      ? tr
+        ? 'Sığdır (1×)'
+        : 'Fit (1×)'
+      : tr
+        ? 'Yakınlaştır (2×)'
+        : 'Zoom (2×)';
+  };
+
+  const show = (i) => {
+    index = (i + items.length) % items.length;
+    const item = items[index];
+    setZoom(false);
+    titleEl.textContent = item.title;
+    img.src = item.href;
+    img.alt = item.title;
+    openLink.href = item.href;
+    metaEl.replaceChildren();
+    if (expectedPlate) {
+      const p = document.createElement('span');
+      p.className = 'plate';
+      const inner = document.createElement('span');
+      inner.textContent = expectedPlate;
+      p.append(inner);
+      metaEl.append(p);
+    }
+    if (expectedVin) {
+      const v = document.createElement('code');
+      v.textContent = `VIN ${expectedVin}`;
+      metaEl.append(v);
+    }
+    if (item.meta) {
+      const m = document.createElement('span');
+      m.textContent = item.meta;
+      metaEl.append(m);
+    }
+    if (item.warn) {
+      const w = document.createElement('span');
+      w.className = 'status rejected';
+      w.textContent = item.warn;
+      metaEl.append(w);
+    }
+    countEl.textContent = `${index + 1} / ${items.length}`;
+    prevBtn.disabled = items.length < 2;
+    nextBtn.disabled = items.length < 2;
+  };
+
+  links.forEach((a, i) => {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      show(i);
+      dialog.showModal();
+      closeBtn.focus();
+    });
+  });
+  zoomBtn.addEventListener('click', () => setZoom(!stage.classList.contains('is-zoomed')));
+  img.addEventListener('click', () => setZoom(!stage.classList.contains('is-zoomed')));
+  closeBtn.addEventListener('click', () => dialog.close());
+  prevBtn.addEventListener('click', () => show(index - 1));
+  nextBtn.addEventListener('click', () => show(index + 1));
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      show(index - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      show(index + 1);
+    }
+  });
+})();
+
+// Sortable & interactive data tables (Modern Web Guidance sortable-table + whole-row target).
+(() => {
+  const tr = document.documentElement.lang === 'tr';
+  const collator = new window.Intl.Collator(tr ? 'tr-TR' : 'en', {
+    numeric: true,
+    sensitivity: 'base',
+  });
+  const live = document.createElement('div');
+  live.className = 'visually-hidden';
+  live.setAttribute('role', 'status');
+  document.body.append(live);
+
+  for (const wrap of document.querySelectorAll('.table-wrap')) {
+    if (!wrap.hasAttribute('tabindex')) wrap.setAttribute('tabindex', '0');
+    if (!wrap.hasAttribute('role')) wrap.setAttribute('role', 'region');
+    if (!wrap.hasAttribute('aria-label') && !wrap.hasAttribute('aria-labelledby')) {
+      const heading = wrap.closest('section.card')?.querySelector('.card-head h2');
+      wrap.setAttribute('aria-label', heading?.textContent?.trim() || (tr ? 'Tablo' : 'Table'));
+    }
+  }
+
+  const parseNumber = (text) => {
+    const cleaned = text.replace(/[₺\s]/g, '');
+    if (!/^-?[\d.,]+$/.test(cleaned)) return NaN;
+    if (cleaned.includes(',') && cleaned.includes('.')) {
+      return Number(
+        cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
+          ? cleaned.replace(/\./g, '').replace(',', '.')
+          : cleaned.replace(/,/g, ''),
+      );
+    }
+    if (cleaned.includes(',')) {
+      const parts = cleaned.split(',');
+      return Number(parts[1]?.length === 2 ? cleaned.replace(',', '.') : cleaned.replace(/,/g, ''));
+    }
+    return Number(cleaned);
+  };
+
+  const cellValue = (cell, numeric) => {
+    if (!cell) return numeric ? -Infinity : '';
+    const time = cell.querySelector('time[datetime]');
+    if (time) return time.getAttribute('datetime') || '';
+    const raw = cell.textContent.trim();
+    if (!numeric) return raw;
+    const n = parseNumber(raw);
+    return Number.isFinite(n) ? n : -Infinity;
+  };
+
+  for (const table of document.querySelectorAll('table:not(.doc-lines)')) {
+    const headRow = table.tHead?.rows[0];
+    const tbody = table.tBodies[0];
+    if (!headRow || !tbody || tbody.rows.length < 2) continue;
+
+    for (const th of Array.from(headRow.cells)) {
+      const label = th.textContent.trim();
+      if (!label || th.querySelector('button, input, a')) continue;
+      th.classList.add('is-sortable');
+      th.setAttribute('scope', 'col');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sort-btn';
+      btn.setAttribute('aria-description', tr ? 'Sıralanabilir' : 'Sortable');
+      btn.textContent = label;
+      th.replaceChildren(btn);
+      btn.addEventListener('click', () => {
+        const dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+        for (const other of headRow.cells) other.removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', dir);
+        const factor = dir === 'ascending' ? 1 : -1;
+        const idx = th.cellIndex;
+        const numeric = th.classList.contains('num');
+        const rows = Array.from(tbody.rows).sort((a, b) => {
+          const va = cellValue(a.cells[idx], numeric);
+          const vb = cellValue(b.cells[idx], numeric);
+          if (numeric) return factor * (va - vb);
+          return factor * collator.compare(String(va), String(vb));
+        });
+        for (const row of rows) {
+          if (typeof tbody.moveBefore === 'function') tbody.moveBefore(row, null);
+          else tbody.appendChild(row);
+        }
+        live.textContent = tr
+          ? `${label} sütununa göre ${dir === 'ascending' ? 'artan' : 'azalan'} sıralandı, ${rows.length} satır`
+          : `Sorted by ${label}, ${dir}, ${rows.length} rows`;
+      });
+    }
+
+    // Whole-row click navigation when a row has a single primary link.
+    for (const row of Array.from(tbody.rows)) {
+      const links = Array.from(row.querySelectorAll('a[href]'));
+      if (links.length !== 1) continue;
+      const href = links[0].href;
+      row.dataset.href = href;
+      row.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target?.closest?.('a, button, input, select, textarea, label, form')) return;
+        window.location.assign(href);
+      });
+    }
+  }
+})();
+
+// Payout batch selection: Select all toggle + live net total + zero-selection guard.
+(() => {
+  const form = document.querySelector('form.payout-pick');
+  const bar = form?.querySelector('.payout-bar');
+  if (!form || !bar) return;
+  const boxes = Array.from(form.querySelectorAll('input[type="checkbox"][name="ids"]'));
+  const submit = bar.querySelector('button[type="submit"]');
+  if (boxes.length === 0 || !submit) return;
+  const tr = document.documentElement.lang === 'tr';
+
+  const actions = document.createElement('div');
+  actions.className = 'payout-bar-actions';
+  const selectAll = document.createElement('button');
+  selectAll.type = 'button';
+  selectAll.className = 'secondary';
+  const totalEl = document.createElement('span');
+  totalEl.className = 'payout-total';
+  totalEl.setAttribute('translate', 'no');
+  actions.append(selectAll, submit);
+  bar.append(totalEl, actions);
+
+  const parseMoney = (text) => {
+    const clean = text.replace(/[^0-9.,-]/g, '');
+    if (!clean) return 0;
+    const norm =
+      clean.includes(',') && clean.includes('.')
+        ? clean.lastIndexOf(',') > clean.lastIndexOf('.')
+          ? clean.replace(/\./g, '').replace(',', '.')
+          : clean.replace(/,/g, '')
+        : clean.includes(',')
+          ? clean.replace(',', '.')
+          : clean;
+    const n = Number(norm);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const fmtMoney = (n) =>
+    `₺${n.toLocaleString(tr ? 'tr-TR' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const update = () => {
+    const checked = boxes.filter((b) => b.checked);
+    const sum = checked.reduce(
+      (acc, b) =>
+        acc + parseMoney(b.closest('.payout-row')?.querySelector('.payout-net')?.textContent || ''),
+      0,
+    );
+    submit.disabled = checked.length === 0;
+    totalEl.textContent = checked.length > 0 ? fmtMoney(sum) : '';
+    selectAll.textContent =
+      checked.length === boxes.length
+        ? tr
+          ? 'Seçimi temizle'
+          : 'Clear selection'
+        : tr
+          ? 'Tümünü seç'
+          : 'Select all';
+  };
+  selectAll.addEventListener('click', () => {
+    const allChecked = boxes.every((b) => b.checked);
+    for (const b of boxes) b.checked = !allChecked;
+    update();
+  });
+  form.addEventListener('change', update);
+  update();
+})();
+
+// One-click copy for <pre> code blocks.
+(() => {
+  if (!window.navigator?.clipboard?.writeText) return;
+  const tr = document.documentElement.lang === 'tr';
+  for (const pre of document.querySelectorAll('pre')) {
+    if (pre.closest('.code-wrap')) continue;
+    const wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    pre.before(wrap);
+    wrap.append(pre);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary code-copy';
+    btn.dataset.copy = pre.textContent || '';
+    btn.textContent = tr ? 'Kopyala' : 'Copy';
+    wrap.append(btn);
+  }
+})();
