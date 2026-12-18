@@ -447,6 +447,7 @@
     (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (document.querySelector('dialog[open]')) return;
     if (typing(event.target)) return;
     if (event.key === '/') {
       const search = document.querySelector('form[role=search] input[name=q]');
@@ -488,11 +489,34 @@ document.addEventListener('click', (event) => {
   }
 });
 
+// Lightweight live toast notifications for copy actions and theme switches.
+const showToast = (() => {
+  let el = null;
+  let timer = 0;
+  return (message) => {
+    if (!message) return;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'ui-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.append(el);
+    }
+    el.textContent = message;
+    el.classList.add('is-visible');
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      el?.classList.remove('is-visible');
+    }, 2200);
+  };
+})();
+
 // One-click copy for IBANs and references (buttons carry data-copy).
 (() => {
   if (!window.navigator?.clipboard?.writeText) return;
   const tr = document.documentElement.lang === 'tr';
   const done = tr ? 'Kopyalandı' : 'Copied';
+  const toastMsg = tr ? 'Panoya kopyalandı' : 'Copied to clipboard';
   document.addEventListener('click', (event) => {
     const target = event.target;
     const button =
@@ -506,6 +530,7 @@ document.addEventListener('click', (event) => {
     void window.navigator.clipboard.writeText(text).then(() => {
       button.textContent = done;
       button.classList.add('copied');
+      showToast(toastMsg);
       window.clearTimeout(Number(button.dataset.timer || 0));
       button.dataset.timer = String(
         window.setTimeout(() => {
@@ -548,7 +573,7 @@ document.addEventListener('click', (event) => {
       mode === 'dark' ||
       (mode === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
     for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-      meta.setAttribute('content', isDark ? '#141315' : '#f7f7f8');
+      meta.setAttribute('content', isDark ? '#0d0e11' : '#f6f7f9');
     }
   };
   let current = read();
@@ -573,6 +598,7 @@ document.addEventListener('click', (event) => {
     }
     apply(current);
     sync();
+    showToast(labels[current]);
   });
   railAccount.prepend(btn);
   sync();
@@ -938,6 +964,9 @@ const enableBackdropDismiss = (dialog) => {
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       show(index + 1);
+    } else if ((e.key === 'z' || e.key === 'Z') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      setZoom(!stage.classList.contains('is-zoomed'));
     }
   });
 })();

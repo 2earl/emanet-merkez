@@ -6095,3 +6095,410 @@ dialog.lightbox::backdrop {
     transition: none;
   }
 }
+
+/* ==================================================================================================
+ * 2earl Precision UI 2026
+ * ================================================================================================ */
+
+:root,
+:root[data-theme='light'] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f1f4;
+  --fg: #111318;
+  --muted: #5b616e;
+  --rule: #e4e6eb;
+  --border: #e4e6eb;
+  --line: #e4e6eb;
+  --shadow-card: 0 1px 2px rgb(16 18 24 / 4%), 0 12px 28px -18px rgb(16 18 24 / 14%);
+  accent-color: var(--action);
+  scrollbar-color: color-mix(in srgb, var(--muted) 42%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0e11;
+    --surface: #15171c;
+    --surface-2: #1d2026;
+    --fg: #f3f4f6;
+    --muted: #989ea8;
+    --rule: #282b33;
+    --border: #282b33;
+    --line: #282b33;
+    --brand-tint: #2b1d17;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 45%), 0 18px 40px -20px rgb(0 0 0 / 75%);
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0d0e11;
+  --surface: #15171c;
+  --surface-2: #1d2026;
+  --fg: #f3f4f6;
+  --muted: #989ea8;
+  --rule: #282b33;
+  --border: #282b33;
+  --line: #282b33;
+  --brand-tint: #2b1d17;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 45%), 0 18px 40px -20px rgb(0 0 0 / 75%);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted) 38%, transparent);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--muted) 58%, transparent);
+  }
+}
+
+/* Native typography & numeric alignment */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+.lede {
+  text-wrap: pretty;
+}
+
+.stat-value,
+.num,
+td.num,
+time,
+.count,
+.payout-total {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cross-document view transitions & dialog entry animations */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  dialog.cmd-dialog,
+  dialog.lightbox {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    transition:
+      opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+      overlay 0.18s allow-discrete,
+      display 0.18s allow-discrete;
+  }
+
+  dialog.cmd-dialog[open],
+  dialog.lightbox[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog.cmd-dialog[open],
+    dialog.lightbox[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  dialog.cmd-dialog::backdrop,
+  dialog.lightbox::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.18s ease,
+      overlay 0.18s allow-discrete,
+      display 0.18s allow-discrete;
+  }
+
+  dialog.cmd-dialog[open]::backdrop,
+  dialog.lightbox[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.cmd-dialog[open]::backdrop,
+    dialog.lightbox[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* Staff Console Visual Identity: unmistakable dark obsidian rail header */
+.shell .rail {
+  background: var(--surface);
+  border-color: var(--rule);
+}
+
+.shell .rail .brand {
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  background: #111318;
+  color: #f3f4f6;
+  border: 1px solid rgb(255 255 255 / 10%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 2px 8px -2px rgb(0 0 0 / 28%);
+  letter-spacing: -0.015em;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.shell .rail .brand:hover {
+  background: #1a1d24;
+  border-color: rgb(255 255 255 / 18%);
+}
+
+/* Modern Rail Navigation & Queue Count Badges */
+.shell .rail nav a {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.shell .rail nav a[aria-current='page'] {
+  background: color-mix(in srgb, var(--brand-tint) 85%, var(--surface));
+  border-color: color-mix(in srgb, var(--action) 20%, transparent);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.shell .rail nav a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -0.25rem;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--action);
+}
+
+.shell .rail nav a .count,
+.tabs .count,
+.card-head .count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.shell .rail nav a[aria-current='page'] .count,
+.tabs a[aria-current='page'] .count {
+  background: color-mix(in srgb, var(--action) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--action) 28%, transparent);
+  color: var(--link);
+}
+
+/* Frosted Glass Sticky Topbar & Pill Search Input */
+.shell .topbar {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.shell .topbar .search input {
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(16 18 24 / 3%);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.shell .topbar .search input:hover {
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--rule));
+}
+
+.shell .topbar .search input:focus-visible {
+  outline: none;
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 18%, transparent);
+}
+
+.search-kbd {
+  right: 0.55rem;
+  border-radius: 999px;
+  padding: 0.12rem 0.48rem;
+}
+
+/* Bento KPI Stat Cards, Queue Cards & Panels */
+.stat,
+section.card,
+.panel,
+.queue {
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.stat {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+a.stat:hover,
+.queue:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--action) 38%, var(--rule));
+  box-shadow:
+    0 4px 12px -4px rgb(16 18 24 / 10%),
+    var(--shadow-card);
+}
+
+/* Split Delivery Review Decision Column */
+@media (min-width: 78rem) {
+  .workspace-side {
+    top: 4.5rem;
+  }
+}
+
+.panel.decision {
+  border-top: 3px solid var(--action);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  background: var(--surface);
+}
+
+/* Frosted Evidence Lightbox & Command Palette Backdrops */
+dialog.lightbox,
+dialog.cmd-dialog {
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+}
+
+dialog.lightbox::backdrop {
+  background: rgb(9 10 14 / 76%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  backdrop-filter: blur(10px) saturate(1.25);
+}
+
+dialog.cmd-dialog::backdrop {
+  background: rgb(9 10 14 / 52%);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+
+/* Modern Status Pills with Subtle 1px Ring Border */
+.status {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+  font-weight: 600;
+}
+
+/* Tactile Buttons */
+button:not(.link, .sort-btn, .theme-btn, .search-kbd, .combo-toggle),
+.button:not(.link) {
+  transition:
+    transform 0.1s ease,
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+button:not(.secondary, .link, .danger, .sort-btn, .theme-btn, .search-kbd, .combo-toggle),
+.button:not(.secondary, .link, .danger) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 1px 2px rgb(16 18 24 / 14%);
+}
+
+button:not(.link, .sort-btn, .theme-btn, .search-kbd, .combo-toggle):active,
+.button:not(.link):active {
+  transform: scale(0.985);
+}
+
+/* Refined Tables & Keyboard-Scrollable Table Wrapper */
+.table-wrap:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+}
+
+tbody tr[data-href]:hover td {
+  background: color-mix(in srgb, var(--brand-tint) 60%, var(--surface));
+}
+
+/* Floating Toast Notifications */
+.ui-toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 100;
+  max-width: min(22rem, calc(100vw - 2.5rem));
+  padding: 0.6rem 0.95rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 35%);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.ui-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat,
+  .queue,
+  button,
+  .button,
+  .ui-toast {
+    transition: none;
+  }
+
+  a.stat:hover,
+  .queue:hover,
+  button:active,
+  .button:active {
+    transform: none;
+  }
+}
