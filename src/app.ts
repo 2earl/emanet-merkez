@@ -209,6 +209,7 @@ const errorText = (error: string, detail?: string) =>
 
 const DONE: Record<string, string> = {
   document: 'The agent’s document is recorded; its VAT is booked.',
+  gp_mailed: 'The gider pusulası is prepared, archived and emailed to the agent.',
   breach_recorded: 'Recorded. Now fill in what you know, and tell the Board within 72 hours.',
   breach_closed: 'Closed.',
   accepted: 'Accepted. Agents can look for the vehicle now.',
@@ -1616,12 +1617,45 @@ export function createApp(now: () => number) {
     return c.redirect('/money?done=document#payouts', 303);
   });
 
+  // Dedicated archive of all tax documents (gider pusulası, e-Fatura, e-Arşiv, e-SMM).
+  app.get('/money/documents', async (c) => {
+    if (!may(c, 'emanet:control.money')) return forbidden(c);
+    const payouts = unwrap(await core(c.env).payouts(null));
+    const filter = c.req.query('kind') ?? 'all';
+    return c.html(
+      ops.taxDocumentsPage(
+        nav(c),
+        payouts,
+        filter,
+        may(c, 'emanet:control.money'),
+        fresh(c),
+        done(c),
+      ),
+    );
+  });
+
   // A payment's tax document: the gider pusulası to print, or the agent's own document.
   app.get('/money/payouts/:id/document', async (c) => {
     if (!may(c, 'emanet:control.money')) return forbidden(c);
     const doc = await core(c.env).payoutDocument(uid(c), c.req.param('id'));
     if (!doc.ok) return notFound(c);
-    return c.html(ops.payoutDocumentPage(nav(c), doc.value));
+    return c.html(
+      ops.payoutDocumentPage(nav(c), doc.value, may(c, 'emanet:control.money'), fresh(c), done(c)),
+    );
+  });
+
+  // Prepare (assign GP number if needed) and email the gider pusulası to the field agent.
+  app.post('/money/payouts/:id/gider-pusulasi/send', async (c) => {
+    const id = c.req.param('id');
+    const denied = sensitive(c, `/money/payouts/${id}/document`, 'emanet:control.money');
+    if (denied) return denied;
+    const result = await core(c.env).sendGiderPusulasi(uid(c), id);
+    if (!result.ok) return showMoney(c, errorText(result.error), 422);
+    const back =
+      (await formValues(c)).back === 'archive'
+        ? '/money/documents'
+        : `/money/payouts/${id}/document`;
+    return c.redirect(`${back}?done=gp_mailed`, 303);
   });
 
   app.post('/money/payouts/:id/sent', async (c) => {
