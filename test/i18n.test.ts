@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { collectMissing } from '../src/i18n';
+import { collectMissing, localizeHtml } from '../src/i18n';
 import { callback, coreHooks, post, request, signIn } from './helpers';
 
 /** Every page in Turkish, and nothing left in English (src/locales/tr.ts). */
@@ -343,5 +343,31 @@ describe('Turkish', () => {
     await get('/settings', second);
 
     expect([...missing].sort()).toEqual([]);
+  });
+
+  it('translates the texts under each evidence photo', async () => {
+    const page = await (
+      await request('/reviews/r-del', { headers: { ...tr, Cookie: admin } })
+    ).text();
+    const gallery = /<ul class="evidence"[\s\S]*?<\/ul>/.exec(page)?.[0] ?? '';
+    expect(gallery).toContain('<span>Yediemin teslim tutanağı</span>');
+    expect(gallery).toContain('<span>Olay yerinde fotoğraf</span>');
+    expect(gallery).toMatch(/<span class="hint">Çekildi <time[^>]*>[^<]*<\/time> · alındı <time/);
+    expect(gallery).toContain('Üstlenmeden önce çekilmiş');
+    expect(gallery).toContain('Dosya silindi');
+    expect(page).toContain('5 dk');
+    expect(gallery).not.toMatch(/Taken|received|receipt|Photo at|deleted/);
+  });
+
+  it('translates what stands beside a link that holds a picture or a block', () => {
+    expect(
+      localizeHtml(
+        '<li><a href="/x"><img src="/x" alt="Evidence"></a> <span>Police report</span></li>',
+        'tr',
+      ),
+    ).toBe('<li><a href="/x"><img src="/x" alt="Kanıtlar"></a> <span>Polis tutanağı</span></li>');
+    expect(
+      localizeHtml('<p>Evidence <a href="/x" title="Vehicle"><img src="/x"></a></p>', 'tr'),
+    ).toBe('<p>Kanıtlar <a href="/x" title="Araç"><img src="/x"></a></p>');
   });
 });
