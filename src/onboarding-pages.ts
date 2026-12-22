@@ -247,6 +247,31 @@ export function onboardingList(
   );
 }
 
+/** Formats stored plain-text contract (sections separated by blank lines) into structured HTML. */
+function renderContractBody(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('\n\n\n')) {
+    return trimmed
+      .split(/\n{3,}/)
+      .map((block) => {
+        const parts = block
+          .split(/\n{2,}/)
+          .map((p) => p.trim())
+          .filter(Boolean);
+        if (parts.length === 0) return '';
+        const [head = '', ...body] = parts;
+        return `<section><h3>${esc(head)}</h3>${body.map((p) => `<p>${esc(p)}</p>`).join('')}</section>`;
+      })
+      .join('');
+  }
+  const paragraphs = trimmed
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return `<section>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</section>`;
+}
+
 export function onboardingDetail(
   nav: Nav,
   o: OnboardingDetail,
@@ -317,11 +342,24 @@ export function onboardingDetail(
     }`;
   const agreement =
     o.signed_at !== null
-      ? `<h2>Agreement</h2>
-         <p>Accepted by ${data(o.signer_name ?? '')} (${data(o.signer_title ?? '')}) on ${moment(o.signed_at)}. Version ${data(o.contract_version ?? '')}.</p>
-         <p class="hint">SHA-256 <code translate="no">${esc(o.contract_sha256 ?? '')}</code></p>
-         ${d && o.signer_name && o.signer_name.trim().toLocaleLowerCase('tr-TR') !== d.signatoryName.trim().toLocaleLowerCase('tr-TR') ? '<p class="error">The person who accepted isn’t the signatory named in the details. Check the signature circular.</p>' : ''}
-         <details><summary>Read the accepted text</summary><article class="contract" lang="tr" translate="no">${esc(o.contract_text ?? '')}</article></details>`
+      ? `<section class="card agreement-card">
+           <div class="card-head">
+             <h2>Agreement</h2>
+             ${o.contract_version ? `<span class="agreement-version" translate="no">${esc(o.contract_version)}</span>` : ''}
+           </div>
+           <div class="card-body">
+             <p class="agreement-summary">Accepted by ${data(o.signer_name ?? '')} (${data(o.signer_title ?? '')}) on ${moment(o.signed_at)}. Version ${data(o.contract_version ?? '')}.</p>
+             <div class="agreement-hash">
+               <p class="hint">SHA-256 <code translate="no">${esc(o.contract_sha256 ?? '')}</code></p>
+               ${o.contract_sha256 ? `<button type="button" class="secondary copy-btn" data-copy="${attr(o.contract_sha256)}">Copy</button>` : ''}
+             </div>
+             ${d && o.signer_name && o.signer_name.trim().toLocaleLowerCase('tr-TR') !== d.signatoryName.trim().toLocaleLowerCase('tr-TR') ? `<p class="error">${icon('alert')}<span>The person who accepted isn’t the signatory named in the details. Check the signature circular.</span></p>` : ''}
+             <details class="agreement-reader">
+               <summary>${icon('file')}<span>Read the accepted text</span></summary>
+               <article class="contract" lang="tr" translate="no">${renderContractBody(o.contract_text ?? '')}</article>
+             </details>
+           </div>
+         </section>`
       : '';
   const history =
     (o.acceptances ?? []).length > 1 || (o.acceptances?.length === 1 && o.signed_at === null)
@@ -340,6 +378,9 @@ export function onboardingDetail(
        <div><button${secondary ? ' class="secondary"' : ''} type="submit">${button}</button></div>
      </form>`;
   const blocked = checklist?.items.some((item) => item.key !== 'four_eyes' && !item.ok) ?? false;
+  const fourEyesBlocked =
+    checklist?.items.some((item) => item.key === 'four_eyes' && !item.ok) ??
+    o.invited_by === staffId;
   const panel = checklist ? approvalPanel(checklist) : '';
   let actions = '';
   if (canChange && o.status === 'signed') {
@@ -347,7 +388,7 @@ export function onboardingDetail(
       panel +
       (blocked
         ? ''
-        : o.invited_by === staffId
+        : fourEyesBlocked
           ? '<p class="panel">You invited this company, so another admin approves it.</p>'
           : fresh
             ? `<form method="post" action="${path}/approve" class="actions">
