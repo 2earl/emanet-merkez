@@ -20,6 +20,7 @@ import type {
   ReviewItem,
   MerkezRole,
   UninvoicedRow,
+  PayoutChangeRow,
 } from './core';
 import { icon, scene, type IconName } from './icons';
 import { DOCUMENT_KIND, TAX_CLASS } from './tax-labels';
@@ -27,6 +28,7 @@ import { currentLocale, languageSwitcher } from './i18n';
 import { dateText, dateTimeText, isoTurkey } from './dates';
 import { DELIVERY_CHECKS, type Queue, type QueueKey } from './core';
 import { turnLabel } from './pages-journey';
+import { payoutChangePanel } from './pages-requests';
 import { describeJobIssue, describeOpsEvent, type DiagnosticInfo } from './system-diagnostics';
 
 /**
@@ -1503,6 +1505,8 @@ export function agentDetail(
   vetting = '',
   /** An application not yet active: the way in (src/pages-journey.ts) replaces the checks below. */
   journey: string | null = null,
+  /** A new IBAN or way of being paid the agent asked for, still to decide. */
+  change: PayoutChangeRow | null = null,
 ): string {
   const path = `/agents/${a.user_id}`;
   const check =
@@ -1611,6 +1615,7 @@ export function agentDetail(
        <dt>Deliveries</dt><dd translate="no">${String(a.deliveries)}</dd>
        <dt>Strikes</dt><dd translate="no">${String(a.strikes)}</dd>
      </dl></div>
+     ${payoutChangePanel(change, canChange, fresh)}
      ${journey ?? ''}
      ${vetting}
      ${journey === null ? kycList(a, checks) : ''}

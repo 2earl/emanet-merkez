@@ -711,6 +711,22 @@ export interface AgentDocument {
   request_id?: string | null;
 }
 
+/** An active agent's request to be paid elsewhere or otherwise; null: that part stays. */
+export interface PayoutChangeRow {
+  id: string;
+  agent_id: string;
+  iban: string | null;
+  tax_class: string | null;
+  vkn: string | null;
+  created_at: number;
+  legal_name: string | null;
+  current_iban: string | null;
+  current_tax_class: string;
+  current_vkn: string | null;
+  /** Payouts ordered to the present IBAN and not sent yet: a new IBAN waits for them. */
+  payouts_in_flight: number;
+}
+
 /** One thing staff asked an agent for. */
 export interface AgentRequest {
   id: string;
@@ -1333,6 +1349,14 @@ export interface ControlApi {
   ): Promise<Result<null>>;
   /** Verifies only the IBAN the staff member checked: iban_changed if the agent changed it since. */
   verifyIban(staffId: string, agentId: string, iban: string): Promise<Result<null>>;
+  /** Changes of IBAN or tax details agents asked for, still to decide; null: everyone's. */
+  payoutChanges(agentId: string | null): Promise<Result<PayoutChangeRow[]>>;
+  /** Approving a new IBAN says staff checked whose it is; a refusal needs a note (5–300). */
+  decidePayoutChange(
+    staffId: string,
+    changeId: string,
+    decision: { approve: boolean; note?: string },
+  ): Promise<Result<unknown>>;
   reviewQueue(limit?: number): Promise<Result<ReviewItem[]>>;
   review(id: string): Promise<Result<ReviewDetail>>;
   resolveIdentity(

@@ -446,7 +446,7 @@ ${table(
 <ul>
 <li>Ödeme tutarı, teslim onaylandığı anda geçerli olan <strong>ödeme kuralından</strong> hesaplanır (ücretin bir yüzdesi veya sabit tutar; alt ve üst sınırla). Bir araçta birden fazla dosya varsa görevliye en yüksek ücret üzerinden bir kez ödenir. Ödeme, o dosyanın faturası ödenince ya da aynı teslimin ödenen faturaları ödemeyi karşılayınca hazır olur: görevli en yavaş kurumu beklemez.</li>
 <li>Görevlinin vergi sınıfına göre belge, KDV ve stopaj belirlenir: mükellef olmayana gider pusulası ve {{withholding_non_taxpayer_bp}} stopaj, serbest meslek erbabına e-SMM ve {{withholding_professional_bp}}; KDV mükellefi görevli ücrete {{agent_kdv_bp}} KDV ekler ve belgesi girilmeden ödenmez. Ayrıntı: Mali müşavirin ayı.</li>
-<li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Görevli IBAN’ını değiştirirse doğrulama düşer.</li>
+<li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Etkin bir görevli IBAN’ını ya da ödeme şeklini kendi başına değiştiremez: talebi <strong>Bugün</strong> sayfasına düşer. Görevliyi kayıtlı numarasından arayın, IBAN’ın onun adına olduğunu kontrol edin, sonra görevli sayfasında onaylayın ya da gerekçesiyle reddedin. Karara kadar ödemeler eski bilgilerle sürer.</li>
 <li>{{dual_approval_kurus}} ve üzeri ödemelerde talimatı veren ile onaylayan farklı iki yönetici olmalıdır.</li>
 <li>Banka havalesi yapıldıktan sonra dekont numarasıyla “gönderildi” işaretlenir; görevliye e-posta gider.</li>
 </ul>
@@ -462,7 +462,7 @@ ${note('Kayıtlar çift taraflıdır: her fatura, tahsilat ve ödeme büyük def
 <ul>
 <li>The amount comes from the <strong>payout rule</strong> in force when the delivery is confirmed (a share of the fee or a fixed amount, with a floor and a ceiling). When a vehicle has several cases, the agent is paid once, on the highest fee. The payout is ready when the invoice of that case is paid, or as soon as the paid invoices of the same delivery cover it: the agent doesn’t wait for the slowest partner.</li>
 <li>The agent’s tax class decides the document, the VAT and the withholding: a gider pusulası and {{withholding_non_taxpayer_bp}} for someone not registered, an e-SMM and {{withholding_professional_bp}} for a profession; an agent registered for VAT adds {{agent_kdv_bp}} VAT and isn’t paid before their document is entered. More in The accountant’s month.</li>
-<li>Money goes only to an IBAN staff have verified. If the agent changes the IBAN, the verification lapses.</li>
+<li>Money goes only to an IBAN staff have verified. An active agent can’t change their IBAN or way of being paid alone: the request comes up on <strong>Today</strong>. Call the agent on the number on file, check the IBAN is in their name, then approve it on the agent’s page or refuse it with a reason. Until then payments go on under the old details.</li>
 <li>For payouts of {{dual_approval_kurus}} or more, the admin who orders and the admin who approves must be two different people.</li>
 <li>After the bank transfer, the payout is marked sent with the bank’s reference, and the agent is mailed.</li>
 </ul>

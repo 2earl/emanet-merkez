@@ -540,6 +540,21 @@ export class ControlApi extends WorkerEntrypoint {
     a.iban_verified = 1;
     return ok(null);
   }
+  async payoutChanges(id) {
+    return ok((s.payoutChanges ??= [{ id: 'pc-1', agent_id: 'agent-1', iban: 'TR320010009999901234567890', tax_class: 'professional',
+      vkn: '1234567890', created_at: now() - 3600, legal_name: 'Ali Veli', current_iban: 'TR330006100519786457841326',
+      current_tax_class: 'non_taxpayer', current_vkn: null, payouts_in_flight: 0 }])
+      .filter((r) => (id === null || r.agent_id === id) && s.agents.some((a) => a.user_id === r.agent_id)));
+  }
+  async decidePayoutChange(staffId, id, decision) {
+    log('decidePayoutChange', [staffId, id, decision]);
+    const r = (s.payoutChanges ?? []).find((x) => x.id === id);
+    if (!r) return fail('payout_change_not_pending');
+    if (!decision.approve && (decision.note ?? '').trim().length < 5) return fail('invalid_reason');
+    if (decision.approve && r.payouts_in_flight > 0) return fail('payouts_in_flight');
+    s.payoutChanges = s.payoutChanges.filter((x) => x !== r);
+    return ok(null);
+  }
   async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail), plate: r.claim?.plate ?? r.case?.vehicle_snapshot.plate ?? null }))); }
   async review(id) { const r = s.reviews.get(id); return r ? ok(r) : fail('not_found'); }
   async vehicleCounts() {
