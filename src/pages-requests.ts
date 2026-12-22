@@ -319,39 +319,106 @@ export function archiveList(
   term: string,
   noticeText: string | null,
 ): string {
+  const sealedCount = list.filter((a) => !a.purged_at).length;
+  const purgedCount = list.filter((a) => Boolean(a.purged_at)).length;
+  const totalFiles = list.reduce((sum, a) => sum + a.files.length, 0);
+  const pendingFiles = list.reduce((sum, a) => sum + a.files_pending, 0);
   const rows = list
-    .map(
-      (a) => `<tr>
-        <td>${day(a.archived_at)}</td>
-        <td><a href="/privacy/archive/${attr(a.id)}"><code>${esc(a.subject_ref.slice(0, 13))}…</code></a></td>
+    .map((a) => {
+      const destroyed = Boolean(a.purged_at);
+      return `<tr data-archive-state="${destroyed ? 'destroyed' : 'sealed'}">
+        <td class="audit-when">${day(a.archived_at)}</td>
+        <td><div class="audit-id-row"><a class="audit-id-link" href="/privacy/archive/${attr(a.id)}" translate="no" title="${attr(a.subject_ref)}">${esc(a.subject_ref.slice(0, 13))}…</a>${copyBtn(a.subject_ref)}</div></td>
         <td>${esc(a.reason)}</td>
-        <td>${esc(a.archived_by === 'system' ? L('Account deleted at login', 'Hesap login’de silindi') : L('An admin', 'Yönetici'))}</td>
-        <td>${String(a.files.length)}${a.files_pending > 0 ? ` <span class="status pending">+${String(a.files_pending)} ${esc(L('being sealed', 'mühürleniyor'))}</span>` : ''}</td>
-        <td>${String(a.views)}${a.last_viewed_at ? ` · ${day(a.last_viewed_at)}` : ''}</td>
-        <td>${a.purged_at ? `<span class="status expired">${esc(L('Destroyed', 'Yok edildi'))} ${day(a.purged_at)}</span>` : day(a.purge_at)}</td>
-      </tr>`,
-    )
+        <td><span class="kv-pill">${esc(a.archived_by === 'system' ? L('Account deleted at login', 'Hesap login’de silindi') : L('An admin', 'Yönetici'))}</span></td>
+        <td class="num">${String(a.files.length)}${a.files_pending > 0 ? ` <span class="status pending">+${String(a.files_pending)} ${esc(L('being sealed', 'mühürleniyor'))}</span>` : ''}</td>
+        <td class="num">${String(a.views)}${a.last_viewed_at ? ` <span class="hint">· ${day(a.last_viewed_at)}</span>` : ''}</td>
+        <td>${destroyed ? `<span class="status expired">${esc(L('Destroyed', 'Yok edildi'))} · ${day(a.purged_at)}</span>` : `<span class="status active">${esc(L('Sealed', 'Mühürlü'))}</span> <span class="hint">${day(a.purge_at)}</span>`}</td>
+        <td class="num"><a class="button secondary" href="/privacy/archive/${attr(a.id)}">${esc(destroyed ? L('View', 'Gör') : L('Open', 'İncele'))}</a></td>
+      </tr>`;
+    })
     .join('');
+  const filterChips =
+    list.length > 0
+      ? `<div class="chip-bar" data-archive-filters>
+          <button type="button" class="chip is-active" data-archive-filter="all">${esc(L('All', 'Tümü'))} <span>${String(list.length)}</span></button>
+          <button type="button" class="chip" data-archive-filter="sealed">${esc(L('Sealed', 'Aktif mühürlü'))} <span>${String(sealedCount)}</span></button>
+          <button type="button" class="chip" data-archive-filter="destroyed">${esc(L('Destroyed', 'Yok edilen'))} <span>${String(purgedCount)}</span></button>
+        </div>`
+      : '';
   return layout(
     L('Sealed archive', 'Mühürlü arşiv'),
     { ...nav, current: 'privacy' },
     `${notice(noticeText)}
-     ${crumbs([`<a href="/privacy">Privacy</a>`, `<span translate="no">${esc(L('Sealed archive', 'Mühürlü arşiv'))}</span>`])}
      <div translate="no">
-       <h1>${esc(L('Sealed archive', 'Mühürlü arşiv'))}</h1>
-       <p class="lede">${esc(L('What was erased, kept encrypted for a fixed time to answer a court, an authority or a claim. This list names nobody. Opening a record needs a written reason and is recorded.', 'Silinen veriler; mahkemeye, kuruma ya da bir uyuşmazlığa yanıt verebilmek için belirli bir süre şifreli saklanır. Bu liste kimsenin adını göstermez. Bir kaydı açmak yazılı gerekçe ister ve kaydedilir.'))}</p>
-       <form method="get" action="/privacy/archive" class="inline">
-         <label><span class="sr">${esc(L('Find', 'Bul'))}</span><input name="q" maxlength="254" value="${attr(term)}" autocomplete="off" size="38"></label>
-         <button type="submit">${esc(L('Find', 'Bul'))}</button>
-         ${term ? `<a href="/privacy/archive">${esc(L('Show all', 'Tümünü göster'))}</a>` : ''}
-       </form>
-       <p class="hint">${esc(L('Search by the account ID, the archive ID, or the email address the person had (matched by a keyed hash; the address itself isn’t stored here).', 'Hesap kimliği, arşiv kimliği ya da kişinin o zamanki e-posta adresi ile arayın (anahtarlı özetle eşleştirilir; adresin kendisi burada saklanmaz).'))}</p>
-       ${
-         list.length === 0
-           ? `<p class="panel">${esc(term ? L('No archived record matches.', 'Eşleşen arşiv kaydı yok.') : L('Nothing has been erased yet.', 'Henüz silinen bir kayıt yok.'))}</p>`
-           : `<div class="table-wrap"><table><thead><tr><th>${esc(L('Erased', 'Silindi'))}</th><th>${esc(L('Account', 'Hesap'))}</th><th>${esc(L('Ground', 'Gerekçe'))}</th><th>${esc(L('By', 'Kim'))}</th><th>${esc(L('Files', 'Dosya'))}</th><th>${esc(L('Opened', 'Açılma'))}</th><th>${esc(L('Destroyed on', 'Yok edilme'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-       }
-       <p class="hint"><a href="/guide/erasure">${esc(L('Handbook: erasure and the sealed archive', 'El kitabı: silme ve mühürlü arşiv'))}</a></p>
+       ${pageHead({
+         above: crumbs([
+           `<a href="/privacy">${esc(L('Privacy', 'Gizlilik'))}</a>`,
+           esc(L('Sealed archive', 'Mühürlü arşiv')),
+         ]),
+         title: esc(L('Sealed archive', 'Mühürlü arşiv')),
+         lede: esc(
+           L(
+             'Erased records kept encrypted for a fixed statutory period to answer a court, authority, or legal dispute. This list names nobody; every opening requires a written reason, is logged, and notifies staff.',
+             'Silinen veriler; mahkemeye, resmi kuruma ya da olası bir uyuşmazlığa yanıt verebilmek için yasal süre boyunca şifreli saklanır. Bu liste kimsenin adını göstermez; her açılış yazılı gerekçe gerektirir, denetim kaydına yazılır ve ekibe bildirilir.',
+           ),
+         ),
+         actions: `<a class="button secondary" href="/guide/erasure">${icon('guide')}<span>${esc(L('Handbook: erasure & archive', 'El kitabı: silme ve arşiv'))}</span></a>`,
+       })}
+       ${stats([
+         stat({
+           label: esc(L('Total records', 'Toplam kayıt')),
+           value: String(list.length),
+           tone: 'info',
+           icon: icon('lock'),
+         }),
+         stat({
+           label: esc(L('Actively sealed', 'Aktif mühürlü')),
+           value: String(sealedCount),
+           tone: sealedCount > 0 ? 'good' : 'quiet',
+           icon: icon('check'),
+         }),
+         stat({
+           label: esc(L('Sealed files', 'Mühürlü dosya')),
+           value: String(totalFiles),
+           ...(pendingFiles > 0
+             ? {
+                 note: esc(
+                   L(`${String(pendingFiles)} sealing`, `${String(pendingFiles)} mühürleniyor`),
+                 ),
+               }
+             : {}),
+           tone: pendingFiles > 0 ? 'wait' : 'quiet',
+           icon: icon('file'),
+         }),
+         stat({
+           label: esc(L('Destroyed', 'Yok edilen')),
+           value: String(purgedCount),
+           tone: 'quiet',
+           icon: icon('clock'),
+         }),
+       ])}
+       ${card({
+         title: esc(L('Search sealed archive', 'Mühürlü arşivde ara')),
+         body: `<form method="get" action="/privacy/archive" class="archive-search-form">
+           <label class="archive-search-field">
+             <span class="sr">${esc(L('Find', 'Bul'))}</span>
+             <input name="q" maxlength="254" value="${attr(term)}" autocomplete="off" translate="no" placeholder="${attr(L('Account ID, archive ID, or previous email address…', 'Hesap kimliği, arşiv kimliği veya önceki e-posta adresi…'))}">
+           </label>
+           <button type="submit">${esc(L('Find', 'Ara'))}</button>
+           ${term ? `<a class="button secondary" href="/privacy/archive">${esc(L('Show all', 'Tümünü göster'))}</a>` : ''}
+         </form>
+         <p class="hint archive-search-hint">${esc(L('Email addresses are matched via a keyed hash — the address itself is never stored in the archive index.', 'E-posta adresleri anahtarlı özetle eşleştirilir — adresin kendisi arşiv dizininde saklanmaz.'))}</p>`,
+       })}
+       ${card({
+         title: esc(L('Archive records', 'Arşiv kayıtları')),
+         count: String(list.length),
+         flush: true,
+         body:
+           list.length === 0
+             ? `<div class="panel empty"><p>${esc(term ? L('No archived record matches your search.', 'Aramanızla eşleşen arşiv kaydı bulunamadı.') : L('Nothing has been erased yet.', 'Henüz silinen bir kayıt yok.'))}</p></div>`
+             : `${filterChips}<div class="table-wrap"><table data-archive-table><thead><tr><th>${esc(L('Erased', 'Silindi'))}</th><th>${esc(L('Account', 'Hesap'))}</th><th>${esc(L('Ground', 'Gerekçe'))}</th><th>${esc(L('By', 'Kim'))}</th><th class="num">${esc(L('Files', 'Dosya'))}</th><th class="num">${esc(L('Opened', 'Açılma'))}</th><th>${esc(L('Status & destruction', 'Durum ve yok edilme'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
+       })}
      </div>`,
   );
 }
@@ -367,61 +434,87 @@ export function archiveDetail(
   const path = `/privacy/archive/${a.id}`;
   const gone = a.purged_at !== null;
   const reason = (id: string) =>
-    `<label>${esc(L('Why you are opening it (case or letter number, who asked)', 'Neden açıyorsunuz (dosya ya da yazı numarası, kim istedi)'))} <input name="reason" required minlength="10" maxlength="300" autocomplete="off" id="${id}"></label>`;
+    `<label>${esc(L('Why you are opening it (case or letter number, who asked)', 'Neden açıyorsunuz (dosya ya da yazı numarası, kim istedi)'))} <input name="reason" required minlength="10" maxlength="300" autocomplete="off" id="${id}" translate="no" placeholder="${attr(L('e.g. Court request 2026/123 — Ankara 4th Civil Court', 'Örn. Mahkeme müzekkeresi 2026/123 — Ankara 4. Asliye Hukuk'))}"></label>`;
   const open = gone
-    ? `<p class="panel">${esc(L('This record’s time ended and its content was destroyed. Only this line remains.', 'Bu kaydın süresi doldu ve içeriği yok edildi. Yalnızca bu satır kaldı.'))}</p>`
+    ? card({
+        title: esc(L('Content destroyed', 'İçerik yok edildi')),
+        body: `<p>${esc(L('This record’s retention period ended and its encrypted content was permanently destroyed. Only the audit metadata remains.', 'Bu kaydın saklama süresi doldu ve şifreli içeriği kalıcı olarak yok edildi. Yalnızca denetim üstverisi kaldı.'))}</p>`,
+      })
     : !fresh
-      ? confirmFirst(path)
-      : `<form method="post" action="${path}/download" class="stack panel">
-           <h2>${icon('download')}<span>${esc(L('Download the record as plain text', 'Kaydı düz metin olarak indir'))}</span></h2>
-           ${reason('why-record')}
-           <p class="hint">${esc(L('Your name, the time and this reason are written to the audit log before the file is made. Keep the download only as long as the matter needs, then delete it.', 'Dosya oluşturulmadan önce adınız, zaman ve bu gerekçe denetim kaydına yazılır. İndirdiğiniz dosyayı yalnızca iş gerektirdiği sürece saklayın, sonra silin.'))}</p>
-           <div><button type="submit">${esc(L('Open and download', 'Aç ve indir'))}</button></div>
-         </form>
-         ${
-           a.files.length === 0
-             ? ''
-             : `<div class="panel"><h2>${icon('file')}<span>${esc(L('Sealed files', 'Mühürlü dosyalar'))}</span></h2>
-                  ${a.files
-                    .map(
-                      (f, i) => `<form method="post" action="${path}/file" class="stack ask-row">
-                        <input type="hidden" name="ref" value="${attr(f.ref)}">
-                        <p><strong>${esc(L(...(DOCUMENT_NAME[f.name] ?? [f.name, f.name])))}</strong> <span class="hint">${esc(f.type)} · ${size(f.size)}</span></p>
-                        ${reason(`why-file-${String(i)}`)}
-                        <div><button class="secondary" type="submit">${esc(L('Open and download the file', 'Dosyayı aç ve indir'))}</button></div>
-                      </form>`,
-                    )
-                    .join('')}
-                </div>`
-         }
-         ${a.files_pending > 0 ? `<p class="hint">${esc(L(`${String(a.files_pending)} file(s) are still being sealed; they appear here within ten minutes.`, `${String(a.files_pending)} dosya hâlâ mühürleniyor; on dakika içinde burada görünür.`))}</p>` : ''}`;
+      ? card({
+          title: esc(L('Re-authentication required', 'Yeniden doğrulama gerekiyor')),
+          body: confirmFirst(path),
+        })
+      : `${card({
+          title: esc(L('Download record as plain text', 'Kaydı düz metin olarak indir')),
+          body: `<form method="post" action="${path}/download" class="stack">
+            ${reason('why-record')}
+            <p class="hint">${esc(L('Your name, timestamp, and reason are logged to the immutable audit log and emailed to staff before the file is generated. Delete the downloaded copy once the matter is resolved.', 'Dosya oluşturulmadan önce adınız, zaman ve bu gerekçe değiştirilemez denetim kaydına yazılır ve ekibe e-postayla bildirilir. İşlem bitince indirilen kopyayı silin.'))}</p>
+            <div><button type="submit">${icon('download')}<span>${esc(L('Open and download', 'Aç ve indir'))}</span></button></div>
+          </form>`,
+        })}
+        ${
+          a.files.length === 0
+            ? ''
+            : card({
+                title: esc(L('Sealed files', 'Mühürlü dosyalar')),
+                count: String(a.files.length),
+                body: a.files
+                  .map(
+                    (f, i) => `<form method="post" action="${path}/file" class="stack ask-row">
+                      <input type="hidden" name="ref" value="${attr(f.ref)}">
+                      <p><strong>${esc(L(...(DOCUMENT_NAME[f.name] ?? [f.name, f.name])))}</strong> <span class="hint">${esc(f.type)} · ${size(f.size)}</span></p>
+                      ${reason(`why-file-${String(i)}`)}
+                      <div><button class="secondary" type="submit">${icon('download')}<span>${esc(L('Open and download file', 'Dosyayı aç ve indir'))}</span></button></div>
+                    </form>`,
+                  )
+                  .join(''),
+              })
+        }
+        ${a.files_pending > 0 ? `<p class="hint">${esc(L(`${String(a.files_pending)} file(s) are still being sealed; they appear here within ten minutes.`, `${String(a.files_pending)} dosya hâlâ mühürleniyor; on dakika içinde burada görünür.`))}</p>` : ''}`;
   const log =
     views.length === 0
-      ? `<p class="hint">${esc(L('Nobody has opened this record.', 'Bu kaydı kimse açmadı.'))}</p>`
+      ? `<p class="hint">${esc(L('Nobody has opened this record.', 'Bu kaydı henüz kimse açmadı.'))}</p>`
       : `<div class="table-wrap"><table><thead><tr><th>${esc(L('When', 'Ne zaman'))}</th><th>${esc(L('Who', 'Kim'))}</th><th>${esc(L('What', 'Ne'))}</th><th>${esc(L('Why', 'Neden'))}</th></tr></thead><tbody>${views
           .map(
             (v) =>
-              `<tr><td>${moment(v.viewed_at)}</td><td><code>${esc(v.staff_id.slice(0, 13))}</code></td><td>${esc(v.what === 'file' ? L('A file', 'Dosya') : L('The record', 'Kayıt'))}</td><td>${esc(v.reason)}</td></tr>`,
+              `<tr><td>${moment(v.viewed_at)}</td><td><code>${esc(v.staff_id.slice(0, 13))}</code></td><td><span class="kv-pill">${esc(v.what === 'file' ? L('File', 'Dosya') : L('Record', 'Kayıt'))}</span></td><td>${esc(v.reason)}</td></tr>`,
           )
           .join('')}</tbody></table></div>`;
+  const sidebar = card({
+    title: esc(L('Record metadata', 'Kayıt bilgileri')),
+    body: `<dl class="partner-kv">
+      <div class="partner-kv-item"><dt>${esc(L('Archive ID', 'Arşiv kimliği'))}</dt><dd class="kv-copy-row"><code class="kv-code">${esc(a.id)}</code>${copyBtn(a.id)}</dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('Account ID', 'Hesap kimliği'))}</dt><dd class="kv-copy-row"><code class="kv-code">${esc(a.subject_ref)}</code>${copyBtn(a.subject_ref)}</dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('Erased', 'Silindi'))}</dt><dd>${moment(a.archived_at)}</dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('Ground', 'Gerekçe'))}</dt><dd>${esc(a.reason)}</dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('By', 'Kim'))}</dt><dd><code class="kv-code">${esc(a.archived_by)}</code></dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('Request', 'Talep'))}</dt><dd class="kv-copy-row">${a.request_id ? `<code class="kv-code">${esc(a.request_id)}</code>${copyBtn(a.request_id)}` : '<span class="hint">—</span>'}</dd></div>
+      <div class="partner-kv-item"><dt>${esc(L('Destroyed on', 'Yok edilme tarihi'))}</dt><dd>${gone ? `<span class="status expired">${esc(L('Destroyed', 'Yok edildi'))} · ${day(a.purged_at)}</span>` : day(a.purge_at)}</dd></div>
+    </dl>`,
+  });
   return layout(
     L('Sealed record', 'Mühürlü kayıt'),
     { ...nav, current: 'privacy' },
-    `${notice(noticeText)}${crumbs([`<a href="/privacy">Privacy</a>`, `<a href="/privacy/archive" translate="no">${esc(L('Sealed archive', 'Mühürlü arşiv'))}</a>`, `<code translate="no">${esc(a.id.slice(0, 13))}</code>`])}
-     <div translate="no"><h1>${esc(L('Sealed record', 'Mühürlü kayıt'))}</h1></div>
-     ${error(errorText)}
+    `${notice(noticeText)}
      <div translate="no">
-       <div class="panel"><dl class="facts">
-         <dt>${esc(L('Account ID', 'Hesap kimliği'))}</dt><dd><code>${esc(a.subject_ref)}</code>${copyBtn(a.subject_ref)}</dd>
-         <dt>${esc(L('Erased', 'Silindi'))}</dt><dd>${moment(a.archived_at)}</dd>
-         <dt>${esc(L('Ground', 'Gerekçe'))}</dt><dd>${esc(a.reason)}</dd>
-         <dt>${esc(L('By', 'Kim'))}</dt><dd><code>${esc(a.archived_by)}</code></dd>
-         <dt>${esc(L('Request', 'Talep'))}</dt><dd>${a.request_id ? `<code>${esc(a.request_id)}</code>${copyBtn(a.request_id)}` : '—'}</dd>
-         <dt>${esc(L('Content is destroyed on', 'İçerik şu tarihte yok edilir'))}</dt><dd>${day(a.purge_at)}</dd>
-       </dl></div>
-       ${open}
-       <h2>${esc(L('Who opened it', 'Kim açtı'))}</h2>
-       ${log}
+       ${pageHead({
+         above: crumbs([
+           `<a href="/privacy">${esc(L('Privacy', 'Gizlilik'))}</a>`,
+           `<a href="/privacy/archive">${esc(L('Sealed archive', 'Mühürlü arşiv'))}</a>`,
+           `<code>${esc(a.id.slice(0, 13))}</code>`,
+         ]),
+         title: esc(L('Sealed record', 'Mühürlü kayıt')),
+         badge: gone
+           ? `<span class="status expired">${esc(L('Destroyed', 'Yok edildi'))}</span>`
+           : `<span class="status active">${esc(L('Sealed', 'Mühürlü'))}</span>`,
+       })}
+       ${error(errorText)}
+       ${split(
+         `${open}${card({ title: esc(L('Access history (Who opened it)', 'Erişim geçmişi (Kim açtı)')), count: String(views.length), flush: views.length > 0, body: log })}`,
+         sidebar,
+         true,
+       )}
      </div>`,
   );
 }
