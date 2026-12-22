@@ -654,8 +654,8 @@ const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
 /** Minutes or hours, for how soon after claiming an agent reported a sighting. */
 function span(seconds: number): string {
   const minutes = Math.round(seconds / 60);
-  if (minutes < 90) return data(`${String(minutes)} min`);
-  return data(`${(seconds / 3600).toFixed(1)} h`);
+  if (minutes < 90) return data(`${String(minutes)} ${L('min', 'dk')}`);
+  return data(`${(seconds / 3600).toFixed(1)} ${L('h', 'sa')}`);
 }
 
 const metres = (m: number) => data(m < 1000 ? `${String(m)} m` : `${(m / 1000).toFixed(1)} km`);
