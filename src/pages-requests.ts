@@ -1064,42 +1064,42 @@ const BUILT_IN: {
   {
     key: 'looking',
     label: ['We are looking into it', 'İnceliyoruz'],
-    text: 'Merhaba,\n\nMesajınızı aldık ve inceliyoruz. Sonucu buradan bildireceğiz.\n\n2earl Destek',
+    text: 'Merhaba,\n\nMesajınızı aldık ve inceliyoruz. Sonucu buradan bildireceğiz.\n\nEmanet Destek',
   },
   {
     key: 'payment-when',
     label: ['When a payment arrives', 'Ödeme ne zaman gelir'],
     for: 'agent',
-    text: 'Merhaba,\n\nÖdemeniz, araç yediemine teslim edildikten ve alacaklı ödemesini yaptıktan sonra adınıza kayıtlı IBAN’a gönderilir. Güncel durumu Emanet Saha’da Kazançlar bölümünde görebilirsiniz; her ödemenin özeti oradan indirilebilir.\n\n2earl Destek',
+    text: 'Merhaba,\n\nÖdemeniz, araç yediemine teslim edildikten ve alacaklı ödemesini yaptıktan sonra adınıza kayıtlı IBAN’a gönderilir. Güncel durumu Emanet Saha’da Kazançlar bölümünde görebilirsiniz; her ödemenin özeti oradan indirilebilir.\n\nEmanet Destek',
   },
   {
     key: 'documents',
     label: ['A document is missing or unreadable', 'Belge eksik ya da okunmuyor'],
     for: 'agent',
-    text: 'Merhaba,\n\nTeslimi onaylayabilmemiz için çekici tutanağı ve yediemin makbuzunun, plaka ve şasi numarası okunacak şekilde çekilmiş fotoğraflarına ihtiyacımız var. Lütfen İşlerim bölümünden aracı açıp belgeleri yeniden yükleyin.\n\n2earl Destek',
+    text: 'Merhaba,\n\nTeslimi onaylayabilmemiz için çekici tutanağı ve yediemin makbuzunun, plaka ve şasi numarası okunacak şekilde çekilmiş fotoğraflarına ihtiyacımız var. Lütfen İşlerim bölümünden aracı açıp belgeleri yeniden yükleyin.\n\nEmanet Destek',
   },
   {
     key: 'application',
     label: ['Where an application stands', 'Başvuru ne durumda'],
     for: 'agent',
-    text: 'Merhaba,\n\nBaşvurunuz bize ulaştı. Sıradaki adım kısa bir görüntülü görüşme: sizi kayıtlı cep telefonunuzdan arayacağız. Görüşmede T.C. kimlik kartınızı ve IBAN’ın adınıza olduğunu gösteren banka uygulamanızı hazır bulundurun.\n\n2earl Destek',
+    text: 'Merhaba,\n\nBaşvurunuz bize ulaştı. Sıradaki adım kısa bir görüntülü görüşme: sizi kayıtlı cep telefonunuzdan arayacağız. Görüşmede T.C. kimlik kartınızı ve IBAN’ın adınıza olduğunu gösteren banka uygulamanızı hazır bulundurun.\n\nEmanet Destek',
   },
   {
     key: 'e-invoice',
     label: ['The e-invoice', 'e-Fatura'],
     for: 'partner',
-    text: 'Merhaba,\n\nResmî fatura e-Fatura sistemi üzerinden muhasebenize iletilir. Emanet Kurumsal’daki Faturalar sayfası faturalanan araçları listeler; aynı listeyi CSV olarak indirebilirsiniz. e-Fatura size ulaşmadıysa fatura numarasını yazın, kontrol edelim.\n\n2earl Destek',
+    text: 'Merhaba,\n\nResmî fatura e-Fatura sistemi üzerinden muhasebenize iletilir. Emanet Kurumsal’daki Faturalar sayfası faturalanan araçları listeler; aynı listeyi CSV olarak indirebilirsiniz. e-Fatura size ulaşmadıysa fatura numarasını yazın, kontrol edelim.\n\nEmanet Destek',
   },
   {
     key: 'case-status',
     label: ['Where a case stands', 'Dosya ne durumda'],
     for: 'partner',
-    text: 'Merhaba,\n\nDosyanın güncel aşamasını ve olanların zaman çizelgesini Emanet Kurumsal’da dosya sayfasında görebilirsiniz. Araç yediemine teslim edildiğinde tutanaklar aynı sayfaya eklenir ve sisteminize bildirim gider.\n\n2earl Destek',
+    text: 'Merhaba,\n\nDosyanın güncel aşamasını ve olanların zaman çizelgesini Emanet Kurumsal’da dosya sayfasında görebilirsiniz. Araç yediemine teslim edildiğinde tutanaklar aynı sayfaya eklenir ve sisteminize bildirim gider.\n\nEmanet Destek',
   },
   {
     key: 'solved',
     label: ['Solved, closing', 'Çözüldü, kapatıyoruz'],
-    text: 'Merhaba,\n\nKonu çözüldüğü için bu mesajı kapatıyoruz. Başka bir sorunuz olursa 30 gün içinde buradan yanıt yazarak yeniden açabilirsiniz.\n\n2earl Destek',
+    text: 'Merhaba,\n\nKonu çözüldüğü için bu mesajı kapatıyoruz. Başka bir sorunuz olursa 30 gün içinde buradan yanıt yazarak yeniden açabilirsiniz.\n\nEmanet Destek',
   },
 ];
 
@@ -1218,7 +1218,7 @@ export function supportThread(
     .map((m) => {
       const label =
         m.author_kind === 'staff'
-          ? L('2earl', '2earl')
+          ? L('Emanet', 'Emanet')
           : m.author_kind === 'note'
             ? L('Internal note', 'İç not')
             : who(t.ticket.requester_kind);

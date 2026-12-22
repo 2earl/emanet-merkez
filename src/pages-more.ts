@@ -107,8 +107,8 @@ export function settingsPage(
         provider?.details[key] ??
         (key === 'email' ? 'iletisim@emanet.dev' : ''),
     );
-  const providerSection = `<section id="g-company" class="setting-group"><h2>${icon('onboarding')}<span>2earl’s company details</span></h2>
-     <p class="hint">The agreement companies accept names 2earl with these details. Until they are set, companies can read the agreement but not accept it. A change applies to agreements accepted from now on; accepted ones keep their text.</p>
+  const providerSection = `<section id="g-company" class="setting-group"><h2>${icon('onboarding')}<span>Our company details</span></h2>
+     <p class="hint">The agreement companies accept names us with these details. Until they are set, companies can read the agreement but not accept it. A change applies to agreements accepted from now on; accepted ones keep their text.</p>
      ${provider ? '' : '<p class="error">Not set yet: no company can accept the agreement.</p>'}
      ${
        act
@@ -147,7 +147,7 @@ export function settingsPage(
     ],
   };
   const mailSection = `<section id="g-mail" class="setting-group" translate="no"><h2>${icon('mail')}<span>${esc(L('Where emails go', 'E-postalar nereye gider'))}</span></h2>
-     <p class="hint">${esc(L('Emanet emails 2earl’s teams at these addresses. Use a shared team address, not one person’s, so nothing waits on someone’s holiday. A change is recorded in the audit log.', 'Emanet, 2earl ekiplerine bu adreslerden e-posta gönderir. Bir kişinin değil, ekibin ortak adresini kullanın; kimsenin izni yüzünden bir şey beklemesin. Her değişiklik denetim kaydına işlenir.'))}</p>
+     <p class="hint">${esc(L('Emanet emails our teams at these addresses. Use a shared team address, not one person’s, so nothing waits on someone’s holiday. A change is recorded in the audit log.', 'Emanet, ekiplerimize bu adreslerden e-posta gönderir. Bir kişinin değil, ekibin ortak adresini kullanın; kimsenin izni yüzünden bir şey beklemesin. Her değişiklik denetim kaydına işlenir.'))}</p>
      <div class="settings-form">${routes
        .map((r) => {
          const [name, help] = routeName[r.key];

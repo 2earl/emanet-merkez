@@ -143,11 +143,11 @@ export function vettingPanel(
 const CHECK_TEXT: Record<string, { en: [string, string]; tr: [string, string]; href?: string }> = {
   company_details: {
     en: [
-      '2earl’s company details are set',
+      'Our company details are set',
       'The agreement names the company with them. Settings → Company details.',
     ],
     tr: [
-      '2earl şirket bilgileri girildi',
+      'Şirket bilgilerimiz girildi',
       'Sözleşme şirketi bu bilgilerle tanımlar. Ayarlar → Şirket bilgileri.',
     ],
     href: '/settings#g-company',
@@ -656,7 +656,7 @@ export function payoutDocumentPage(
         ${d.document_no ? '' : `<p class="hint no-print">Taslak: numara ve tarih, “Hazırla ve e-postayla gönder” düğmesine basıldığında veya ödeme gönderildi olarak işaretlendiğinde otomatik atanır ve görevliye e-postayla iletilir.</p>`}
         <div class="doc-parties">
           <section><h2>Düzenleyen (hizmeti alan)</h2>
-            ${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">2earl’in şirket bilgileri Ayarlar’da girilmemiş.</p>'}</section>
+            ${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">Şirket bilgilerimiz Ayarlar’da girilmemiş.</p>'}</section>
           <section><h2>İşi yapan</h2>
             <p>${esc(d.agent.name ?? '—')}<br>T.C. kimlik no: ${esc(d.agent.tckn ?? '— (eksik)')}<br>${esc(d.agent.address ?? 'Adres eksik')}</p></section>
         </div>
@@ -668,9 +668,9 @@ export function payoutDocumentPage(
     : `<article class="print-doc" lang="tr">
         <header><h1>${esc(agentDocTitle)}</h1>
           <p><strong>No:</strong> ${esc(d.document_no ?? 'Henüz girilmedi')}${d.document_at ? ` · <strong>Tarih:</strong> ${day(d.document_at)}` : ''}</p></header>
-        <p>Görevli belgeyi 2earl adına düzenler; belgede aşağıdaki tutarlar görünmelidir. Belge numarası girilmeden ödeme talimatı verilemez.</p>
+        <p>Görevli belgeyi aşağıdaki alıcı adına düzenler; belgede aşağıdaki tutarlar görünmelidir. Belge numarası girilmeden ödeme talimatı verilemez.</p>
         <div class="doc-parties">
-          <section><h2>Alıcı</h2>${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">2earl’in şirket bilgileri Ayarlar’da girilmemiş.</p>'}</section>
+          <section><h2>Alıcı</h2>${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">Şirket bilgilerimiz Ayarlar’da girilmemiş.</p>'}</section>
           <section><h2>Düzenleyen</h2><p>${esc(d.agent.name ?? '—')}<br>VKN ${esc(d.agent.vkn ?? '— (eksik)')}</p></section>
         </div>
         ${rows}

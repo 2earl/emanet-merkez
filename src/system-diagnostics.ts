@@ -46,8 +46,8 @@ export function describeOpsEvent(event: string, source: string, detail: string):
           `Cloudflare Paneli → Workers & Pages → Logs bölümünde source="${source}" filtresiyle ayrıntılı hata kaydını inceleyin.`,
         ),
         pick(
-          `Verify the latest GitHub Actions deployment for ${appName} and check whether login.2earl.com is reachable.`,
-          `${appName} için son GitHub Actions dağıtımını kontrol edin ve login.2earl.com servisinin erişilebilir olduğunu doğrulayın.`,
+          `Verify the latest GitHub Actions deployment for ${appName} and check whether the sign-in service is reachable.`,
+          `${appName} için son GitHub Actions dağıtımını kontrol edin ve giriş servisinin erişilebilir olduğunu doğrulayın.`,
         ),
         pick(
           'If a recent deploy introduced the failure, roll back to the previous Worker version in Cloudflare.',
@@ -243,8 +243,8 @@ export function describeOpsEvent(event: string, source: string, detail: string):
           'Haftalık denetim mührü e-postasındaki özeti aşağıdaki Denetim kaydı mührü bölümüyle karşılaştırın.',
         ),
         pick(
-          'Escalate immediately to the 2earl system owner.',
-          'Durumu vakit kaybetmeden 2earl sistem sahibine iletin.',
+          'Escalate immediately to the system owner.',
+          'Durumu vakit kaybetmeden sistem sahibine iletin.',
         ),
       ],
       action: {

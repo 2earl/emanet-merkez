@@ -108,7 +108,7 @@ function checks(r: InvitationRequest, m: RequestMatches | undefined): string {
   return card({
     title: 'Before inviting',
     body: `${items.length ? `<ul class="warnings">${items.join('')}</ul>` : '<p>Nothing on Emanet looks like this organization, and the address isn’t a free email account.</p>'}
-      <p class="hint">Anyone with a 2earl account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.</p>`,
+      <p class="hint">Anyone with an account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.</p>`,
   });
 }
 
@@ -151,7 +151,7 @@ export function requestList(
     `${pageHead({
       title: 'Invitation requests',
       above: crumbs(['<a href="/onboarding">Onboarding</a>', 'Invitation requests']),
-      lede: 'People who signed in to Emanet Kurumsal without an organization and asked 2earl to invite theirs. Invite the ones that fit; decline the rest.',
+      lede: 'People who signed in to Emanet Kurumsal without an organization and asked Emanet to invite theirs. Invite the ones that fit; decline the rest.',
     })}
     <section class="card flush">${filters}<div class="card-body">${body}</div></section>`,
   );
@@ -206,7 +206,7 @@ export function requestDetail(
           body: `<form method="post" action="/onboarding/requests/${attr(r.id)}/decline" class="stack">
               <label>Internal note (optional) <textarea name="note" rows="3" maxlength="500"></textarea>
                 <span class="hint">Only staff see it. The person is never told the reason.</span></label>
-              <label class="check"><input type="checkbox" name="tell" value="1" checked> Email them that 2earl can’t go ahead now</label>
+              <label class="check"><input type="checkbox" name="tell" value="1" checked> Email them that Emanet can’t go ahead now</label>
               <div><button class="secondary" type="submit">Decline the request</button></div>
             </form>`,
         })}`

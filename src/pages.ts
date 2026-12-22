@@ -201,7 +201,7 @@ export function layout(title: string, nav: Nav, body: string): string {
       </nav>`
     : '';
   const account = nav.signedIn
-    ? `<div class="account">${nav.role ? `<span><span class="who-name">2earl staff</span><span class="who-role">${ROLE_LABEL[nav.role]}</span></span>` : ''}
+    ? `<div class="account">${nav.role ? `<span><span class="who-name">Emanet staff</span><span class="who-role">${ROLE_LABEL[nav.role]}</span></span>` : ''}
         <form method="post" action="/signout"><button class="link" type="submit">Sign out</button></form></div>`
     : // Signed out: one way to sign in per page. A page that offers it itself (the start page)
       // gets no second button in the rail; any other page keeps the rail's.
@@ -245,7 +245,7 @@ ${nav.dev ? devBanner(nav.dev) : ''}
 ${wrapTables(body)}
 </main>
 <footer>
-  <span>2earl staff only. Every change is recorded with your name. Times are Turkey time.</span>
+  <span>Emanet staff only. Every change is recorded with your name. Times are Turkey time.</span>
   <span><a href="https://emanet.dev/gizlilik">Privacy notice</a> · <a href="https://emanet.dev/kullanim-sartlari">Terms of use</a></span>
   ${languageSwitcher()}
 </footer>
@@ -294,9 +294,9 @@ export function home(): string {
       <div class="auth-card auth-card-staff">
         <div class="auth-staff-head">
           <span class="auth-emblem">${icon('privacy')}</span>
-          <p class="auth-eyebrow">2earl staff · Internal console</p>
+          <p class="auth-eyebrow">Emanet staff · Internal console</p>
           <h1>Emanet Merkez</h1>
-          <p class="lede">The 2earl staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your 2earl account and its second factor.</p>
+          <p class="lede">The staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your account and its second factor.</p>
         </div>
         <ul class="auth-scope" aria-label="Console areas">
           <li>${icon('partners')}<span>Partners and onboarding</span></li>
@@ -304,7 +304,7 @@ export function home(): string {
           <li>${icon('reviews')}<span>Delivery reviews</span></li>
           <li>${icon('money')}<span>Invoices and payouts</span></li>
         </ul>
-        <a class="button auth-cta" href="/signin"><span>Sign in with 2earl</span>${icon('arrow')}</a>
+        <a class="button auth-cta" href="/signin"><span>Sign in</span>${icon('arrow')}</a>
         <p class="auth-trust">${icon('lock')}<span>Second factor required · Every view and action is recorded in the audit log.</span></p>
       </div>
       <p class="auth-outside">Looking for the public site? <a href="https://emanet.dev">emanet.dev</a></p>
@@ -2460,7 +2460,7 @@ export function privacyPage(
          <dt>Payouts</dt><dd translate="no">${String(f.agent.payouts)}</dd>
        </dl>
        <p><a href="/agents/${attr(f.agent.user_id)}">Open the agent</a></p>
-       <p class="hint">An agent deletes their account themselves in their 2earl account: profile, ID hash, email, phone and the photos of claims that delivered nothing go at once. Payouts and the books stay for the legal retention period.</p></div>`
+       <p class="hint">An agent deletes their account themselves in their sign-in account: profile, ID hash, email, phone and the photos of claims that delivered nothing go at once. Payouts and the books stay for the legal retention period.</p></div>`
     : '';
   const evidence =
     f && f.evidence.length > 0
