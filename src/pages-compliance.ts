@@ -5,7 +5,7 @@
  */
 import type { Breach, DestructionRegister, InventoryEntry, Provider } from './core';
 import { dateText, dateTimeText } from './dates';
-import { pageHead } from './dash';
+import { card, pageHead } from './dash';
 import { icon } from './icons';
 import { L, attr, crumbs, data, error, esc, layout, notice, type Nav } from './pages';
 
@@ -456,12 +456,19 @@ export function breachPage(
   return layout(
     b.title,
     { ...nav, current: 'privacy' },
-    `<div translate="no">${crumbs([`<a href="/privacy">Privacy</a>`, `<a href="/privacy/breaches">${esc(L('Data breaches', 'Veri ihlalleri'))}</a>`, data(b.title)])}</div>
+    `<div translate="no">
+     ${pageHead({
+       above: crumbs([
+         `<a href="/privacy">Privacy</a>`,
+         `<a href="/privacy/breaches">${esc(L('Data breaches', 'Veri ihlalleri'))}</a>`,
+         data(b.title),
+       ]),
+       title: data(b.title),
+       badge: `<span class="status ${s.tone}">${esc(s.text)}</span>${b.closed_at ? ` <span class="status pending">${esc(L(`Closed ${dateText(b.closed_at)}`, `Kapatıldı: ${dateText(b.closed_at)}`))}</span>` : ''}`,
+     })}
      ${notice(noticeText)}${error(errorText)}
-     <div translate="no">
-     <h1>${data(b.title)}</h1>
-     <p><span class="status ${s.tone}">${esc(s.text)}</span> ${b.closed_at ? `<span class="status pending">${esc(L(`Closed ${dateText(b.closed_at)}`, `Kapatıldı: ${dateText(b.closed_at)}`))}</span>` : ''}</p>
-     <dl class="facts">
+     ${card({
+       body: `<dl class="facts">
        ${fact(['Learned of', 'Öğrenilme'], time(b.learned_at))}
        ${fact(['Board’s deadline', 'Kurul son anı'], time(b.learned_at + BOARD_HOURS * HOUR))}
        ${b.occurred_from === null && b.occurred_to === null ? '' : fact(['Period', 'Dönem'], `${time(b.occurred_from)} – ${time(b.occurred_to)}`)}
@@ -469,21 +476,35 @@ export function breachPage(
        ${b.delay_reason ? fact(['Why late', 'Gecikme nedeni'], data(b.delay_reason)) : ''}
        ${fact(['People told', 'İlgili kişilere bildirim'], `${time(b.subjects_notified_at)}${b.subjects_method ? ` · ${data(b.subjects_method)}` : ''}`)}
        ${fact(['Recorded by', 'Kaydeden'], data(b.created_by))}
-     </dl>
+     </dl>`,
+     })}
      ${
        canChange && b.closed_at === null
-         ? `<h2>${esc(L('Keep it up to date', 'Güncel tutun'))}</h2>${breachForm(b, now)}`
-         : `<h2>${esc(L('What happened', 'Ne oldu'))}</h2><p class="pre">${data(b.what)}</p>
+         ? card({
+             title: esc(L('Keep it up to date', 'Güncel tutun')),
+             body: breachForm(b, now),
+           })
+         : card({
+             body: `<h2>${esc(L('What happened', 'Ne oldu'))}</h2><p class="pre">${data(b.what)}</p>
             <h2>${esc(L('Data and people', 'Veriler ve kişiler'))}</h2><p class="pre">${data(b.data || '—')}</p>
             <h2>${esc(L('Likely effects', 'Olası sonuçlar'))}</h2><p class="pre">${data(b.effects || '—')}</p>
-            <h2>${esc(L('Measures', 'Önlemler'))}</h2><p class="pre">${data(b.measures || '—')}</p>`
+            <h2>${esc(L('Measures', 'Önlemler'))}</h2><p class="pre">${data(b.measures || '—')}</p>`,
+           })
      }
      ${
        canChange
-         ? `<h2>${esc(L('Drafts in Turkish', 'Türkçe taslaklar'))}</h2>
-            <p class="hint">${esc(L('Filled from this record; brackets mark what is missing. Read and correct before using: the Board’s form at kvkk.gov.tr, and the notice to the people concerned (email, or on emanet.dev for those who can’t be reached).', 'Bu kayıttan doldurulur; köşeli parantezler eksikleri gösterir. Kullanmadan önce okuyup düzeltin: kvkk.gov.tr’deki Kurul formu ve ilgili kişilere bildirim (e-posta ya da ulaşılamayanlar için emanet.dev).'))}</p>
-            <label>${esc(L('For the Board’s form', 'Kurul formu için'))}<textarea class="draft" rows="14" readonly lang="tr">${esc(boardDraft(b, provider))}</textarea></label>
-            <label>${esc(L('For the people concerned', 'İlgili kişiler için'))}<textarea class="draft" rows="14" readonly lang="tr">${esc(peopleDraft(b, provider))}</textarea></label>`
+         ? card({
+             title: esc(L('Drafts in Turkish', 'Türkçe taslaklar')),
+             body: `<p class="hint">${esc(L('Filled from this record; brackets mark what is missing. Read and correct before using: the Board’s form at kvkk.gov.tr, and the notice to the people concerned (email, or on emanet.dev for those who can’t be reached).', 'Bu kayıttan doldurulur; köşeli parantezler eksikleri gösterir. Kullanmadan önce okuyup düzeltin: kvkk.gov.tr’deki Kurul formu ve ilgili kişilere bildirim (e-posta ya da ulaşılamayanlar için emanet.dev).'))}</p>
+            <div class="draft-block">
+              <div class="draft-head"><label for="draft-board">${esc(L('For the Board’s form', 'Kurul formu için'))}</label><button type="button" class="secondary copy-btn" data-copy-target="draft-board">${esc(L('Copy', 'Kopyala'))}</button></div>
+              <textarea id="draft-board" class="draft" rows="14" readonly lang="tr">${esc(boardDraft(b, provider))}</textarea>
+            </div>
+            <div class="draft-block">
+              <div class="draft-head"><label for="draft-people">${esc(L('For the people concerned', 'İlgili kişiler için'))}</label><button type="button" class="secondary copy-btn" data-copy-target="draft-people">${esc(L('Copy', 'Kopyala'))}</button></div>
+              <textarea id="draft-people" class="draft" rows="14" readonly lang="tr">${esc(peopleDraft(b, provider))}</textarea>
+            </div>`,
+           })
          : ''
      }
      </div>`,

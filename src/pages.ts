@@ -53,6 +53,10 @@ export const both = (en: string, tr: string) => `<span translate="no">${esc(L(en
 export const data = (value: string) => `<span translate="no">${esc(value)}</span>`;
 export const attr = (value: string) => esc(value);
 
+/** One-click copy button (handled by public/app.js); works inside or outside translate="no". */
+export const copyBtn = (value: string) =>
+  `<button type="button" class="secondary copy-btn" data-copy="${attr(value)}" translate="no">${esc(L('Copy', 'Kopyala'))}</button>`;
+
 const MARK =
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
   '<path fill="#F15A24" d="M0 0 50 50V100L0 50Z"/>' +
@@ -409,7 +413,7 @@ export function queueCards(queues: Queue[], now: number): string {
         <strong>${String(q.open)}</strong>
         <span class="queue-name">${esc(L(text.en, text.tr))}</span>
         <span class="queue-state">${esc(line)}</span>
-        <span class="meter"><span style="--used:${String(used)}%"></span><span class="visually-hidden">${esc(L(`${String(used)} percent of the time used`, `Sürenin yüzde ${String(used)} kadarı doldu`))}</span></span>
+        <progress class="meter-bar" value="${String(used)}" max="100" aria-hidden="true"></progress><span class="visually-hidden">${esc(L(`${String(used)} percent of the time used`, `Sürenin yüzde ${String(used)} kadarı doldu`))}</span>
         ${oldest}
       </a>`;
     })
@@ -470,6 +474,7 @@ export function today(
   const idle = rows.filter((x) => x.count === 0);
   const todo = card({
     title: esc('To do'),
+    ...(busy.length > 0 ? { count: String(busy.length) } : {}),
     flush: true,
     body: `${busy.length === 0 ? '<p class="panel">Nothing to do here. Every list is empty.</p>' : ''}<ul class="rows">${[...busy, ...idle].map((x) => x.html).join('')}</ul>`,
   });
@@ -488,7 +493,7 @@ export function today(
     `${pageHead({
       title: 'Today',
       ...(summary ? { lede: summary } : {}),
-      actions: `<a class="button secondary" href="/guide/operations">${icon('guide')}<span translate="no">${esc(L('How the day runs', 'Gün nasıl yürür'))}</span></a>`,
+      actions: `${reviews > 0 ? `<a class="button" href="/reviews">${icon('reviews')}<span translate="no">${esc(L('Open reviews', 'İncelemeleri aç'))}</span></a>` : ''}<a class="button secondary" href="/guide/operations">${icon('guide')}<span translate="no">${esc(L('How the day runs', 'Gün nasıl yürür'))}</span></a>`,
     })}
      ${ready === false ? `<a class="banner" href="/readiness" translate="no">${icon('scale')}<span><strong>${esc(L('Not ready for the first customer yet.', 'İlk müşteri için henüz hazır değil.'))}</strong> ${esc(L('Sign-offs or set-up are missing: companies can’t be approved and agents can’t be activated. See what is open.', 'Onaylar ya da kurulum eksik: kurum onaylanamaz, görevli etkinleştirilemez. Açık olanlara bakın.'))}</span>${icon('arrow')}</a>` : ''}
      ${stats([
@@ -594,7 +599,7 @@ export function reviewList(
   const shown = kind ? items.filter((i) => i.kind === kind) : items;
   const table =
     shown.length === 0
-      ? '<p class="panel">Nothing to review.</p>'
+      ? `<div class="panel empty">${scene('inbox')}<p>Nothing to review.</p></div>`
       : `<table><thead><tr><th>Kind</th><th>Waiting</th><th>Details</th><th></th></tr></thead><tbody>${shown
           .map(
             (i) => `<tr>
@@ -773,11 +778,11 @@ export function reviewDetail(
               </li>`,
             )
             .join('')}</ul>`;
-    body = `<p>${plate(claim?.plate ?? null, 'large')}</p>
+    body = `<p class="copy-inline">${plate(claim?.plate ?? null, 'large')}${claim?.plate ? copyBtn(claim.plate) : ''}</p>
       <h1>Delivery: ${data(`${claim?.make ?? ''} ${claim?.model ?? ''}`)}</h1>
       <div class="workspace"><div class="workspace-main">
       <div class="panel"><dl class="facts">
-        <dt>Chassis number (VIN)</dt><dd>${claim?.vin ? data(claim.vin) : '—'}</dd>
+        <dt>Chassis number (VIN)</dt><dd>${claim?.vin ? `${data(claim.vin)}${copyBtn(claim.vin)}` : '—'}</dd>
         <dt>Agent</dt><dd>${claim?.agent_name ? data(claim.agent_name) : '—'}</dd>
         <dt>Claimed</dt><dd>${moment(claim?.claimed_at ?? null)}</dd>
       </dl></div>
@@ -851,15 +856,17 @@ export function reviewDetail(
           `Bu araç zaten bir yediemin otoparkında: ${own.external_ref} numaralı dosyanız için teslim edildi.`,
         )
       : L('We can’t search for this vehicle at the moment.', 'Bu aracı şu anda arayamıyoruz.');
-    body = `<p>${plate(c?.vehicle_snapshot.plate ?? v?.plate ?? null, 'large')}</p>
+    const custodyPlate = c?.vehicle_snapshot.plate ?? v?.plate ?? null;
+    body = `<p class="copy-inline">${plate(custodyPlate, 'large')}${custodyPlate ? copyBtn(custodyPlate) : ''}</p>
       <h1>${REVIEW_KIND[kind]}</h1>
       <p class="lede">This vehicle went to a custodian car park ${day(r.custody?.since ?? null)}. Agents don’t see vehicles in custody, so this case waits for you: has it left the car park since?</p>
+      <div class="workspace"><div class="workspace-main">
       <div class="grid2">
         <div class="panel"><h2>The new case</h2><dl class="facts">
           <dt>Partner</dt><dd>${c ? data(c.legal_name) : '—'}</dd>
-          <dt>Their reference</dt><dd>${c ? data(c.external_ref) : '—'}</dd>
+          <dt>Their reference</dt><dd>${c ? `${data(c.external_ref)}${copyBtn(c.external_ref)}` : '—'}</dd>
           <dt>Vehicle</dt><dd>${c ? data(`${c.vehicle_snapshot.make} ${c.vehicle_snapshot.model}`) : '—'}</dd>
-          <dt>Chassis number (VIN)</dt><dd>${v?.vin ? data(v.vin) : '—'}</dd>
+          <dt>Chassis number (VIN)</dt><dd>${v?.vin ? `${data(v.vin)}${copyBtn(v.vin)}` : '—'}</dd>
         </dl></div>
         <div class="panel"><h2>In custody because of</h2>${
           deliveries.length === 0
@@ -872,6 +879,8 @@ export function reviewDetail(
                 .join('')}</ul>`
         }${v ? `<p><a href="/vehicles/${attr(v.id)}">All cases on this vehicle</a></p>` : ''}</div>
       </div>
+      </div>
+      <aside class="workspace-side"><div class="panel decision">
       ${error(errorText)}
       <h2>It has left the car park</h2>
       <form method="post" action="/reviews/${attr(r.item.id)}/accept" class="stack">
@@ -889,7 +898,8 @@ export function reviewDetail(
             : 'Don’t mention custody or another creditor: that would tell this partner about someone else’s debt.'
         } The case closes and costs the partner nothing.</p>
         <div><button class="secondary" type="submit">Close the case</button></div>
-      </form>`;
+      </form>
+      </div></aside></div>`;
   } else {
     const c = r.case;
     const v = r.vehicle;
@@ -900,28 +910,32 @@ export function reviewDetail(
         : d.reason === 'plate_on_other_vehicle'
           ? 'Another vehicle has this plate now.'
           : 'No chassis number.';
-    body = `<p>${plate(c?.vehicle_snapshot.plate ?? null, 'large')}</p>
+    const casePlate = c?.vehicle_snapshot.plate ?? null;
+    body = `<p class="copy-inline">${plate(casePlate, 'large')}${casePlate ? copyBtn(casePlate) : ''}</p>
       <h1>${REVIEW_KIND[kind]}</h1>
       <p class="lede">${
         kind === 'missing_vin'
           ? 'The partner sent this vehicle without a chassis number. Agents don’t see it until staff confirm which vehicle it is.'
           : 'The partner’s plate is recorded on another vehicle. Decide which vehicle it belongs to now.'
       }</p>
+      <div class="workspace"><div class="workspace-main">
       <div class="grid2">
         <div class="panel"><h2>The partner says</h2><dl class="facts">
           <dt>Partner</dt><dd>${c ? data(c.legal_name) : '—'}</dd>
-          <dt>Their reference</dt><dd>${c ? data(c.external_ref) : '—'}</dd>
-          <dt>Plate</dt><dd>${plate(c?.vehicle_snapshot.plate ?? null)}</dd>
-          <dt>Chassis number (VIN)</dt><dd>${c?.vehicle_snapshot.vin ? data(c.vehicle_snapshot.vin) : '—'}</dd>
+          <dt>Their reference</dt><dd>${c ? `${data(c.external_ref)}${copyBtn(c.external_ref)}` : '—'}</dd>
+          <dt>Plate</dt><dd>${plate(casePlate)}</dd>
+          <dt>Chassis number (VIN)</dt><dd>${c?.vehicle_snapshot.vin ? `${data(c.vehicle_snapshot.vin)}${copyBtn(c.vehicle_snapshot.vin)}` : '—'}</dd>
           <dt>Vehicle</dt><dd>${c ? data(`${c.vehicle_snapshot.make} ${c.vehicle_snapshot.model}`) : '—'}</dd>
         </dl></div>
         <div class="panel"><h2>Emanet has</h2><dl class="facts">
           <dt>Plate</dt><dd>${plate(typeof d.recorded === 'string' ? d.recorded : (v?.plate ?? null))}</dd>
-          <dt>Chassis number (VIN)</dt><dd>${v?.vin ? data(v.vin) : '—'}</dd>
+          <dt>Chassis number (VIN)</dt><dd>${v?.vin ? `${data(v.vin)}${copyBtn(v.vin)}` : '—'}</dd>
           <dt>Vehicle</dt><dd>${v ? data(`${v.make} ${v.model}`) : '—'}</dd>
           <dt>Why</dt><dd>${why}</dd>
         </dl></div>
       </div>
+      </div>
+      <aside class="workspace-side"><div class="panel decision">
       ${error(errorText)}
       <h2>Accept</h2>
       <form method="post" action="/reviews/${attr(r.item.id)}/accept" class="stack">
@@ -933,7 +947,8 @@ export function reviewDetail(
       <form method="post" action="/reviews/${attr(r.item.id)}/reject" class="stack">
         <label>Reason for the partner <input name="reason" required maxlength="200"></label>
         <div><button class="secondary" type="submit">Reject the case</button></div>
-      </form>`;
+      </form>
+      </div></aside></div>`;
   }
   // The page's own heading follows; above it, the way back and the way on.
   const head = `<div class="review-bar">${crumbs(['<a href="/reviews">Reviews</a>', REVIEW_KIND[kind]])}${
@@ -964,9 +979,12 @@ const partnerStatus = (s: PartnerRow['status']) =>
   `<span class="status ${s}">${PARTNER_STATUS[s]}</span>`;
 
 export function partnerList(nav: Nav, partners: PartnerRow[]): string {
+  const activeCount = partners.filter((p) => p.status === 'active').length;
+  const openCases = partners.reduce((sum, p) => sum + p.active_cases, 0);
+  const deliveredCases = partners.reduce((sum, p) => sum + p.delivered_cases, 0);
   const table =
     partners.length === 0
-      ? '<p class="panel">No partners yet. A company becomes a partner when its onboarding is approved.</p>'
+      ? `<div class="panel empty">${scene('documents')}<p>No partners yet. A company becomes a partner when its onboarding is approved.</p></div>`
       : `<table><thead><tr><th>Partner</th><th>Kind</th><th>Status</th><th class="num">Open cases</th><th class="num">Delivered</th></tr></thead><tbody>${partners
           .map(
             (p) => `<tr>
@@ -981,9 +999,40 @@ export function partnerList(nav: Nav, partners: PartnerRow[]): string {
   return layout(
     'Partners',
     { ...nav, current: 'partners' },
-    `<h1>Partners</h1>
-     <p class="lede">A company becomes a partner only through its onboarding: it accepts the agreement, and a second staff member approves it. <a href="/onboarding">Invite a company</a></p>
-     ${table}`,
+    `${pageHead({
+      title: 'Partners',
+      lede: 'A company becomes a partner only through its onboarding: it accepts the agreement, and a second staff member approves it.',
+      actions: `<a class="button" href="/onboarding">${icon('plus')}<span>Invite a company</span></a>`,
+    })}
+     ${stats([
+       stat({
+         label: `<span translate="no">${esc(L('Active partners', 'Etkin kurumlar'))}</span>`,
+         value: String(activeCount),
+         note: `<span translate="no">${esc(L(`${String(partners.length)} total`, `toplam ${String(partners.length)}`))}</span>`,
+         tone: activeCount > 0 ? 'good' : 'quiet',
+         icon: icon('partners'),
+       }),
+       stat({
+         label: 'Open cases',
+         value: String(openCases),
+         tone: openCases > 0 ? 'info' : 'quiet',
+         href: '/vehicles?state=agents',
+         icon: icon('car'),
+       }),
+       stat({
+         label: 'Delivered',
+         value: String(deliveredCases),
+         tone: deliveredCases > 0 ? 'good' : 'quiet',
+         href: '/vehicles?state=custody',
+         icon: icon('check'),
+       }),
+     ])}
+     ${card({
+       title: 'Partners',
+       count: String(partners.length),
+       flush: true,
+       body: table,
+     })}`,
   );
 }
 
@@ -1153,41 +1202,55 @@ export function partnerDetail(
     'Partner',
     { ...nav, current: 'partners' },
     `${notice(noticeText)}
-     <h1>${data(p.legal_name)} ${partnerStatus(p.status)}</h1>
+     ${pageHead({
+       above: crumbs(['<a href="/partners">Partners</a>', data(p.legal_name)]),
+       title: data(p.legal_name),
+       badge: partnerStatus(p.status),
+       actions: `<a class="button secondary" href="/money?partner=${attr(p.id)}">${icon('invoice')}<span>Invoices for this partner</span></a>`,
+     })}
      ${error(errorText)}
-     <div class="panel"><dl class="facts">
-       <dt>Kind</dt><dd>${KIND_LABEL[p.kind]}</dd>
-       <dt>Login organization</dt><dd>${data(p.org_id)}</dd>
-       <dt>Tax number (VKN)</dt><dd>${p.vkn ? data(p.vkn) : '—'}</dd>
-       <dt>Tax office</dt><dd>${p.tax_office ? data(p.tax_office) : '—'}</dd>
-       <dt>KEP address</dt><dd>${p.kep_address ? data(p.kep_address) : '—'}</dd>
-       <dt>E-invoices</dt><dd>${p.e_invoice ? 'Yes' : 'No'}</dd>
-       <dt>Re-confirm cases every</dt><dd>${data(String(p.reconfirm_days))} days</dd>
-       <dt>VAT withheld (tevkifat)</dt><dd translate="no">${p.kdv_withholding_tenths ? `${String(p.kdv_withholding_tenths)}/10` : esc(L('None', 'Yok'))}</dd>
-       <dt>Open cases</dt><dd translate="no">${String(p.active_cases)}</dd>
-       <dt>Delivered</dt><dd translate="no">${String(p.delivered_cases)}</dd>
-     </dl></div>
-     ${statusActions}
-     <h2>Email notices</h2>
-     <div class="panel"><dl class="facts">
-       <dt>Operations contact</dt><dd>${p.contact_email ? data(p.contact_email) : '—'}</dd>
-       <dt>Invoices to</dt><dd>${p.billing_email ? data(p.billing_email) : '—'}</dd>
-       <dt>Notices</dt><dd>${p.mail_notices === 0 ? 'Off' : p.contact_email ? 'On: vehicles in custody (hourly), cases about to expire (daily)' : 'No contact to send to'}</dd>
-     </dl></div>
-     ${
-       canChange && p.contact_email
-         ? `<form method="post" action="${path}/notices" class="actions">
-             <input type="hidden" name="on" value="${p.mail_notices === 0 ? '1' : '0'}">
-             <button class="secondary" type="submit">${p.mail_notices === 0 ? 'Turn notices on' : 'Turn notices off'}</button>
-           </form>`
-         : ''
-     }
-     ${edit}
-     ${price}
-     <h2>Custom fields</h2>
-     ${fieldTable}
-     ${fieldForm}
-     <p><a href="/money?partner=${attr(p.id)}">Invoices for this partner</a></p>`,
+     ${split(
+       `${card({
+         title: 'Price list',
+         body: price.replace(/^<h2>Price list<\/h2>\s*/, ''),
+       })}
+       ${card({
+         title: 'Custom fields',
+         count: String(fields.length),
+         body: `${fieldTable}${fieldForm}`,
+       })}`,
+       `${card({
+         title: `<span translate="no">${esc(L('Partner details', 'Kurum bilgileri'))}</span>`,
+         body: `<dl class="facts">
+           <dt>Kind</dt><dd>${KIND_LABEL[p.kind]}</dd>
+           <dt>Login organization</dt><dd>${data(p.org_id)}${copyBtn(p.org_id)}</dd>
+           <dt>Tax number (VKN)</dt><dd>${p.vkn ? `${data(p.vkn)}${copyBtn(p.vkn)}` : '—'}</dd>
+           <dt>Tax office</dt><dd>${p.tax_office ? data(p.tax_office) : '—'}</dd>
+           <dt>KEP address</dt><dd>${p.kep_address ? `${data(p.kep_address)}${copyBtn(p.kep_address)}` : '—'}</dd>
+           <dt>E-invoices</dt><dd>${p.e_invoice ? 'Yes' : 'No'}</dd>
+           <dt>Re-confirm cases every</dt><dd>${data(String(p.reconfirm_days))} days</dd>
+           <dt>VAT withheld (tevkifat)</dt><dd translate="no">${p.kdv_withholding_tenths ? `${String(p.kdv_withholding_tenths)}/10` : esc(L('None', 'Yok'))}</dd>
+           <dt>Open cases</dt><dd translate="no">${String(p.active_cases)}</dd>
+           <dt>Delivered</dt><dd translate="no">${String(p.delivered_cases)}</dd>
+         </dl>${statusActions}${edit}`,
+       })}
+       ${card({
+         title: 'Email notices',
+         body: `<dl class="facts">
+           <dt>Operations contact</dt><dd>${p.contact_email ? `${data(p.contact_email)}${copyBtn(p.contact_email)}` : '—'}</dd>
+           <dt>Invoices to</dt><dd>${p.billing_email ? `${data(p.billing_email)}${copyBtn(p.billing_email)}` : '—'}</dd>
+           <dt>Notices</dt><dd>${p.mail_notices === 0 ? 'Off' : p.contact_email ? 'On: vehicles in custody (hourly), cases about to expire (daily)' : 'No contact to send to'}</dd>
+         </dl>${
+           canChange && p.contact_email
+             ? `<form method="post" action="${path}/notices" class="actions">
+                 <input type="hidden" name="on" value="${p.mail_notices === 0 ? '1' : '0'}">
+                 <button class="secondary" type="submit">${p.mail_notices === 0 ? 'Turn notices on' : 'Turn notices off'}</button>
+               </form>`
+             : ''
+         }`,
+       })}`,
+       true,
+     )}`,
   );
 }
 
@@ -1228,7 +1291,7 @@ export function agentList(
   ]);
   const table =
     agents.length === 0
-      ? `<p class="panel">${yours ? 'No application waits for you.' : 'No agents here.'}</p>`
+      ? `<div class="panel empty">${scene('inbox')}<p>${yours ? 'No application waits for you.' : 'No agents here.'}</p></div>`
       : `<table><thead><tr><th>Agent</th><th>City</th><th>Status</th><th>Whose move</th><th>IBAN</th><th class="num">Open claims</th><th class="num">Deliveries</th><th class="num">Strikes</th><th>Since</th></tr></thead><tbody>${agents
           .map(
             (a) => `<tr>
@@ -1251,7 +1314,7 @@ export function agentList(
       title: 'Agents',
       lede: 'An agent can claim vehicles only when active: identity checked in a video call with their ID card, and an IBAN in their own name.',
     })}
-     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div><div class="card-foot"><span translate="no">${esc(`${String(agents.length)} shown`)}</span></div></section>`,
+     <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div><div class="card-foot"><span translate="no">${esc(L(`${String(agents.length)} shown`, `${String(agents.length)} gösteriliyor`))}</span></div></section>`,
   );
 }
 
@@ -1427,13 +1490,13 @@ export function agentDetail(
      ${!erased && (a.requests_open ?? 0) + (a.requests_answered ?? 0) > 0 ? `<p class="notice" translate="no">${icon('mail')} ${esc(L(`${String(a.requests_open ?? 0)} request(s) wait for the agent, ${String(a.requests_answered ?? 0)} answer(s) wait for you.`, `${String(a.requests_open ?? 0)} talep görevliyi, ${String(a.requests_answered ?? 0)} yanıt sizi bekliyor.`))} <a href="#requests">${esc(L('See them', 'Göster'))}</a></p>` : ''}
      <div class="workspace"><div class="workspace-main">
      <div class="panel"><dl class="facts">
-       <dt>Mobile</dt><dd>${a.phone ? `<a href="tel:${attr(a.phone)}" translate="no">${esc(a.phone)}</a>` : '—'}</dd>
-       <dt>Email</dt><dd>${a.email ? data(a.email) : '—'}</dd>
+       <dt>Mobile</dt><dd>${a.phone ? `<a href="tel:${attr(a.phone)}" translate="no">${esc(a.phone)}</a>${copyBtn(a.phone)}` : '—'}</dd>
+       <dt>Email</dt><dd>${a.email ? `${data(a.email)}${copyBtn(a.email)}` : '—'}</dd>
        <dt>Birth year</dt><dd>${a.birth_year ? data(String(a.birth_year)) : '—'}</dd>
        <dt>City</dt><dd>${a.city ? data(a.city) : '—'}</dd>
        <dt translate="no">${esc(L('Home address', 'İkamet adresi'))}</dt><dd>${a.address ? data(a.address) : '—'}</dd>
-       <dt>IBAN</dt><dd>${a.iban ? `${data(a.iban)} <button type="button" class="secondary copy-btn" data-copy="${attr(a.iban)}">Copy</button>` : '—'} ${a.iban ? (a.iban_verified ? '<span class="status active">Verified</span>' : '<span class="status kyc_pending">Not verified</span>') : ''}</dd>
-       <dt>Tax</dt><dd>${TAX_LABEL[a.tax_profile] ?? data(a.tax_profile)}${a.tax_profile === 'company' || a.tax_regime ? ` · <span translate="no">${esc(L(...(TAX_CLASS[a.tax_profile === 'company' ? 'company' : (a.tax_regime ?? '')] ?? ['', ''])))}</span>` : ''}${a.vkn ? ` · ${data(a.vkn)}` : ''}</dd>
+       <dt>IBAN</dt><dd>${a.iban ? `${data(a.iban)}${copyBtn(a.iban)}` : '—'} ${a.iban ? (a.iban_verified ? '<span class="status active">Verified</span>' : '<span class="status kyc_pending">Not verified</span>') : ''}</dd>
+       <dt>Tax</dt><dd>${TAX_LABEL[a.tax_profile] ?? data(a.tax_profile)}${a.tax_profile === 'company' || a.tax_regime ? ` · <span translate="no">${esc(L(...(TAX_CLASS[a.tax_profile === 'company' ? 'company' : (a.tax_regime ?? '')] ?? ['', ''])))}</span>` : ''}${a.vkn ? ` · ${data(a.vkn)}${copyBtn(a.vkn)}` : ''}</dd>
        <dt>Applied</dt><dd>${day(a.submitted_at)}</dd>
        <dt>Rules accepted</dt><dd>${a.terms_version ? data(a.terms_version) : '—'}</dd>
        <dt>Open claims</dt><dd translate="no">${String(a.open_claims)}</dd>
@@ -1727,7 +1790,7 @@ export function money(
               <td><a href="/partners/${attr(i.partner_id)}">${data(i.legal_name)}</a></td>
               <td>${
                 i.number
-                  ? data(i.number)
+                  ? `${data(i.number)}${copyBtn(i.number)}`
                   : act && i.status !== 'cancelled'
                     ? `<form method="post" action="/money/invoices/${attr(i.id)}/number" class="inline">
                         <label class="sr">E-invoice number <input name="number" required maxlength="32" placeholder="E-invoice number" autocomplete="off"></label>
@@ -1834,12 +1897,30 @@ export function money(
 export function ledger(nav: Nav, rows: BalanceRow[]): string {
   const debit = rows.reduce((sum, r) => sum + r.debit_kurus, 0);
   const credit = rows.reduce((sum, r) => sum + r.credit_kurus, 0);
+  const balanced = debit === credit;
   return layout(
     'Trial balance',
     { ...nav, current: 'money' },
-    `<h1>Trial balance</h1>
-     <p class="lede">Every journal entry, by account of the Uniform Chart of Accounts (Tek Düzen Hesap Planı). Entries are never changed; a mistake is corrected by a new entry.</p>
-     <table><thead><tr><th>Account</th><th>Name</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+    `${pageHead({
+      above: crumbs(['<a href="/money">Money</a>', 'Trial balance']),
+      title: 'Trial balance',
+      lede: 'Every journal entry, by account of the Uniform Chart of Accounts (Tek Düzen Hesap Planı). Entries are never changed; a mistake is corrected by a new entry.',
+    })}
+     ${stats([
+       stat({ label: 'Debit', value: lira(debit), tone: 'info', icon: icon('chart') }),
+       stat({ label: 'Credit', value: lira(credit), tone: 'info', icon: icon('chart') }),
+       stat({
+         label: 'Balance',
+         value: balanced ? 'Balanced' : 'Not balanced',
+         tone: balanced ? 'good' : 'alert',
+         icon: icon(balanced ? 'check' : 'alert'),
+       }),
+     ])}
+     ${card({
+       title: 'Trial balance',
+       count: String(rows.length),
+       flush: true,
+       body: `<table><thead><tr><th>Account</th><th>Name</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
      <tbody>${rows
        .map(
          (r) => `<tr><td translate="no">${esc(r.code)}</td><td>${data(r.name)}</td>
@@ -1847,8 +1928,9 @@ export function ledger(nav: Nav, rows: BalanceRow[]): string {
            <td class="num">${lira(r.debit_kurus - r.credit_kurus)}</td></tr>`,
        )
        .join('')}</tbody>
-     <tfoot><tr><th colspan="2">Total</th><th class="num">${lira(debit)}</th><th class="num">${lira(credit)}</th><th class="num">${debit === credit ? 'Balanced' : '<span class="error">Not balanced</span>'}</th></tr></tfoot>
+     <tfoot><tr><th colspan="2">Total</th><th class="num">${lira(debit)}</th><th class="num">${lira(credit)}</th><th class="num">${balanced ? 'Balanced' : '<span class="error">Not balanced</span>'}</th></tr></tfoot>
      </table>`,
+     })}`,
   );
 }
 
@@ -1888,7 +1970,7 @@ export function auditPage(
     `<a href="/audit?${key}=${encodeURIComponent(value)}" translate="no">${esc(value)}</a>`;
   const table =
     events.length === 0
-      ? '<p class="panel">Nothing recorded here.</p>'
+      ? `<div class="panel empty">${scene('documents')}<p>Nothing recorded here.</p></div>`
       : `<table><thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead><tbody>${events
           .map(
             (e) => `<tr>
@@ -1903,18 +1985,31 @@ export function auditPage(
   return layout(
     'Audit',
     { ...nav, current: 'audit' },
-    `<h1>Audit</h1>
-     <p class="lede">Everything done in Emanet, newest first: by staff, partners’ people, agents and the system. Nothing here can be changed or removed. Looking someone up is recorded too.</p>
+    `${pageHead({
+      title: 'Audit',
+      lede: 'Everything done in Emanet, newest first: by staff, partners’ people, agents and the system. Nothing here can be changed or removed. Looking someone up is recorded too.',
+    })}
      ${error(errorText)}
-     <form method="get" action="/audit" class="stack">
+     ${card({
+       body: `<form method="get" action="/audit" class="stack">
        <div class="grid2">
          <label>On (subject) <input name="subject" maxlength="120" autocomplete="off" placeholder="partner:… claim:… agent:…" value="${attr(filter.subject)}"></label>
          <label>By (actor) <input name="actor" maxlength="120" autocomplete="off" placeholder="staff:… agent:…" value="${attr(filter.actor)}"></label>
        </div>
-       <div><button class="secondary" type="submit">Show</button> ${filter.subject || filter.actor ? '<a href="/audit">Show everything</a>' : ''}</div>
-     </form>
-     ${table}
-     ${nextBefore === null ? '' : `<p><a href="${query({ before: String(nextBefore) })}">Older</a></p>`}`,
+       <div class="actions"><button class="secondary" type="submit">Show</button> ${filter.subject || filter.actor ? '<a class="button secondary" href="/audit">Show everything</a>' : ''}</div>
+     </form>`,
+     })}
+     ${card({
+       title: 'Audit',
+       count: String(events.length),
+       flush: true,
+       body: table,
+       ...(nextBefore === null
+         ? {}
+         : {
+             foot: `<a class="button secondary" href="${query({ before: String(nextBefore) })}">Older</a>`,
+           }),
+     })}`,
   );
 }
 
@@ -2056,6 +2151,8 @@ export function privacyPage(
     Object.entries(map)
       .map(([value, label]) => `<option value="${value}">${label}</option>`)
       .join('');
+  const openReqs = v.requests.filter((r) => r.status === 'open');
+  const overdueReqs = openReqs.filter((r) => r.due_at < now);
   return layout(
     'Privacy',
     { ...nav, current: 'privacy' },
@@ -2073,32 +2170,58 @@ export function privacyPage(
          ? `<a href="/privacy/inventory">${esc(L('Processing inventory', 'Veri işleme envanteri'))}</a> · <a href="/privacy/destruction">${esc(L('Register of destruction', 'İmha kayıtları'))}</a> · `
          : ''
      }<a href="/privacy/breaches">${esc(L('Data breaches', 'Veri ihlalleri'))}</a></p>
+     ${stats([
+       stat({
+         label: 'Privacy requests open',
+         value: String(openReqs.length),
+         tone: openReqs.length > 0 ? 'wait' : 'good',
+         href: '#requests',
+         icon: icon('privacy'),
+       }),
+       stat({
+         label: 'Privacy requests overdue',
+         value: String(overdueReqs.length),
+         tone: overdueReqs.length > 0 ? 'alert' : 'good',
+         href: '#requests',
+         icon: icon('clock'),
+       }),
+     ])}
      ${error(errorText)}
-     <form method="get" action="/privacy" class="inline">
-       <label class="sr">Search <input name="q" required minlength="3" maxlength="254" placeholder="Plate, chassis number, agent ID or email" value="${attr(v.term)}" autocomplete="off"></label>
-       <button type="submit">Search</button>
-     </form>
-     ${canChange && !fresh && f ? confirmFirst(`/privacy?q=${v.term}`) : ''}
-     ${nothing ? '<p class="panel">Nothing is held for this.</p>' : ''}
-     ${vehicle}${agent}${evidence}${onboardings}
-     <h2 id="requests">Requests</h2>
-     <p class="hint">Record every request the day it arrives (KVKK art. 13: answered within 30 days, free of charge).</p>
-     <p class="hint" translate="no">${esc(L('An agent’s own request to be erased arrives here from Emanet Saha by itself.', 'Bir görevlinin kendi silme talebi buraya Emanet Saha’dan kendiliğinden düşer.'))}</p>
-     ${requests}
+     ${card({
+       title: 'Search',
+       body: `<form method="get" action="/privacy" class="inline">
+         <label class="sr">Search <input name="q" required minlength="3" maxlength="254" placeholder="Plate, chassis number, agent ID or email" value="${attr(v.term)}" autocomplete="off"></label>
+         <button type="submit">Search</button>
+       </form>
+       ${canChange && !fresh && f ? confirmFirst(`/privacy?q=${v.term}`) : ''}
+       ${nothing ? '<p class="panel">Nothing is held for this.</p>' : ''}
+       ${vehicle}${agent}${evidence}${onboardings}`,
+     })}
+     ${card({
+       id: 'requests',
+       title: 'Requests',
+       count: String(v.requests.length),
+       flush: v.requests.length > 0,
+       body: `<p class="hint">Record every request the day it arrives (KVKK art. 13: answered within 30 days, free of charge).</p>
+         <p class="hint" translate="no">${esc(L('An agent’s own request to be erased arrives here from Emanet Saha by itself.', 'Bir görevlinin kendi silme talebi buraya Emanet Saha’dan kendiliğinden düşer.'))}</p>
+         ${requests}`,
+     })}
      ${
        canChange
-         ? `<h3>Record a request</h3>
-            <form method="post" action="/privacy/requests" class="stack">
-              <div class="grid2">
-                <label>What they ask <select name="kind">${option(REQUEST_KIND)}</select></label>
-                <label>Who they are <select name="subject_kind">${option(SUBJECT_KIND)}</select></label>
-                <label>Search term for them <input name="subject_ref" required maxlength="254" placeholder="Plate, chassis number, agent ID or email" autocomplete="off"></label>
-                <label>How it arrived <input name="channel" required maxlength="60" placeholder="Email, KEP, post, partner" autocomplete="off"></label>
-                <label>Received on <input name="received_at" type="date"></label>
-                <label>Note <input name="note" maxlength="1000" autocomplete="off"></label>
-              </div>
-              <div><button type="submit">Record the request</button></div>
-            </form>`
+         ? card({
+             title: 'Record a request',
+             body: `<form method="post" action="/privacy/requests" class="stack">
+               <div class="grid2">
+                 <label>What they ask <select name="kind">${option(REQUEST_KIND)}</select></label>
+                 <label>Who they are <select name="subject_kind">${option(SUBJECT_KIND)}</select></label>
+                 <label>Search term for them <input name="subject_ref" required maxlength="254" placeholder="Plate, chassis number, agent ID or email" autocomplete="off"></label>
+                 <label>How it arrived <input name="channel" required maxlength="60" placeholder="Email, KEP, post, partner" autocomplete="off"></label>
+                 <label>Received on <input name="received_at" type="date"></label>
+                 <label>Note <input name="note" maxlength="1000" autocomplete="off"></label>
+               </div>
+               <div><button type="submit">Record the request</button></div>
+             </form>`,
+           })
          : ''
      }`,
   );
@@ -2164,7 +2287,7 @@ export function systemPage(
              : '<p class="panel">Nothing sealed yet. Each day is sealed an hour after it ends (UTC).</p>'
        }
        <p class="hint">Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning and compared with the seals’ locked copies in storage; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails too.</p>
-       ${seals.latest ? `<p class="seal-hash"><span>Latest hash</span> <code translate="no">${esc(seals.latest.hash)}</code></p>` : ''}`;
+       ${seals.latest ? `<p class="seal-hash"><span>Latest hash</span> <code translate="no">${esc(seals.latest.hash)}</code>${copyBtn(seals.latest.hash)}</p>` : ''}`;
   const jobs =
     o.heartbeats.length === 0
       ? '<p class="panel">No job has reported yet.</p>'
@@ -2188,10 +2311,6 @@ export function systemPage(
           )
           .join('')}</tbody></table>`;
   const errors = o.last_day.filter((d) => d.level === 'error').reduce((sum, d) => sum + d.n, 0);
-  const tile = (count: number | string, label: string, href?: string) =>
-    href
-      ? `<a href="${href}"><strong translate="no">${String(count)}</strong><span>${label}</span></a>`
-      : `<div><strong translate="no">${String(count)}</strong><span>${label}</span></div>`;
   const waiting =
     o.queues.oldest_review_at === null
       ? '—'
@@ -2199,20 +2318,55 @@ export function systemPage(
   return layout(
     'System',
     { ...nav, current: 'system' },
-    `<h1>System</h1>
-     <p class="lede">Whether Emanet’s jobs are running and what has failed. Errors are also mailed to staff, at most once an hour. Full logs and traces are in Cloudflare (Workers → Observability), kept seven days; none of it holds personal data.</p>
-     <div class="counts">
-       ${tile(errors, 'Errors in the last 24 hours')}
-       ${tile(waiting, 'Oldest review waiting', '/reviews')}
-       ${tile(o.queues.agents_waiting, 'Applications waiting for you', '/agents?turn=staff')}
-       ${tile(o.queues.requests_open, 'Privacy requests open', '/privacy')}
-       ${tile(o.queues.requests_overdue, 'Privacy requests overdue', '/privacy')}
-       ${tile(o.queues.files_due, 'Files waiting to be deleted')}
-     </div>
-     <h2>Jobs</h2>${jobs}
-     <h2>Errors and warnings</h2>${events}
-     ${mailPanel}
-     ${sealPanel}
-     ${placesPanel(unmatched)}`,
+    `${pageHead({
+      title: 'System',
+      lede: 'Whether Emanet’s jobs are running and what has failed. Errors are also mailed to staff, at most once an hour. Full logs and traces are in Cloudflare (Workers → Observability), kept seven days; none of it holds personal data.',
+    })}
+     ${stats([
+       stat({
+         label: 'Errors in the last 24 hours',
+         value: String(errors),
+         tone: errors > 0 ? 'alert' : 'good',
+         icon: icon(errors > 0 ? 'alert' : 'check'),
+       }),
+       stat({
+         label: 'Oldest review waiting',
+         value: waiting,
+         tone: o.queues.oldest_review_at !== null ? 'wait' : 'quiet',
+         href: '/reviews',
+         icon: icon('clock'),
+       }),
+       stat({
+         label: 'Applications waiting for you',
+         value: String(o.queues.agents_waiting),
+         tone: o.queues.agents_waiting > 0 ? 'wait' : 'quiet',
+         href: '/agents?turn=staff',
+         icon: icon('agents'),
+       }),
+       stat({
+         label: 'Privacy requests open',
+         value: String(o.queues.requests_open),
+         tone:
+           o.queues.requests_overdue > 0 ? 'alert' : o.queues.requests_open > 0 ? 'wait' : 'good',
+         ...(o.queues.requests_overdue > 0
+           ? {
+               note: `<span translate="no">${esc(L(`${String(o.queues.requests_overdue)} overdue`, `${String(o.queues.requests_overdue)} gecikmiş`))}</span>`,
+             }
+           : {}),
+         href: '/privacy',
+         icon: icon('privacy'),
+       }),
+       stat({
+         label: 'Files waiting to be deleted',
+         value: String(o.queues.files_due),
+         tone: o.queues.files_due > 0 ? 'info' : 'quiet',
+         icon: icon('file'),
+       }),
+     ])}
+     ${card({ title: 'Jobs', count: String(o.heartbeats.length), flush: o.heartbeats.length > 0, body: jobs })}
+     ${card({ title: 'Errors and warnings', count: String(o.events.length), flush: o.events.length > 0, body: events })}
+     ${mailPanel ? card({ body: mailPanel }) : ''}
+     ${sealPanel ? card({ body: sealPanel }) : ''}
+     ${placesPanel(unmatched) ? card({ body: placesPanel(unmatched) }) : ''}`,
   );
 }

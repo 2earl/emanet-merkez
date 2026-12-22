@@ -10,6 +10,7 @@ import { icon } from './icons';
 import {
   KIND_LABEL,
   attr,
+  copyBtn,
   crumbs,
   data,
   day,
@@ -168,8 +169,8 @@ export function requestDetail(
       <dt>Kind</dt><dd>${KIND_LABEL[r.kind]}</dd>
       <dt>Vehicles</dt><dd>${volume(r.volume)}</dd>
       <dt>Contact</dt><dd>${data(r.contact_name)}${r.job_title ? `, ${data(r.job_title)}` : ''}</dd>
-      <dt>Email</dt><dd><a href="mailto:${attr(r.contact_email)}">${data(r.contact_email)}</a></dd>
-      <dt>Phone</dt><dd>${r.phone ? data(r.phone) : '—'}</dd>
+      <dt>Email</dt><dd><a href="mailto:${attr(r.contact_email)}">${data(r.contact_email)}</a>${copyBtn(r.contact_email)}</dd>
+      <dt>Phone</dt><dd>${r.phone ? `${data(r.phone)}${copyBtn(r.phone)}` : '—'}</dd>
       <dt>Language</dt><dd translate="no">${r.locale === 'en' ? 'English' : 'Türkçe'}</dd>
       <dt>Asked</dt><dd>${moment(r.created_at)}</dd>
     </dl>`;
@@ -177,7 +178,7 @@ export function requestDetail(
     ${card({
       title: 'What they wrote',
       body: r.message
-        ? `<p style="white-space:pre-wrap">${data(r.message)}</p>`
+        ? `<p class="pre-wrap">${data(r.message)}</p>`
         : '<p class="hint">Nothing beyond the form.</p>',
     })}`;
   const handled =

@@ -632,7 +632,31 @@ ${table(
   ],
 )}
 <h2>Karar kaydı</h2>
-<p>Yaptığınız her değişiklik adınızla <strong>Denetim</strong> kaydına yazılır ve silinemez. Bir kararın neden verildiği sorulduğunda yanıt orada olmalıdır: gerekçe alanlarını boş veya “tamam” gibi anlamsız bırakmayın.</p>`
+<p>Yaptığınız her değişiklik adınızla <strong>Denetim</strong> kaydına yazılır ve silinemez. Bir kararın neden verildiği sorulduğunda yanıt orada olmalıdır: gerekçe alanlarını boş veya “tamam” gibi anlamsız bırakmayın.</p>
+<h2>Klavye kısayolları ve konsol araçları</h2>
+${table(
+  ['Kısayol / araç', 'Ne yapar'],
+  [
+    [
+      '<kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>',
+      'Komut paletini açar: herhangi bir sayfaya atlar veya plaka, görevli, kurum arar.',
+    ],
+    ['<kbd>/</kbd>', 'Üst çubuktaki arama kutusuna odaklanır.'],
+    [
+      '<kbd>j</kbd> / <kbd>k</kbd> ve <kbd>Enter</kbd>',
+      'İnceleme listesinde aşağı/yukarı gezinir ve seçili kaydı açar.',
+    ],
+    ['<kbd>n</kbd>', 'Bir inceleme sayfasındayken sıradaki incelemeye geçer.'],
+    [
+      '<kbd>←</kbd> / <kbd>→</kbd> ve <kbd>z</kbd>',
+      'Teslim kanıtı ışık kutusunda fotoğraflar arasında gezinir ve 2× yakınlaştırır.',
+    ],
+    [
+      'Sütun başlıkları &amp; Kopyala',
+      'Tablo başlıklarına tıklayarak sıralayın; plaka, şasi no, VKN ve IBAN yanındaki Kopyala düğmeleriyle tek tıkla kopyalayın.',
+    ],
+  ],
+)}`
         : `<h2>Every day</h2>
 <ol>
 <li>Open <strong>Today</strong>. Each queue is coloured by its deadline: green on time, amber due soon, red overdue.</li>
@@ -696,7 +720,31 @@ ${table(
   ],
 )}
 <h2>The record of decisions</h2>
-<p>Every change you make is written to the <strong>Audit</strong> log with your name and can’t be removed. When someone asks why a decision was made, the answer has to be there: don’t leave a reason empty or meaningless.</p>`,
+<p>Every change you make is written to the <strong>Audit</strong> log with your name and can’t be removed. When someone asks why a decision was made, the answer has to be there: don’t leave a reason empty or meaningless.</p>
+<h2>Keyboard shortcuts and console tools</h2>
+${table(
+  ['Shortcut / tool', 'What it does'],
+  [
+    [
+      '<kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>',
+      'Opens the command palette: jump to any section or search plates, agents, and companies.',
+    ],
+    ['<kbd>/</kbd>', 'Focuses the search box in the top bar.'],
+    [
+      '<kbd>j</kbd> / <kbd>k</kbd> and <kbd>Enter</kbd>',
+      'Moves down and up the review list and opens the highlighted review.',
+    ],
+    ['<kbd>n</kbd>', 'On a review page, opens the next review in the queue.'],
+    [
+      '<kbd>←</kbd> / <kbd>→</kbd> and <kbd>z</kbd>',
+      'Steps through photos and toggles 2× zoom in the delivery evidence lightbox.',
+    ],
+    [
+      'Column headers &amp; Copy buttons',
+      'Click table headers to sort; use Copy buttons next to plates, VINs, VKNs, and IBANs for one-click copy.',
+    ],
+  ],
+)}`,
   },
   {
     slug: 'documents',

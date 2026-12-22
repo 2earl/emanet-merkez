@@ -13,12 +13,14 @@ import {
   type InvitationRequest,
 } from './core';
 import { waitingRequests } from './request-pages';
-import { pageHead, tabs } from './dash';
-import { icon } from './icons';
+import { pageHead, split, tabs } from './dash';
+import { icon, scene } from './icons';
 import {
   KIND_LABEL,
   attr,
   confirmFirst,
+  copyBtn,
+  crumbs,
   data,
   day,
   error,
@@ -187,7 +189,7 @@ export function onboardingList(
   ]);
   const table =
     rows.length === 0
-      ? '<p class="panel">No companies here.</p>'
+      ? `<div class="panel empty">${scene('documents')}<p>No companies here.</p></div>`
       : `<table><thead><tr><th>Company</th><th>Kind</th><th>Contact</th><th>Status</th><th>Whose move</th><th>Invited</th><th>Link valid until</th></tr></thead><tbody>${rows
           .map(
             (o) => `<tr>
@@ -294,7 +296,7 @@ export function onboardingDetail(
       <dt>Invited</dt><dd>${moment(o.invited_at)}</dd>
       <dt>Last link sent</dt><dd>${moment(o.sent_at)}</dd>
       <dt>Link valid until</dt><dd>${day(o.expires_at)}</dd>
-      <dt>Organization</dt><dd>${o.org_id ? data(o.org_id) : '—'}</dd>
+      <dt>Organization</dt><dd>${o.org_id ? `${data(o.org_id)}${copyBtn(o.org_id)}` : '—'}</dd>
       <dt>Re-confirm cases every</dt><dd><span translate="no">${String(o.reconfirm_days)}</span> days</dd>
       ${o.note ? `<dt>Note</dt><dd>${data(o.note)}</dd>` : ''}
       ${o.decision_reason ? `<dt>Reason given</dt><dd>${data(o.decision_reason)}</dd>` : ''}
@@ -314,9 +316,9 @@ export function onboardingDetail(
     ? `<h2>Company details</h2><div class="panel"><dl class="facts">
         <dt>Legal name</dt><dd>${data(d.legalName)}</dd>
         <dt>Address</dt><dd>${data(d.address)}</dd>
-        <dt>Tax office and number</dt><dd>${data(`${d.taxOffice} · ${d.vkn}`)}</dd>
-        <dt>MERSİS</dt><dd>${d.mersis ? data(d.mersis) : '—'}</dd>
-        <dt>KEP</dt><dd>${d.kep ? data(d.kep) : '—'}</dd>
+        <dt>Tax office and number</dt><dd>${data(`${d.taxOffice} · ${d.vkn}`)}${copyBtn(d.vkn)}</dd>
+        <dt>MERSİS</dt><dd>${d.mersis ? `${data(d.mersis)}${copyBtn(d.mersis)}` : '—'}</dd>
+        <dt>KEP</dt><dd>${d.kep ? `${data(d.kep)}${copyBtn(d.kep)}` : '—'}</dd>
         <dt>e-Fatura</dt><dd>${d.eInvoice ? 'Yes' : 'No'}</dd>
         <dt>Signatory</dt><dd>${data(`${d.signatoryName}, ${d.signatoryTitle}`)}</dd>
         <dt>Invoices to</dt><dd>${data(d.billingEmail)}</dd>
@@ -416,16 +418,20 @@ export function onboardingDetail(
     'Onboarding',
     { ...nav, current: 'onboarding' },
     `${notice(done)}${error(message)}
-     <p><a href="/onboarding">All companies</a></p>
-     <h1>${data(d?.legalName ?? o.company)}</h1>
-     ${companyJourneyPanel(o, missing)}
-     ${facts}
-     ${company}
-     ${documents}
-     ${agreement}
-     ${history}
-     ${prices}
-     ${actions ? `<h2 id="decide">Decide</h2>${actions}` : ''}`,
+     ${pageHead({
+       above: crumbs(['<a href="/onboarding">All companies</a>', data(d?.legalName ?? o.company)]),
+       title: data(d?.legalName ?? o.company),
+       badge: status(o.status),
+     })}
+     ${
+       actions
+         ? split(
+             `${companyJourneyPanel(o, missing)}${facts}${company}${documents}${agreement}${history}${prices}`,
+             `<div class="panel decision" id="decide"><h2>Decide</h2>${actions}</div>`,
+             false,
+           )
+         : `${companyJourneyPanel(o, missing)}${facts}${company}${documents}${agreement}${history}${prices}`
+     }`,
   );
 }
 
