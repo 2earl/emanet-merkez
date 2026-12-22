@@ -511,7 +511,7 @@ const showToast = (() => {
   };
 })();
 
-// One-click copy for IBANs and references (buttons carry data-copy).
+// One-click copy for IBANs, identifiers, and draft textareas (data-copy or data-copy-target).
 (() => {
   if (!window.navigator?.clipboard?.writeText) return;
   const tr = document.documentElement.lang === 'tr';
@@ -520,10 +520,16 @@ const showToast = (() => {
   document.addEventListener('click', (event) => {
     const target = event.target;
     const button =
-      target && typeof target.closest === 'function' ? target.closest('button[data-copy]') : null;
+      target && typeof target.closest === 'function'
+        ? target.closest('button[data-copy], button[data-copy-target]')
+        : null;
     if (!button) return;
     event.stopPropagation();
-    const text = button.dataset.copy;
+    const targetId = button.dataset.copyTarget;
+    const source = targetId ? document.getElementById(targetId) : null;
+    const text =
+      button.dataset.copy ??
+      (source && 'value' in source ? String(source.value) : (source?.textContent ?? ''));
     if (!text) return;
     const label = button.dataset.label || button.textContent || '';
     button.dataset.label = label;
@@ -1067,6 +1073,7 @@ const enableBackdropDismiss = (dialog) => {
       row.addEventListener('click', (event) => {
         const target = event.target;
         if (target?.closest?.('a, button, input, select, textarea, label, form')) return;
+        if (window.getSelection?.()?.toString()) return;
         window.location.assign(href);
       });
     }

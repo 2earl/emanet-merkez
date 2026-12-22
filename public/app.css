@@ -6652,3 +6652,113 @@ tbody tr[data-href]:hover td {
     transform: none;
   }
 }
+
+/* CSP-safe KPI grid column counts (replaces inline style="--stats:N") */
+.stats[data-stats='1'] {
+  --stats: 1;
+}
+.stats[data-stats='2'] {
+  --stats: 2;
+}
+.stats[data-stats='3'] {
+  --stats: 3;
+}
+.stats[data-stats='4'] {
+  --stats: 4;
+}
+.stats[data-stats='5'] {
+  --stats: 5;
+}
+
+/* CSP-safe native <progress> SLA meter bar (replaces inline style="--used:N%") */
+progress.meter-bar {
+  appearance: none;
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 0.7rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--sunken);
+  overflow: hidden;
+}
+
+progress.meter-bar::-webkit-progress-bar {
+  background: var(--sunken);
+  border-radius: 3px;
+}
+
+progress.meter-bar::-webkit-progress-value {
+  background: var(--state);
+  border-radius: 3px;
+}
+
+progress.meter-bar::-moz-progress-bar {
+  background: var(--state);
+  border-radius: 3px;
+}
+
+/* CSP-safe text & utility helpers (replaces inline style="..." attributes) */
+.pre-wrap {
+  white-space: pre-wrap;
+}
+
+.saved-reply-hint {
+  margin-bottom: 0.4rem;
+}
+
+.copy-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.draft-block {
+  margin-top: 1rem;
+}
+
+.draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.draft-head label {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Responsive mobile polish for dense tables and page headers */
+@media (max-width: 44rem) {
+  .page-head {
+    gap: 0.75rem;
+  }
+
+  .page-head .page-actions,
+  .page-actions-group {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .table-wrap {
+    background:
+      linear-gradient(to right, var(--surface) 24%, transparent),
+      linear-gradient(to left, var(--surface) 24%, transparent) 100% 0,
+      radial-gradient(farthest-side at 0 50%, rgb(16 18 24 / 14%), transparent),
+      radial-gradient(farthest-side at 100% 50%, rgb(16 18 24 / 14%), transparent) 100% 0;
+    background-repeat: no-repeat;
+    background-size:
+      2rem 100%,
+      2rem 100%,
+      0.75rem 100%,
+      0.75rem 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+}

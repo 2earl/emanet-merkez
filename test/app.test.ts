@@ -2024,3 +2024,66 @@ describe('one language and one sign-out screen for every 2earl app', () => {
     expect(next.headers.getSetCookie().join()).toContain('__Host-lang=tr');
   });
 });
+
+describe('comprehensive overhaul regressions and operator tools', () => {
+  it('renders zero inline style attributes across core staff pages (strict CSP)', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    for (const path of [
+      '/',
+      '/reviews',
+      '/reviews/r-del',
+      '/partners',
+      '/partners/p-1',
+      '/vehicles',
+      '/agents',
+      '/agents/agent-1',
+      '/money',
+      '/money/ledger',
+      '/money/accounting',
+      '/audit',
+      '/privacy',
+      '/privacy/breaches',
+      '/support',
+      '/support/tk-1',
+      '/settings',
+      '/system',
+      '/guide/operations',
+    ]) {
+      const html = await (await request(path, { headers: { Cookie: cookie } })).text();
+      expect(html, `inline style found on ${path}`).not.toMatch(/\sstyle="/);
+    }
+  });
+
+  it('adds one-click copy buttons on key identifiers and documents keyboard shortcuts', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const partner = await (await request('/partners/p-1', { headers: { Cookie: cookie } })).text();
+    expect(partner).toContain('data-copy=');
+
+    const review = await (await request('/reviews/r-del', { headers: { Cookie: cookie } })).text();
+    expect(review).toContain('data-copy=');
+
+    const settings = await (await request('/settings', { headers: { Cookie: cookie } })).text();
+    expect(settings.indexOf('id="g-pay"')).toBeGreaterThan(-1);
+    const devPos = settings.indexOf('id="g-dev"');
+    if (devPos !== -1) {
+      expect(settings.indexOf('id="g-pay"')).toBeLessThan(devPos);
+    }
+
+    const guide = await (
+      await request('/guide/operations', { headers: { Cookie: cookie } })
+    ).text();
+    expect(guide).toContain('Keyboard shortcuts and console tools');
+    expect(guide).toContain('⌘K');
+  });
+
+  it('translates the agents list count footer in Turkish', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const html = await (
+      await request('/agents', {
+        headers: { Cookie: cookie, 'Accept-Language': 'tr-TR,tr;q=0.9' },
+      })
+    ).text();
+    expect(html).toContain('gösteriliyor');
+    expect(html).not.toMatch(/\d+ shown/);
+  });
+});

@@ -4,12 +4,13 @@
  * in the core's audit log, as on the Privacy page.
  */
 import type { VehicleDetail, VehicleRow, VehicleState } from './core';
-import { card, facts, pageHead, split, tabs } from './dash';
+import { card, facts, pageHead, split, stat, stats, tabs } from './dash';
 import { icon, scene } from './icons';
 import {
   L,
   attr,
   confirmFirst,
+  copyBtn,
   crumbs,
   data,
   day,
@@ -130,6 +131,33 @@ export function vehicleList(
         ),
       ),
     })}
+    ${
+      counts && !q
+        ? stats([
+            stat({
+              label: esc(L(...STATE_TAB.custody)),
+              value: String(counts.custody),
+              tone: counts.custody > 0 ? 'good' : 'quiet',
+              href: '/vehicles?state=custody',
+              icon: icon('lock'),
+            }),
+            stat({
+              label: esc(L(...STATE_TAB.waiting)),
+              value: String(counts.waiting),
+              tone: counts.waiting > 0 ? 'wait' : 'quiet',
+              href: '/vehicles?state=waiting',
+              icon: icon('clock'),
+            }),
+            stat({
+              label: esc(L(...STATE_TAB.agents)),
+              value: String(counts.agents),
+              tone: counts.agents > 0 ? 'info' : 'quiet',
+              href: '/vehicles?state=agents',
+              icon: icon('car'),
+            }),
+          ])
+        : ''
+    }
     ${card({
       title: esc(
         q
@@ -139,7 +167,7 @@ export function vehicleList(
             : L('Changed most recently', 'Son değişenler'),
       ),
       count: String(rows.length),
-      tools: `<form method="get" action="/vehicles" class="inline" role="search"><label><span class="visually-hidden">${esc(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}</span><input name="q" value="${attr(q)}" placeholder="${attr(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}" maxlength="40" autocomplete="off"></label><button class="secondary" type="submit">${icon('search')}<span>${esc(L('Find', 'Bul'))}</span></button></form>`,
+      tools: `<form method="get" action="/vehicles" class="inline" role="search"><label><span class="visually-hidden">${esc(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}</span><input name="q" value="${attr(q)}" placeholder="${attr(L('Plate or chassis number', 'Plaka ya da şasi numarası'))}" maxlength="40" autocomplete="off"></label><button class="secondary" type="submit">${icon('search')}<span>${esc(L('Find', 'Bul'))}</span></button>${q ? `<a class="button secondary" href="/vehicles">${esc(L('Clear', 'Temizle'))}</a>` : ''}</form>`,
       flush: true,
       body: `${q ? '' : stateTabs}${table}`,
     })}</div>`,
@@ -231,7 +259,7 @@ export function vehicleDetail(
       [esc(L('In custody since', 'Otoparkta, şu tarihten beri')), day(v.custody_since)],
       [
         esc(L('Chassis number (VIN)', 'Şasi numarası')),
-        v.vin ? `<code translate="no">${esc(v.vin)}</code>` : '—',
+        v.vin ? `<code translate="no">${esc(v.vin)}</code>${copyBtn(v.vin)}` : '—',
       ],
       [esc(L('Colour', 'Renk')), v.colour ? data(v.colour) : '—'],
       [
@@ -239,7 +267,7 @@ export function vehicleDetail(
         d.plates
           .map(
             (p) =>
-              `${plate(p.plate)}${p.valid_to ? ` <span class="hint">${esc(L('until', 'şu tarihe kadar'))} ${day(p.valid_to)}</span>` : ''}`,
+              `${plate(p.plate)}${copyBtn(p.plate)}${p.valid_to ? ` <span class="hint">${esc(L('until', 'şu tarihe kadar'))} ${day(p.valid_to)}</span>` : ''}`,
           )
           .join('<br>') || '—',
       ],

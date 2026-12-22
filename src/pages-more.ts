@@ -4,6 +4,7 @@
  * marked translate="no"; the short labels shared with other pages still come from the catalogue.
  */
 import type { MailRouteView, PayoutRule, Provider, ProviderRecord, SettingInfo } from './core';
+import { pageHead } from './dash';
 import { CHAPTERS, withValues, type Chapter } from './guide';
 import { icon, scene, type IconName } from './icons';
 import { currentLocale } from './i18n';
@@ -251,16 +252,18 @@ export function settingsPage(
     'Settings',
     { ...nav, current: 'settings' },
     `${notice(noticeText)}
-     <header class="page-head"><div><h1>Settings</h1>
-       <p class="lede" translate="no">${esc(L(`${String(settings.length)} settings in ${String(SETTING_GROUPS.length)} groups; ${String(changedCount)} differ from their default. Every change is recorded in the audit log with the old and new value.`, `${String(SETTING_GROUPS.length)} grupta ${String(settings.length)} ayar; ${String(changedCount)} tanesi varsayılandan farklı. Her değişiklik eski ve yeni değeriyle denetim kaydına işlenir.`))}</p></div></header>
+     ${pageHead({
+       title: 'Settings',
+       lede: `<span translate="no">${esc(L(`${String(settings.length)} settings in ${String(SETTING_GROUPS.length)} groups; ${String(changedCount)} differ from their default. Every change is recorded in the audit log with the old and new value.`, `${String(SETTING_GROUPS.length)} grupta ${String(settings.length)} ayar; ${String(changedCount)} tanesi varsayılandan farklı. Her değişiklik eski ve yeni değeriyle denetim kaydına işlenir.`))}</span>`,
+     })}
      ${error(errorText)}
      ${canChange && !fresh ? confirmFirst('/settings') : ''}
      <div class="with-toc">${toc}<div class="toc-body">
        ${providerSection}
        ${mailSection}
        ${groups}
-       ${devSection}
        ${paySection}
+       ${devSection}
      </div></div>
      ${resets}`,
   );

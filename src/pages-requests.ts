@@ -26,6 +26,7 @@ import {
   L,
   attr,
   confirmFirst,
+  copyBtn,
   data,
   day,
   error,
@@ -411,11 +412,11 @@ export function archiveDetail(
      ${error(errorText)}
      <div translate="no">
        <div class="panel"><dl class="facts">
-         <dt>${esc(L('Account ID', 'Hesap kimliği'))}</dt><dd><code>${esc(a.subject_ref)}</code></dd>
+         <dt>${esc(L('Account ID', 'Hesap kimliği'))}</dt><dd><code>${esc(a.subject_ref)}</code>${copyBtn(a.subject_ref)}</dd>
          <dt>${esc(L('Erased', 'Silindi'))}</dt><dd>${moment(a.archived_at)}</dd>
          <dt>${esc(L('Ground', 'Gerekçe'))}</dt><dd>${esc(a.reason)}</dd>
          <dt>${esc(L('By', 'Kim'))}</dt><dd><code>${esc(a.archived_by)}</code></dd>
-         <dt>${esc(L('Request', 'Talep'))}</dt><dd>${a.request_id ? `<code>${esc(a.request_id)}</code>` : '—'}</dd>
+         <dt>${esc(L('Request', 'Talep'))}</dt><dd>${a.request_id ? `<code>${esc(a.request_id)}</code>${copyBtn(a.request_id)}` : '—'}</dd>
          <dt>${esc(L('Content is destroyed on', 'İçerik şu tarihte yok edilir'))}</dt><dd>${day(a.purge_at)}</dd>
        </dl></div>
        ${open}
@@ -527,7 +528,7 @@ export function holdsPage(
     .map(
       (h) => `<tr>
         <td>${esc(kind(h))}</td>
-        <td><code>${esc(h.subject_ref)}</code></td>
+        <td><code>${esc(h.subject_ref)}</code>${copyBtn(h.subject_ref)}</td>
         <td>${esc(h.reason)}</td>
         <td>${day(h.set_at)}</td>
         <td>${
@@ -545,7 +546,7 @@ export function holdsPage(
     .map(
       (h) => `<tr>
         <td>${esc(kind(h))}</td>
-        <td><code>${esc(h.subject_ref)}</code></td>
+        <td><code>${esc(h.subject_ref)}</code>${copyBtn(h.subject_ref)}</td>
         <td>${esc(h.reason)}</td>
         <td>${day(h.set_at)} → ${h.released_at ? day(h.released_at) : ''}</td>
         <td>${esc(h.release_reason ?? '')}</td>
@@ -1036,7 +1037,7 @@ export function supportThread(
     (r) => r.audience === 'all' || r.audience === t.ticket.requester_kind,
   );
   const draft = offered.find((r) => r.id === replyKey)?.body ?? '';
-  const saved = `<p class="hint" style="margin-bottom:.4rem">${esc(L('Start from a saved reply, then make it fit:', 'Kayıtlı bir yanıtla başlayın, sonra duruma uyarlayın:'))}</p>
+  const saved = `<p class="hint saved-reply-hint">${esc(L('Start from a saved reply, then make it fit:', 'Kayıtlı bir yanıtla başlayın, sonra duruma uyarlayın:'))}</p>
     <ul class="filters">${offered
       .map(
         (r) =>
@@ -1055,7 +1056,7 @@ export function supportThread(
             : who(t.ticket.requester_kind);
       return `<li class="card ${m.author_kind === 'note' ? 'note' : ''}">
         <div class="card-head"><strong>${esc(label)}</strong><span class="hint">${moment(m.created_at)}</span></div>
-        <p style="white-space:pre-wrap">${data(m.body)}</p>
+        <p class="pre-wrap">${data(m.body)}</p>
         ${
           m.attachments?.length
             ? `<ul class="files">${m.attachments
@@ -1086,7 +1087,7 @@ export function supportThread(
        ]),
        title: esc(t.ticket.subject),
        badge: `<span class="status ${t.ticket.status === 'answered' ? 'pending' : t.ticket.status === 'closed' ? 'expired' : 'open'}">${esc(L(...TICKET_STATUS[t.ticket.status]))}</span>`,
-       meta: `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${t.ticket.who}` : ''} · ${esc(category(t.ticket.category))}`,
+       meta: `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${data(t.ticket.who)}` : ''} · ${esc(category(t.ticket.category))}`,
      })}</div>
      <div translate="no">${split(
        `${card({ title: esc(L('Conversation', 'Yazışma')), body: `<ul class="plain cards">${messages}</ul>` })}
@@ -1117,7 +1118,7 @@ export function supportThread(
          body: `${facts([
            [
              esc(L('From', 'Kimden')),
-             `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${t.ticket.who}` : ''}<br>${link}`,
+             `${esc(who(t.ticket.requester_kind))}${t.ticket.who ? `: ${data(t.ticket.who)}` : ''}<br>${link}`,
            ],
            [esc(L('Kind', 'Tür')), esc(category(t.ticket.category))],
            [esc(L('Status', 'Durum')), esc(L(...TICKET_STATUS[t.ticket.status]))],

@@ -16,13 +16,15 @@ import type {
   ReviewPack,
   VehicleRow,
 } from './core';
-import { icon, scene, type IconName } from './icons';
+import { stat, stats } from './dash';
+import { icon, scene } from './icons';
 import { DOCUMENT_KIND, TAX_CLASS } from './tax-labels';
 import { DOCUMENT_NAME } from './pages-requests';
 import {
   L,
   attr,
   confirmFirst,
+  copyBtn,
   day,
   error,
   esc,
@@ -89,7 +91,7 @@ export function vettingPanel(
       doc.status === 'uploaded' && doc.file_ref
         ? `<div class="doc-work">
              <p><a class="button secondary" href="${path}/documents/${attr(doc.id)}" target="_blank" rel="noopener">${icon('file')}<span>${esc(L('Open the document', 'Belgeyi aç'))}</span></a>
-               ${doc.barcode ? `<span class="barcode">${esc(L('Barcode', 'Barkod'))}: <code>${esc(doc.barcode)}</code></span>` : ''}</p>
+               ${doc.barcode ? `<span class="barcode">${esc(L('Barcode', 'Barkod'))}: <code>${esc(doc.barcode)}</code>${copyBtn(doc.barcode)}</span>` : ''}</p>
              ${
                barcoded
                  ? `<ol class="steps">
@@ -349,8 +351,6 @@ export function accountingPage(
     );
   }
   const balanced = m.totals.debit === m.totals.credit;
-  const tile = (glyph: IconName, value: string, label: string) =>
-    `<div>${icon(glyph)}<strong>${value}</strong><span>${esc(label)}</span></div>`;
   const file = (name: string, en: string, tr: string, rows: number) =>
     `<a class="file-link" href="/money/accounting/${m.month}/${name}.csv">${icon('download')}<span><strong>${esc(L(en, tr))}</strong><small>${String(rows)} ${esc(L('rows', 'satır'))} · CSV</small></span></a>`;
   const incomplete =
@@ -401,7 +401,7 @@ export function accountingPage(
       : `<div class="error"><strong>${esc(L('Waiting for the agent’s document: these can’t be paid', 'Görevli belgesi bekleniyor: bunlar ödenemez'))}</strong><ul>${m.documents_missing
           .map(
             (x) =>
-              `<li><a href="/money/payouts/${attr(x.id)}">${esc(x.name ?? x.agent_id)}</a>: ${esc(L(...(DOCUMENT_KIND[x.document_kind] ?? [x.document_kind, x.document_kind])))}, ${lira(x.net_kurus)} · ${day(x.delivered_at)}</li>`,
+              `<li><a href="/money/payouts/${attr(x.id)}/document">${esc(x.name ?? x.agent_id)}</a>: ${esc(L(...(DOCUMENT_KIND[x.document_kind] ?? [x.document_kind, x.document_kind])))}, ${lira(x.net_kurus)} · ${day(x.delivered_at)}</li>`,
           )
           .join('')}</ul></div>`;
   return layout(
@@ -416,13 +416,38 @@ export function accountingPage(
        ${m.closed ? `<p class="notice">${esc(L('Handed to the accountant on', 'Mali müşavire teslim edildi:'))} ${day(m.closed.at)}</p>` : ''}
        ${incomplete}
        ${waiting}
-       <div class="counts">
-         ${tile('invoice', lira(m.totals.invoiced_net), L('Invoiced, net', 'Faturalanan, matrah'))}
-         ${tile('scale', lira(m.totals.invoiced_kdv), L('VAT charged', 'Hesaplanan KDV'))}
-         ${tile('money', lira(m.totals.received), L('Received', 'Tahsil edilen'))}
-         ${tile('wallet', lira(m.totals.paid_gross), L('Paid to agents, gross', 'Görevlilere ödenen, brüt'))}
-         ${tile('chart', lira(m.totals.withheld), L('Withheld', 'Kesilen stopaj'))}
-       </div>
+       ${stats([
+         stat({
+           label: esc(L('Invoiced, net', 'Faturalanan, matrah')),
+           value: lira(m.totals.invoiced_net),
+           tone: 'info',
+           icon: icon('invoice'),
+         }),
+         stat({
+           label: esc(L('VAT charged', 'Hesaplanan KDV')),
+           value: lira(m.totals.invoiced_kdv),
+           tone: 'quiet',
+           icon: icon('scale'),
+         }),
+         stat({
+           label: esc(L('Received', 'Tahsil edilen')),
+           value: lira(m.totals.received),
+           tone: 'good',
+           icon: icon('money'),
+         }),
+         stat({
+           label: esc(L('Paid to agents, gross', 'Görevlilere ödenen, brüt')),
+           value: lira(m.totals.paid_gross),
+           tone: 'quiet',
+           icon: icon('wallet'),
+         }),
+         stat({
+           label: esc(L('Withheld', 'Kesilen stopaj')),
+           value: lira(m.totals.withheld),
+           tone: 'wait',
+           icon: icon('chart'),
+         }),
+       ])}
        <p class="${balanced ? 'fact-line' : 'error'}">${icon(balanced ? 'check' : 'alert')}<span>${esc(balanced ? L('The journal balances: debits equal credits.', 'Yevmiye dengede: borç ve alacak toplamları eşit.') : L('The journal doesn’t balance. Tell the developer before sending anything.', 'Yevmiye dengede değil. Bir şey göndermeden önce geliştiriciye haber verin.'))} ${lira(m.totals.debit)}</span></p>
        <h2>${esc(L('Files for the accountant', 'Mali müşavir için dosyalar'))}</h2>
        <div class="files">

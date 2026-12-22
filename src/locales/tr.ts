@@ -1037,5 +1037,7 @@ export const tr: Catalog = {
     'Second factor required · Every view and action is recorded in the audit log.':
       'İki adımlı doğrulama zorunludur · Her görüntüleme ve işlem denetim kaydına yazılır.',
     'Looking for the public site?': 'Genel siteyi mi arıyorsunuz?',
+    'A company becomes a partner only through its onboarding: it accepts the agreement, and a second staff member approves it.':
+      'Bir şirket yalnızca katılım sürecinden geçerek iş ortağı olur: sözleşmeyi onaylar, ikinci bir personel de başvuruyu onaylar.',
   },
 };
