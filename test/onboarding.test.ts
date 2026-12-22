@@ -110,6 +110,20 @@ describe('onboarding', () => {
     ]);
   });
 
+  it('lets the inviter approve in development mode', async () => {
+    const owner = await signIn('owner-1!aal2');
+    await post('/settings/dev-mode', owner, { on: '1' });
+
+    const inviter = await signIn('admin-1!aal2');
+    const own = await (
+      await request('/onboarding/ob-signed', { headers: { Cookie: inviter } })
+    ).text();
+    expect(own).toContain('Approve and activate');
+    expect(own).not.toContain('another admin approves it');
+    const approved = await post('/onboarding/ob-signed/approve', inviter, {});
+    expect(approved.headers.get('Location')).toBe('/onboarding/ob-signed?done=onboarded');
+  });
+
   it('lists what is missing before a company can be approved', async () => {
     const cookie = await signIn('owner-1!aal2');
     await coreHooks().testSignoffsOpen(['Legal', 'Accounting']);

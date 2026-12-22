@@ -1174,7 +1174,7 @@ export class ControlApi extends WorkerEntrypoint {
       { key: 'agreement', ok: o.status === 'signed', blocking: true },
       { key: 'details', ok: true, blocking: true },
       { key: 'signoffs', ok: open.length === 0, blocking: true, detail: open },
-      { key: 'four_eyes', ok: o.invited_by !== staffId, blocking: true },
+      { key: 'four_eyes', ok: o.invited_by !== staffId || s.dev != null, blocking: true },
     ];
     return ok({ items, ready: items.every((i) => i.ok) });
   }
@@ -1182,7 +1182,7 @@ export class ControlApi extends WorkerEntrypoint {
     log('approveOnboarding', [staffId, id]);
     const o = s.onboardings.get(id);
     if (!o || o.status !== 'signed') return fail('not_signed');
-    if (o.invited_by === staffId) return fail('four_eyes');
+    if (o.invited_by === staffId && s.dev == null) return fail('four_eyes');
     o.status = 'approved'; o.partner_id = 'p-new'; return ok({ partnerId: 'p-new', emailed: true });
   }
   async testCalls() { return s.calls; }
