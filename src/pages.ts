@@ -27,6 +27,7 @@ import { currentLocale, languageSwitcher } from './i18n';
 import { dateText, dateTimeText, isoTurkey } from './dates';
 import { DELIVERY_CHECKS, type Queue, type QueueKey } from './core';
 import { turnLabel } from './pages-journey';
+import { describeJobIssue, describeOpsEvent, type DiagnosticInfo } from './system-diagnostics';
 
 /**
  * Server-rendered pages. Every dynamic value goes through `esc`, and data (names, plates, amounts)
@@ -1073,6 +1074,46 @@ const VISIBILITY_LABEL: Record<string, string> = {
   agent_after_claim: 'Also the agent, after a claim',
 };
 
+/**
+ * Visual rule-builder + synced raw textarea for price list overrides (used in Onboarding and
+ * Partner Price List). Progressively enhanced by public/app.js (`[data-price-rules]`):
+ * staff add structured rows (Make, Model, From year, To year, Fee ₺) with live plain-language
+ * previews, while the canonical semicolon-delimited `<textarea name="rules">` stays synced
+ * inside a collapsible section so bulk paste and no-JS fallback always work.
+ */
+export function priceRulesEditor(rawRules: string, rows = 4): string {
+  return `<div class="rules-editor" data-price-rules translate="no">
+    <div class="rules-head">
+      <div>
+        <strong class="rules-title">${esc(L('Custom fee rules (optional)', 'Özel ücret kuralları (isteğe bağlı)'))}</strong>
+        <p class="hint">${esc(
+          L(
+            'Override the default fee for specific makes, models, or year ranges. Leave make or model empty (or *) for any; leave years empty for any year. If multiple rules match, the most specific one wins.',
+            'Varsayılan ücretten farklı fiyatlandırılacak marka, model veya yıl aralıklarını tanımlayın. Tüm marka/modeller için boş bırakın (veya * yazın); tüm yıllar için yıl alanlarını boş bırakın. Birden fazla kural eşleşirse en özel kural uygulanır.',
+          ),
+        )}</p>
+      </div>
+      <div class="rules-head-actions">
+        <button type="button" class="secondary rules-add-btn">${icon('plus')}<span>${esc(L('Add rule', 'Kural ekle'))}</span></button>
+        <button type="button" class="secondary rules-example-btn">${esc(L('Add example', 'Örnek ekle'))}</button>
+      </div>
+    </div>
+    <div class="rules-rows" data-rules-rows></div>
+    <details class="rules-raw">
+      <summary>${esc(L('Edit or paste as text (semicolon format)', 'Metin olarak düzenle veya toplu yapıştır (satır biçimi)'))}</summary>
+      <label class="rules-raw-label">${esc(L('Rules, one per line', 'Kurallar (her satıra bir kural)'))}
+        <textarea name="rules" rows="${String(rows)}" spellcheck="false" translate="no" placeholder="BMW;*;2020;;25000&#10;Mercedes;C200;2018;2024;30000">${esc(rawRules)}</textarea>
+      </label>
+      <p class="hint">${esc(
+        L(
+          'Format: Make;Model;From year;To year;Fee (₺). Examples: "BMW;*;2020;;25000" (any BMW from 2020 onward → ₺25.000), "*;*;2022;;18000" (any vehicle from 2022 onward → ₺18.000).',
+          'Biçim: Marka;Model;Başlangıç yılı;Bitiş yılı;Ücret (₺). Örnekler: "BMW;*;2020;;25000" (2020 ve sonrası tüm BMW → ₺25.000), "*;*;2022;;18000" (2022 ve sonrası tüm araçlar → ₺18.000).',
+        ),
+      )}</p>
+    </details>
+  </div>`;
+}
+
 export function partnerDetail(
   nav: Nav,
   d: {
@@ -1127,8 +1168,8 @@ export function partnerDetail(
         ? fresh
           ? `<form method="post" action="${path}/prices" class="stack">
               <label>Default fee (₺) <input name="default" required inputmode="decimal" value="${attr(d.priceList ? liraInput(d.priceList.default_kurus) : '')}"></label>
-              <label>Rules, one per line <textarea name="rules" rows="6" spellcheck="false" translate="no">${esc(priceRows)}</textarea></label>
-              <p class="hint">Make;Model;From year;To year;Fee. Use * for any make or model and leave years empty for any year. The most specific rule wins. A new list applies to cases added from now on; open cases keep their fee.</p>
+              ${priceRulesEditor(priceRows, 6)}
+              <p class="hint" translate="no">${esc(L('A new list applies to cases added from now on; open cases keep their fee.', 'Yeni tarife bundan sonra eklenen dosyalara uygulanır; açık dosyaların ücreti değişmez.'))}</p>
               <div><button type="submit">Save price list</button></div>
             </form>`
           : confirmFirst(path)
@@ -1221,28 +1262,84 @@ export function partnerDetail(
        })}`,
        `${card({
          title: `<span translate="no">${esc(L('Partner details', 'Kurum bilgileri'))}</span>`,
-         body: `<dl class="facts">
-           <dt>Kind</dt><dd>${KIND_LABEL[p.kind]}</dd>
-           <dt>Login organization</dt><dd>${data(p.org_id)}${copyBtn(p.org_id)}</dd>
-           <dt>Tax number (VKN)</dt><dd>${p.vkn ? `${data(p.vkn)}${copyBtn(p.vkn)}` : '—'}</dd>
-           <dt>Tax office</dt><dd>${p.tax_office ? data(p.tax_office) : '—'}</dd>
-           <dt>KEP address</dt><dd>${p.kep_address ? `${data(p.kep_address)}${copyBtn(p.kep_address)}` : '—'}</dd>
-           <dt>E-invoices</dt><dd>${p.e_invoice ? 'Yes' : 'No'}</dd>
-           <dt>Re-confirm cases every</dt><dd>${data(String(p.reconfirm_days))} days</dd>
-           <dt>VAT withheld (tevkifat)</dt><dd translate="no">${p.kdv_withholding_tenths ? `${String(p.kdv_withholding_tenths)}/10` : esc(L('None', 'Yok'))}</dd>
-           <dt>Open cases</dt><dd translate="no">${String(p.active_cases)}</dd>
-           <dt>Delivered</dt><dd translate="no">${String(p.delivered_cases)}</dd>
-         </dl>${statusActions}${edit}`,
+         body: `<div class="partner-summary-metrics" translate="no">
+           <div class="partner-metric">
+             <span class="partner-metric-val">${String(p.active_cases)}</span>
+             <span class="partner-metric-lbl">${esc(L('Open cases', 'Açık dosya'))}</span>
+           </div>
+           <div class="partner-metric">
+             <span class="partner-metric-val">${String(p.delivered_cases)}</span>
+             <span class="partner-metric-lbl">${esc(L('Delivered', 'Teslim edilen'))}</span>
+           </div>
+         </div>
+         <div class="partner-kv-group" translate="no">
+           <h3 class="partner-kv-heading">${esc(L('Identity & organization', 'Kimlik ve kuruluş'))}</h3>
+           <dl class="partner-kv">
+             <div class="partner-kv-item">
+               <dt>${esc(L('Kind', 'Kurum türü'))}</dt>
+               <dd><span class="kv-pill">${esc(KIND_LABEL[p.kind])}</span></dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('Login organization', 'Giriş kuruluşu'))}</dt>
+               <dd class="kv-copy-row"><code class="kv-code">${esc(p.org_id)}</code>${copyBtn(p.org_id)}</dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('Re-confirm cases every', 'Dosya teyit sıklığı'))}</dt>
+               <dd><strong>${esc(String(p.reconfirm_days))}</strong> ${esc(L('days', 'gün'))}</dd>
+             </div>
+           </dl>
+         </div>
+         <div class="partner-kv-group" translate="no">
+           <h3 class="partner-kv-heading">${esc(L('Tax & billing', 'Vergi ve fatura'))}</h3>
+           <dl class="partner-kv">
+             <div class="partner-kv-item">
+               <dt>${esc(L('Tax number (VKN)', 'Vergi numarası (VKN)'))}</dt>
+               <dd class="kv-copy-row">${p.vkn ? `<code class="kv-code">${esc(p.vkn)}</code>${copyBtn(p.vkn)}` : '<span class="hint">—</span>'}</dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('Tax office', 'Vergi dairesi'))}</dt>
+               <dd>${p.tax_office ? esc(p.tax_office) : '<span class="hint">—</span>'}</dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('KEP address', 'KEP adresi'))}</dt>
+               <dd class="kv-copy-row">${p.kep_address ? `<code class="kv-code">${esc(p.kep_address)}</code>${copyBtn(p.kep_address)}` : '<span class="hint">—</span>'}</dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('E-invoices', 'E-fatura mükellefi'))}</dt>
+               <dd><span class="status ${p.e_invoice ? 'active' : 'expired'}">${esc(p.e_invoice ? L('Yes', 'Evet') : L('No', 'Hayır'))}</span></dd>
+             </div>
+             <div class="partner-kv-item">
+               <dt>${esc(L('VAT withheld (tevkifat)', 'KDV tevkifatı'))}</dt>
+               <dd>${p.kdv_withholding_tenths ? `<span class="kv-pill">${String(p.kdv_withholding_tenths)}/10</span>` : `<span class="hint">${esc(L('None', 'Yok'))}</span>`}</dd>
+             </div>
+           </dl>
+         </div>
+         <div class="partner-card-footer">${statusActions}${edit}</div>`,
        })}
        ${card({
          title: 'Email notices',
-         body: `<dl class="facts">
-           <dt>Operations contact</dt><dd>${p.contact_email ? `${data(p.contact_email)}${copyBtn(p.contact_email)}` : '—'}</dd>
-           <dt>Invoices to</dt><dd>${p.billing_email ? `${data(p.billing_email)}${copyBtn(p.billing_email)}` : '—'}</dd>
-           <dt>Notices</dt><dd>${p.mail_notices === 0 ? 'Off' : p.contact_email ? 'On: vehicles in custody (hourly), cases about to expire (daily)' : 'No contact to send to'}</dd>
+         body: `<dl class="partner-kv" translate="no">
+           <div class="partner-kv-item">
+             <dt>${esc(L('Operations contact', 'Operasyon iletişim'))}</dt>
+             <dd class="kv-copy-row">${p.contact_email ? `<code class="kv-code">${esc(p.contact_email)}</code>${copyBtn(p.contact_email)}` : '<span class="hint">—</span>'}</dd>
+           </div>
+           <div class="partner-kv-item">
+             <dt>${esc(L('Invoices to', 'Fatura e-postası'))}</dt>
+             <dd class="kv-copy-row">${p.billing_email ? `<code class="kv-code">${esc(p.billing_email)}</code>${copyBtn(p.billing_email)}` : '<span class="hint">—</span>'}</dd>
+           </div>
+           <div class="partner-kv-item">
+             <dt>${esc(L('Notices', 'Bildirim durumu'))}</dt>
+             <dd>${
+               p.mail_notices === 0
+                 ? `<span class="status expired">${esc(L('Off', 'Kapalı'))}</span>`
+                 : p.contact_email
+                   ? `<span class="status active">${esc(L('On', 'Açık'))}</span><span class="hint kv-sub">${esc(L('Vehicles in custody (hourly), cases expiring (daily)', 'Yediemine teslim (saatlik), süresi dolanlar (günlük)'))}</span>`
+                   : `<span class="hint">${esc(L('No contact to send to', 'Gönderilecek iletişim adresi yok'))}</span>`
+             }</dd>
+           </div>
          </dl>${
            canChange && p.contact_email
-             ? `<form method="post" action="${path}/notices" class="actions">
+             ? `<form method="post" action="${path}/notices" class="actions partner-card-footer">
                  <input type="hidden" name="on" value="${p.mail_notices === 0 ? '1' : '0'}">
                  <button class="secondary" type="submit">${p.mail_notices === 0 ? 'Turn notices on' : 'Turn notices off'}</button>
                </form>`
@@ -1703,10 +1800,21 @@ function payoutBoard(
       ? ''
       : `<section class="payout-group ${tone}" translate="no"><h3>${esc(title)} <span class="count">${String(count)}</span></h3><p class="hint">${esc(hint)}</p>${body}</section>`;
   const yours = act ? L('Your turn: ', 'Sıra sizde: ') : '';
+  const stageSummary =
+    payouts.length === 0
+      ? ''
+      : `<div class="payout-stages" translate="no">
+          <span class="payout-stage${toOrder.length ? ' is-active' : ''}">${esc(L('Order / approve', 'Talimat / onay'))} <strong>${String(toOrder.length)}</strong></span>
+          <span class="payout-stage${toSend.length ? ' is-alert' : ''}">${esc(L('Send from bank', 'Bankadan gönder'))} <strong>${String(toSend.length)}</strong></span>
+          <span class="payout-stage${toDocument.length ? ' is-warn' : ''}">${esc(L('Agent document', 'Görevli belgesi'))} <strong>${String(toDocument.length)}</strong></span>
+          <span class="payout-stage">${esc(L('Other admin', 'Başka yönetici'))} <strong>${String(others.length)}</strong></span>
+          <span class="payout-stage">${esc(L('Waiting partner', 'Kurum ödemesi'))} <strong>${String(waiting.length)}</strong></span>
+          <span class="payout-stage">${esc(L('Completed', 'Tamamlanan'))} <strong>${String(finished.length)}</strong></span>
+        </div>`;
   const body =
     payouts.length === 0
       ? '<p class="panel">No payouts yet.</p>'
-      : `${group(
+      : `${stageSummary}${group(
           `${yours}${L('order or approve', 'talimat ver ya da onayla')}`,
           L(
             'Click the rows to pick them, then order them together. Each needs its own admin: not the one who confirmed the delivery.',
@@ -1780,12 +1888,25 @@ export function money(
 ): string {
   const act = canChange && fresh;
   const filter = m.partnerFilter ? m.partners.find((p) => p.id === m.partnerFilter) : undefined;
+  const open = m.invoices.filter((i) => i.status === 'issued');
+  const paidCount = m.invoices.filter((i) => i.status === 'paid').length;
+  const missingNumberCount = m.invoices.filter((i) => !i.number && i.status !== 'cancelled').length;
+  const invoiceFilters =
+    m.invoices.length > 0
+      ? `<div class="chip-bar" data-invoice-filters translate="no">
+          <button type="button" class="chip is-active" data-inv-filter="all">${esc(L('All', 'Tümü'))} <span>${String(m.invoices.length)}</span></button>
+          <button type="button" class="chip" data-inv-filter="issued">${esc(L('Open', 'Açık'))} <span>${String(open.length)}</span></button>
+          <button type="button" class="chip" data-inv-filter="paid">${esc(L('Paid', 'Ödendi'))} <span>${String(paidCount)}</span></button>
+          ${missingNumberCount > 0 ? `<button type="button" class="chip" data-inv-filter="no-number">${esc(L('Missing e-invoice no.', 'E-fatura no eksik'))} <span>${String(missingNumberCount)}</span></button>` : ''}
+        </div>`
+      : '';
   const invoices =
     m.invoices.length === 0
       ? '<p class="panel">No invoices yet.</p>'
-      : `<table><thead><tr><th>Issued</th><th>Partner</th><th>Number</th><th class="num">Cases</th><th class="num">Total</th><th class="num">Paid</th><th>Status</th></tr></thead><tbody>${m.invoices
-          .map(
-            (i) => `<tr>
+      : `${invoiceFilters}<div class="table-wrap"><table data-invoice-table><thead><tr><th>Issued</th><th>Partner</th><th>Number</th><th class="num">Cases</th><th class="num">Total</th><th class="num">Paid</th><th>Status</th>${act ? '<th></th>' : ''}</tr></thead><tbody>${m.invoices
+          .map((i) => {
+            const remaining = Math.max(0, i.total_kurus - i.paid_kurus);
+            return `<tr data-inv-status="${attr(i.status)}" data-inv-missing-no="${!i.number && i.status !== 'cancelled' ? '1' : '0'}">
               <td>${day(i.issued_at)}</td>
               <td><a href="/partners/${attr(i.partner_id)}">${data(i.legal_name)}</a></td>
               <td>${
@@ -1801,25 +1922,36 @@ export function money(
               <td class="num">${lira(i.total_kurus)}</td>
               <td class="num">${lira(i.paid_kurus)}</td>
               <td><span class="status ${i.status}">${INVOICE_STATUS[i.status]}</span></td>
-            </tr>`,
-          )
-          .join('')}</tbody></table>`;
-  const open = m.invoices.filter((i) => i.status === 'issued');
+              ${
+                act
+                  ? `<td class="num">${
+                      i.status === 'issued' && remaining > 0
+                        ? `<button type="button" class="secondary quick-pay-btn" translate="no" data-fill-invoice="${attr(i.id)}" data-fill-amount="${attr(liraInput(remaining))}">${esc(L('Record payment', 'Ödeme kaydet'))}</button>`
+                        : ''
+                    }</td>`
+                  : ''
+              }
+            </tr>`;
+          })
+          .join('')}</tbody></table></div>`;
   const receipt = act
     ? `<p class="hint">Copy it from the bank statement. The bank reference is recorded once, so the same payment can’t be counted twice.</p>
-       <form method="post" action="/money/receipts" class="stack">
+       <form method="post" action="/money/receipts" class="stack" data-receipt-form>
          <div class="grid2">
            <label>Invoice <select name="invoice_id" required data-combo>${open
              .map(
                (i) =>
-                 `<option value="${attr(i.id)}" translate="no">${esc(`${i.legal_name} · ${i.number ?? i.id.slice(0, 8)} · ${liraInput(i.total_kurus - i.paid_kurus)}`)}</option>`,
+                 `<option value="${attr(i.id)}" data-remaining="${attr(liraInput(Math.max(0, i.total_kurus - i.paid_kurus)))}" translate="no">${esc(`${i.legal_name} · ${i.number ?? i.id.slice(0, 8)} · ${liraInput(i.total_kurus - i.paid_kurus)}`)}</option>`,
              )
              .join('')}</select></label>
-           <label>Amount (₺) <input name="amount" required inputmode="decimal"></label>
-           <label>Value date <input name="value_date" type="date" required></label>
-           <label>Bank reference <input name="bank_ref" required maxlength="100" autocomplete="off"></label>
+           <label>Amount (₺) <input name="amount" required inputmode="decimal" placeholder="${attr(open[0] ? liraInput(Math.max(0, open[0].total_kurus - open[0].paid_kurus)) : '')}"></label>
+           <label>Value date <input name="value_date" type="date" required value="${attr(isoTurkey(now))}"></label>
+           <label>Bank reference <input name="bank_ref" required maxlength="100" autocomplete="off" translate="no" placeholder="${attr(L('e.g. EFT-2026-001234', 'Örn. EFT-2026-001234'))}"></label>
          </div>
-         <div><button type="submit"${open.length === 0 ? ' disabled' : ''}>Record payment</button></div>
+         <div class="actions">
+           <button type="submit"${open.length === 0 ? ' disabled' : ''}>Record payment</button>
+           ${open.length > 0 ? `<button type="button" class="secondary" data-fill-remaining translate="no">${esc(L('Fill remaining balance', 'Kalan tutarı doldur'))}</button>` : ''}
+         </div>
        </form>`
     : '';
   const payouts = payoutBoard(
@@ -1837,6 +1969,46 @@ export function money(
         )
         .join('')}</select></label>
       <button class="secondary" type="submit">Show</button></form>`;
+  const uninvoicedTotal = m.uninvoiced.reduce((sum, u) => sum + u.net_kurus, 0);
+  const uninvoicedCases = m.uninvoiced.reduce((sum, u) => sum + u.cases, 0);
+  const openTotal = open.reduce((sum, i) => sum + Math.max(0, i.total_kurus - i.paid_kurus), 0);
+  const actionablePayouts = m.payouts.filter(
+    (p) => p.status === 'ready' || p.status === 'approved',
+  );
+  const actionablePayoutTotal = actionablePayouts.reduce((sum, p) => sum + p.net_kurus, 0);
+  const moneyFlow = `<nav class="money-flow" aria-label="${attr(L('Money flow steps', 'Para akışı adımları'))}" translate="no">
+    <a class="flow-step${m.uninvoiced.length > 0 ? ' is-pending' : ''}" href="#to-invoice">
+      <span class="flow-num">1</span>
+      <span class="flow-body">
+        <strong>${esc(L('Invoice partners', 'Kurumları faturalandır'))}</strong>
+        <span class="flow-meta">${lira(uninvoicedTotal)} · ${esc(`${String(uninvoicedCases)} ${L('vehicles', 'araç')}`)}</span>
+      </span>
+    </a>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <a class="flow-step${open.length > 0 ? ' is-pending' : ''}" href="#invoices">
+      <span class="flow-num">2</span>
+      <span class="flow-body">
+        <strong>${esc(L('Collect invoices', 'Fatura tahsilatı'))}</strong>
+        <span class="flow-meta">${lira(openTotal)} · ${esc(`${String(open.length)} ${L('open', 'açık')}`)}</span>
+      </span>
+    </a>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <a class="flow-step${act && open.length > 0 ? ' is-pending' : ''}" href="#record-payment">
+      <span class="flow-num">3</span>
+      <span class="flow-body">
+        <strong>${esc(L('Record bank receipt', 'Banka ödemesini işle'))}</strong>
+        <span class="flow-meta">${esc(open.length > 0 ? L('Match statement reference', 'Ekstre referansını eşleştir') : L('All open invoices paid', 'Tüm açık faturalar ödendi'))}</span>
+      </span>
+    </a>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <a class="flow-step${actionablePayouts.length > 0 ? ' is-alert' : ''}" href="#payouts">
+      <span class="flow-num">4</span>
+      <span class="flow-body">
+        <strong>${esc(L('Pay field agents', 'Görevlilere öde'))}</strong>
+        <span class="flow-meta">${lira(actionablePayoutTotal)} · ${esc(`${String(actionablePayouts.length)} ${L('ready / approved', 'hazır / onaylı')}`)}</span>
+      </span>
+    </a>
+  </nav>`;
   return layout(
     'Money',
     { ...nav, current: 'money' },
@@ -1847,16 +2019,18 @@ export function money(
     })}
      ${error(errorText)}
      ${canChange && !fresh ? confirmFirst('/money') : ''}
+     ${moneyFlow}
      ${stats([
        stat({
          label: esc('Delivered, not invoiced'),
-         value: lira(m.uninvoiced.reduce((sum, u) => sum + u.net_kurus, 0)),
-         note: esc(`${String(m.uninvoiced.reduce((sum, u) => sum + u.cases, 0))} vehicles`),
+         value: lira(uninvoicedTotal),
+         note: esc(`${String(uninvoicedCases)} vehicles`),
          tone: m.uninvoiced.length > 0 ? 'info' : 'quiet',
+         href: '#to-invoice',
        }),
        stat({
          label: esc('Invoices to be paid'),
-         value: lira(open.reduce((sum, i) => sum + i.total_kurus - i.paid_kurus, 0)),
+         value: lira(openTotal),
          note: esc(`${String(open.length)} open`),
          tone: open.length > 0 ? 'wait' : 'quiet',
          href: '#invoices',
@@ -1875,7 +2049,9 @@ export function money(
        }),
      ])}
      ${card({
+       id: 'to-invoice',
        title: 'To invoice',
+       count: String(m.uninvoiced.length),
        flush: true,
        body:
          m.uninvoiced.length === 0
@@ -1885,11 +2061,12 @@ export function money(
      ${card({
        id: 'invoices',
        title: `Invoices${filter ? ` · ${data(filter.legal_name)}` : ''}`,
+       count: String(m.invoices.length),
        tools: partnerFilter,
        flush: true,
-       body: m.invoices.length === 0 ? invoices : `<div class="table-wrap">${invoices}</div>`,
+       body: invoices,
      })}
-     ${receipt ? card({ title: 'Record a payment from a partner', body: receipt }) : ''}
+     ${receipt ? card({ id: 'record-payment', title: 'Record a payment from a partner', body: receipt }) : ''}
      ${payouts}`,
   );
 }
@@ -1936,19 +2113,59 @@ export function ledger(nav: Nav, rows: BalanceRow[]): string {
 
 // ---- Audit ----------------------------------------------------------------------------------------
 
-/** A short, safe rendering of an event's detail: keys and plain values only. */
-function auditDetail(detail: Record<string, unknown>): string {
-  const parts: string[] = [];
+/** Structured key-value chips for an audit event's detail object. */
+function auditDetailChips(detail: Record<string, unknown>): string {
+  const chips: string[] = [];
   for (const [key, value] of Object.entries(detail)) {
     if (value === null || value === undefined || value === '') continue;
     const shown =
       typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
         ? String(value)
         : JSON.stringify(value);
-    parts.push(`${key}: ${shown.length > 80 ? `${shown.slice(0, 80)}…` : shown}`);
-    if (parts.length === 4) break;
+    const trimmed = shown.length > 96 ? `${shown.slice(0, 96)}…` : shown;
+    chips.push(
+      `<span class="audit-kv" translate="no"><span class="audit-k">${esc(key)}</span><span class="audit-v">${esc(trimmed)}</span></span>`,
+    );
   }
-  return parts.length === 0 ? '' : data(parts.join(' · '));
+  return chips.length === 0
+    ? '<span class="hint">—</span>'
+    : `<div class="audit-kv-list">${chips.join('')}</div>`;
+}
+
+function auditRoleBadge(actor: string): { role: string; label: string; id: string } {
+  const idx = actor.indexOf(':');
+  const prefix = idx > 0 ? actor.slice(0, idx) : actor;
+  const id = idx > 0 ? actor.slice(idx + 1) : actor;
+  const labels: Record<string, [string, string]> = {
+    staff: ['Staff', 'Personel'],
+    agent: ['Agent', 'Görevli'],
+    partner: ['Partner', 'Kurum'],
+    system: ['System', 'Sistem'],
+    cron: ['Cron', 'Zamanlayıcı'],
+  };
+  const pair = labels[prefix];
+  return {
+    role: pair ? prefix : 'other',
+    label: pair ? L(pair[0], pair[1]) : prefix,
+    id,
+  };
+}
+
+function auditActionTone(action: string): string {
+  const a = action.toLowerCase();
+  if (/approv|activ|accept|paid|sent|reinstate|confirm|close|sign/.test(a)) return 'good';
+  if (/reject|ban|suspend|cancel|erase|delete|breach|refus|fail|disable/.test(a)) return 'alert';
+  if (/return|reopen|update|edit|change|order|issue|remind|hold/.test(a)) return 'wait';
+  return 'neutral';
+}
+
+function auditCategory(action: string): string {
+  const a = action.toLowerCase();
+  if (/onboarding|invit|partner/.test(a)) return 'onboarding';
+  if (/invoice|receipt|payout|money|month|tax/.test(a)) return 'money';
+  if (/privacy|erasure|archive|breach|hold|retention/.test(a)) return 'privacy';
+  if (/agent|call|kyc|vetting/.test(a)) return 'agents';
+  return 'other';
 }
 
 export function auditPage(
@@ -1967,21 +2184,50 @@ export function auditPage(
     return text ? `/audit?${esc(text)}` : '/audit';
   };
   const by = (key: 'subject' | 'actor', value: string) =>
-    `<a href="/audit?${key}=${encodeURIComponent(value)}" translate="no">${esc(value)}</a>`;
+    `<a class="audit-id-link" href="/audit?${key}=${encodeURIComponent(value)}" translate="no">${esc(value)}</a>`;
+  const activeFilters =
+    filter.subject || filter.actor
+      ? `<div class="audit-active-bar" translate="no">
+          <span class="hint">${esc(L('Active filters:', 'Etkin filtreler:'))}</span>
+          ${filter.subject ? `<a class="active-chip" href="${filter.actor ? `/audit?actor=${encodeURIComponent(filter.actor)}` : '/audit'}">${esc(L('On', 'Hedef'))}: <code>${esc(filter.subject)}</code> ×</a>` : ''}
+          ${filter.actor ? `<a class="active-chip" href="${filter.subject ? `/audit?subject=${encodeURIComponent(filter.subject)}` : '/audit'}">${esc(L('By', 'Yapan'))}: <code>${esc(filter.actor)}</code> ×</a>` : ''}
+          <a class="link" href="/audit">${esc(L('Clear all', 'Tümünü temizle'))}</a>
+        </div>`
+      : '';
+  const liveFilterBar =
+    events.length > 0
+      ? `<div class="audit-toolbar" data-audit-toolbar translate="no">
+          <div class="chip-bar">
+            <button type="button" class="chip is-active" data-audit-cat="all">${esc(L('All', 'Tümü'))} <span>${String(events.length)}</span></button>
+            <button type="button" class="chip" data-audit-cat="onboarding">${esc(L('Onboarding & Partners', 'Katılım ve Kurumlar'))}</button>
+            <button type="button" class="chip" data-audit-cat="money">${esc(L('Money', 'Para'))}</button>
+            <button type="button" class="chip" data-audit-cat="agents">${esc(L('Agents', 'Görevliler'))}</button>
+            <button type="button" class="chip" data-audit-cat="privacy">${esc(L('Privacy', 'Gizlilik'))}</button>
+          </div>
+          <label class="audit-quick-search">
+            <span class="sr">${esc(L('Filter loaded events', 'Yüklü kayıtları filtrele'))}</span>
+            <input type="search" data-audit-search translate="no" placeholder="${attr(L('Filter loaded events by action, actor, subject, detail…', 'Yüklü kayıtlarda işlem, kişi, hedef veya detay ara…'))}" autocomplete="off">
+          </label>
+        </div>`
+      : '';
   const table =
     events.length === 0
       ? `<div class="panel empty">${scene('documents')}<p>Nothing recorded here.</p></div>`
-      : `<table><thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead><tbody>${events
-          .map(
-            (e) => `<tr>
-              <td>${moment(e.at)}</td>
-              <td>${by('actor', e.actor)}</td>
-              <td>${data(e.action)}</td>
-              <td>${by('subject', e.subject)}</td>
-              <td>${auditDetail(e.detail)}</td>
-            </tr>`,
-          )
-          .join('')}</tbody></table>`;
+      : `${liveFilterBar}<div class="table-wrap"><table data-audit-table><thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead><tbody>${events
+          .map((e) => {
+            const role = auditRoleBadge(e.actor);
+            const tone = auditActionTone(e.action);
+            const cat = auditCategory(e.action);
+            const subj = auditRoleBadge(e.subject);
+            return `<tr data-audit-cat="${cat}" data-audit-text="${attr(`${e.actor} ${e.action} ${e.subject} ${JSON.stringify(e.detail)}`.toLowerCase())}">
+              <td class="audit-when">${moment(e.at)}</td>
+              <td class="audit-actor"><span class="role-badge role-${role.role}" translate="no">${esc(role.label)}</span> ${by('actor', e.actor)}</td>
+              <td><span class="audit-action tone-${tone}" translate="no">${esc(e.action)}</span></td>
+              <td class="audit-subject"><span class="subj-badge" translate="no">${esc(subj.label)}</span> ${by('subject', e.subject)}</td>
+              <td>${auditDetailChips(e.detail)}</td>
+            </tr>`;
+          })
+          .join('')}</tbody></table></div>`;
   return layout(
     'Audit',
     { ...nav, current: 'audit' },
@@ -1996,8 +2242,8 @@ export function auditPage(
          <label>On (subject) <input name="subject" maxlength="120" autocomplete="off" placeholder="partner:… claim:… agent:…" value="${attr(filter.subject)}"></label>
          <label>By (actor) <input name="actor" maxlength="120" autocomplete="off" placeholder="staff:… agent:…" value="${attr(filter.actor)}"></label>
        </div>
-       <div class="actions"><button class="secondary" type="submit">Show</button> ${filter.subject || filter.actor ? '<a class="button secondary" href="/audit">Show everything</a>' : ''}</div>
-     </form>`,
+       <div class="actions"><button type="submit">Show</button> ${filter.subject || filter.actor ? '<a class="button secondary" href="/audit">Show everything</a>' : ''}</div>
+     </form>${activeFilters}`,
      })}
      ${card({
        title: 'Audit',
@@ -2288,28 +2534,88 @@ export function systemPage(
        }
        <p class="hint">Each ended day’s audit events are hashed in order and chained to the day before, so a change to an old record shows here. The last 60 days are hashed again every morning and compared with the seals’ locked copies in storage; a mismatch is also mailed as an error. On Mondays staff get the latest hash by email: keep those emails too.</p>
        ${seals.latest ? `<p class="seal-hash"><span>Latest hash</span> <code translate="no">${esc(seals.latest.hash)}</code>${copyBtn(seals.latest.hash)}</p>` : ''}`;
+  const renderDiag = (diag: DiagnosticInfo, tech?: { query: string; meta: string }): string =>
+    `<details class="diag-box" translate="no">
+      <summary>${esc(L('Details & mitigation', 'Hata detayı ve çözüm önerileri'))}</summary>
+      <div class="diag-body">
+        <p class="diag-explain">${esc(diag.explanation)}</p>
+        ${
+          tech
+            ? `<div class="diag-tech">
+                 <div class="diag-meta">${tech.meta}</div>
+                 <div class="diag-query"><span>${esc(L('Cloudflare Logs filter:', 'Cloudflare Logs filtresi:'))}</span> <code>${esc(tech.query)}</code>${copyBtn(tech.query)}</div>
+               </div>`
+            : ''
+        }
+        <div class="diag-steps">
+          <strong>${esc(L('Suggested mitigation', 'Önerilen çözüm adımları'))}</strong>
+          <ol>${diag.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+        </div>
+        ${diag.action ? `<div class="diag-action"><a class="button secondary" href="${attr(diag.action.href)}">${esc(diag.action.label)}</a></div>` : ''}
+      </div>
+    </details>`;
   const jobs =
     o.heartbeats.length === 0
       ? '<p class="panel">No job has reported yet.</p>'
-      : `<table><thead><tr><th>Job</th><th>Last ran</th><th>State</th><th>Last failure</th></tr></thead><tbody>${o.heartbeats
+      : `<div class="table-wrap"><table><thead><tr><th>Job</th><th>Last ran</th><th>State</th><th>Last failure</th></tr></thead><tbody>${o.heartbeats
           .map((h) => {
             const failing = h.failed_at !== null && (h.ok_at === null || h.failed_at >= h.ok_at);
             const stale = h.ok_at === null || now - h.ok_at > STALE_SECONDS;
+            const diag =
+              failing || stale ? describeJobIssue(h.name, failing, stale, h.error) : null;
             return `<tr${failing || stale ? ' class="late"' : ''}><td>${data(h.name)}</td><td>${moment(h.ok_at)}</td>
               <td><span class="status ${failing ? 'failed' : stale ? 'due' : 'active'}">${failing ? 'Failing' : stale ? 'Not running' : 'Running'}</span></td>
-              <td>${h.failed_at === null ? '—' : `${moment(h.failed_at)} ${h.error ? data(h.error) : ''}`}</td></tr>`;
+              <td>${
+                h.failed_at === null && !stale
+                  ? '—'
+                  : `<div class="sys-err-cell">
+                      ${h.failed_at !== null ? `<div>${moment(h.failed_at)} ${h.error ? `<code class="err-code" translate="no">${esc(h.error)}</code>` : ''}</div>` : ''}
+                      ${diag ? renderDiag(diag, { query: `event:"cron.${h.name.replace(/^core\./, '')}"`, meta: `<span>${esc(L('Job', 'Görev'))}: <code>${esc(h.name)}</code></span>` }) : ''}
+                    </div>`
+              }</td></tr>`;
           })
-          .join('')}</tbody></table>`;
+          .join('')}</tbody></table></div>`;
+  const errorCount = o.events.filter((e) => e.level === 'error').length;
+  const warnCount = o.events.filter((e) => e.level !== 'error').length;
+  const eventFilters =
+    o.events.length > 0
+      ? `<div class="chip-bar" data-ops-filters translate="no">
+          <button type="button" class="chip is-active" data-ops-level="all">${esc(L('All', 'Tümü'))} <span>${String(o.events.length)}</span></button>
+          <button type="button" class="chip" data-ops-level="error">${esc(L('Errors', 'Hatalar'))} <span>${String(errorCount)}</span></button>
+          <button type="button" class="chip" data-ops-level="warn">${esc(L('Warnings', 'Uyarılar'))} <span>${String(warnCount)}</span></button>
+        </div>`
+      : '';
   const events =
     o.events.length === 0
       ? '<p class="panel">No errors or warnings in the last 30 days.</p>'
-      : `<table><thead><tr><th>When</th><th>Where</th><th>Level</th><th>What</th><th>Error</th></tr></thead><tbody>${o.events
-          .map(
-            (e) => `<tr><td>${moment(e.at)}</td><td>${data(e.source)}</td>
+      : `${eventFilters}<div class="table-wrap"><table data-ops-table><thead><tr><th>When</th><th>Where</th><th>Level</th><th translate="no">${esc(L('What & Details', 'Olay ve ayrıntılar'))}</th></tr></thead><tbody>${o.events
+          .map((e) => {
+            const diag = describeOpsEvent(e.event, e.source, e.detail);
+            const utc = new Date(e.at * 1000).toISOString();
+            const cfQuery = `source:"${e.source}" event:"${e.event}"`;
+            const techMeta = [
+              `<span>${esc(L('Event', 'Olay'))}: <code>${esc(e.event)}</code></span>`,
+              `<span>${esc(L('Source', 'Kaynak'))}: <code>${esc(e.source)}</code></span>`,
+              `<span>${esc(L('Raw detail', 'Ham detay'))}: <code>${esc(e.detail || '—')}</code></span>`,
+              `<span>UTC: <code>${esc(utc)}</code></span>`,
+              `<span>ID: <code>${esc(e.id)}</code></span>`,
+            ].join('');
+            return `<tr data-ops-level="${e.level === 'error' ? 'error' : 'warn'}">
+              <td class="sys-when">${moment(e.at)}</td>
+              <td><span class="kv-pill" translate="no">${esc(e.source)}</span></td>
               <td><span class="status ${e.level === 'error' ? 'failed' : 'pending'}">${data(e.level)}</span></td>
-              <td>${data(e.event)}</td><td>${e.detail ? data(e.detail) : '—'}</td></tr>`,
-          )
-          .join('')}</tbody></table>`;
+              <td>
+                <div class="sys-err-cell">
+                  <div class="sys-err-head" translate="no">
+                    <strong>${esc(diag.summary)}</strong>
+                    <code class="err-code">${esc(e.event)}${e.detail ? ` · ${esc(e.detail)}` : ''}</code>
+                  </div>
+                  ${renderDiag(diag, { query: cfQuery, meta: techMeta })}
+                </div>
+              </td>
+            </tr>`;
+          })
+          .join('')}</tbody></table></div>`;
   const errors = o.last_day.filter((d) => d.level === 'error').reduce((sum, d) => sum + d.n, 0);
   const waiting =
     o.queues.oldest_review_at === null
