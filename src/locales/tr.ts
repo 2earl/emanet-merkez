@@ -628,6 +628,17 @@ export const tr: Catalog = {
     'Change status': 'Durumu değiştir',
     'Check the IBAN is in that name: the bank’s name check, or a small test transfer whose reference they read back to you. Then mark it verified below.':
       'IBAN’ın bu adda olduğunu doğrulayın: bankanın isim sorgusuyla ya da açıklamasını size okuyacakları küçük bir deneme havalesiyle. Sonra aşağıda doğrulandı olarak işaretleyin.',
+    'Confirm you checked the new details.': 'Yeni bilgileri kontrol ettiğinizi onaylayın.',
+    'This change was already decided, or the agent withdrew it. Nothing was changed.':
+      'Bu değişikliğe zaten karar verildi ya da görevli geri çekti. Hiçbir şey değiştirilmedi.',
+    'A payout is already ordered to the present IBAN. Send it first, then approve the new IBAN.':
+      'Mevcut IBAN’a verilmiş bir ödeme talimatı var. Önce onu gönderin, sonra yeni IBAN’ı onaylayın.',
+    'Write the reason, 5 to 300 characters. The agent reads it.':
+      'Gerekçeyi yazın (5–300 karakter). Görevli bunu okur.',
+    'Approved. Payments follow the new details from now on, and the agent is emailed.':
+      'Onaylandı. Ödemeler artık yeni bilgilere göre yapılır; görevliye e-posta gitti.',
+    'Refused. Nothing changed, and the agent is emailed your reason.':
+      'Reddedildi. Hiçbir şey değişmedi; gerekçeniz görevliye e-postayla gitti.',
     'Confirm you checked the IBAN.': 'IBAN’ı kontrol ettiğinizi onaylayın.',
     'Don’t write down or keep the ID number or a picture of the card.':
       'Kimlik numarasını veya kartın görüntüsünü not etmeyin, saklamayın.',

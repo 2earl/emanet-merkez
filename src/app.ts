@@ -185,6 +185,11 @@ const ERROR_TEXT: Record<string, string> = {
   agent_not_ready:
     'An agent becomes active only after sending their application, from the identity check or a suspension.',
   invalid_status: 'Choose a status.',
+  payout_change_not_pending:
+    'This change was already decided, or the agent withdrew it. Nothing was changed.',
+  payouts_in_flight:
+    'A payout is already ordered to the present IBAN. Send it first, then approve the new IBAN.',
+  invalid_refusal: 'Write the reason, 5 to 300 characters. The agent reads it.',
   no_sighting: 'The agent hasn’t reported a sighting on this claim.',
   invalid_invoice_number: 'Enter the e-invoice number: 3 to 32 letters and digits.',
   invalid_invoice_uuid:
@@ -242,6 +247,9 @@ const DONE: Record<string, string> = {
   document_decided: 'Result recorded. The file is being deleted.',
   asked: 'Sent. The agent is emailed what you asked for.',
   request_settled: 'Saved.',
+  payout_change_approved:
+    'Approved. Payments follow the new details from now on, and the agent is emailed.',
+  payout_change_refused: 'Refused. Nothing changed, and the agent is emailed your reason.',
   erased_agent: 'Erased. The sealed record is below; the agent was told.',
   erasure_refused: 'Refused. The agent is emailed your reason.',
   signed: 'Sign-off recorded.',
@@ -564,7 +572,8 @@ export function createApp(now: () => number) {
           ? !readiness.value.enforced ||
               (readiness.value.partners_ready && readiness.value.agents_ready)
           : null,
-        asks.answeredPanel(answered.ok ? answered.value : []),
+        asks.payoutChangesPanel(await payoutChanges(c, null)) +
+          asks.answeredPanel(answered.ok ? answered.value : []),
       ),
     );
   });
@@ -1174,6 +1183,16 @@ export function createApp(now: () => number) {
     return c.html(pages.agentList(nav(c), agents, filter, done(c), turn !== null));
   });
 
+  /** Empty while the core is older than this page: a deploy of one before the other. */
+  const payoutChanges = async (c: AppContext, agentId: string | null) => {
+    try {
+      const list = await core(c.env).payoutChanges(agentId);
+      return list.ok ? list.value : [];
+    } catch {
+      return [];
+    }
+  };
+
   const showAgent = async (c: AppContext, error: string | null, status: 200 | 409 | 422 = 200) => {
     const agent = unwrap(await core(c.env).agents(null)).find(
       (a) => a.user_id === c.req.param('id'),
@@ -1181,7 +1200,7 @@ export function createApp(now: () => number) {
     if (!agent) return notFound(c);
     const applying =
       (agent.status === 'applied' || agent.status === 'kyc_pending') && !agent.erased_at;
-    const [checks, documents, accepted, asked, activation, holds, replies, journey] =
+    const [checks, documents, accepted, asked, activation, holds, replies, journey, changes] =
       await Promise.all([
         core(c.env).kycChecks(agent.user_id),
         core(c.env).agentDocuments(agent.user_id),
@@ -1193,6 +1212,7 @@ export function createApp(now: () => number) {
         may(c, 'emanet:control.privacy') ? core(c.env).holds() : Promise.resolve(null),
         core(c.env).supportReplies(),
         applying ? core(c.env).agentJourney(agent.user_id) : Promise.resolve(null),
+        payoutChanges(c, agent.user_id),
       ]);
     const act = may(c, 'emanet:control.agents') && fresh(c);
     const docs = ops.vettingPanel(
@@ -1244,6 +1264,7 @@ export function createApp(now: () => number) {
           ) +
           asks.holdPanel(agent.user_id, hold, may(c, 'emanet:control.privacy'), fresh(c)),
         way,
+        changes[0] ?? null,
       ),
       status,
     );
@@ -1469,6 +1490,31 @@ export function createApp(now: () => number) {
     const result = await core(c.env).verifyIban(uid(c), c.req.param('id'), v.iban ?? '');
     if (!result.ok) return showAgent(c, errorText(result.error), 409);
     return c.redirect(`/agents/${c.req.param('id')}?done=saved`, 303);
+  });
+
+  /** A new IBAN or way of being paid, asked for by the agent: money will follow it. */
+  app.post('/agents/:id/payout-change', async (c) => {
+    const denied = sensitive(c, `/agents/${c.req.param('id')}`, 'emanet:control.agents');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const approve = v.decision === 'approve';
+    if (!approve && v.decision !== 'refuse') return showAgent(c, errorText(''), 422);
+    if (approve && v.checked !== '1') {
+      return showAgent(c, 'Confirm you checked the new details.', 422);
+    }
+    const result = await core(c.env).decidePayoutChange(
+      uid(c),
+      v.change ?? '',
+      approve ? { approve } : { approve, note: v.note ?? '' },
+    );
+    if (!result.ok) {
+      const code = result.error === 'invalid_reason' ? 'invalid_refusal' : result.error;
+      return showAgent(c, errorText(code), code === 'invalid_refusal' ? 422 : 409);
+    }
+    return c.redirect(
+      `/agents/${c.req.param('id')}?done=payout_change_${approve ? 'approved' : 'refused'}`,
+      303,
+    );
   });
 
   // ---- Money ------------------------------------------------------------------------------------
