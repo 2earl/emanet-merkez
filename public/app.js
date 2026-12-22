@@ -1366,7 +1366,10 @@ const enableBackdropDismiss = (dialog) => {
         for (const row of rows) {
           const st = row.dataset.invStatus;
           const missing = row.dataset.invMissingNo === '1';
-          const show = mode === 'all' || (mode === 'no-number' ? missing : st === mode);
+          const notified = row.dataset.invNotified === '1';
+          const show =
+            mode === 'all' ||
+            (mode === 'no-number' ? missing : mode === 'notified' ? notified : st === mode);
           row.hidden = !show;
         }
       });
@@ -1377,6 +1380,7 @@ const enableBackdropDismiss = (dialog) => {
   if (receiptForm) {
     const select = receiptForm.querySelector('select[name="invoice_id"]');
     const amount = receiptForm.querySelector('input[name="amount"]');
+    const valueDate = receiptForm.querySelector('input[name="value_date"]');
     const bankRef = receiptForm.querySelector('input[name="bank_ref"]');
     const fillBtn = receiptForm.querySelector('[data-fill-remaining]');
     let autoFilled = false;
@@ -1411,6 +1415,8 @@ const enableBackdropDismiss = (dialog) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.fillInvoice;
         const rem = btn.dataset.fillAmount;
+        const ref = btn.dataset.fillRef;
+        const dt = btn.dataset.fillDate;
         if (select && id) {
           select.value = id;
           select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1418,6 +1424,12 @@ const enableBackdropDismiss = (dialog) => {
         if (amount && rem) {
           amount.value = rem;
           autoFilled = true;
+        }
+        if (bankRef && ref) {
+          bankRef.value = ref;
+        }
+        if (valueDate && dt) {
+          valueDate.value = dt;
         }
         document
           .getElementById('record-payment')
