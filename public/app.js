@@ -1474,3 +1474,21 @@ const enableBackdropDismiss = (dialog) => {
     });
   }
 })();
+
+// Sealed archive page: status filter chips (All / Sealed / Destroyed).
+(() => {
+  const bar = document.querySelector('[data-archive-filters]');
+  const table = document.querySelector('[data-archive-table]');
+  if (!bar || !table) return;
+  const chips = Array.from(bar.querySelectorAll('[data-archive-filter]'));
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      const mode = chip.dataset.archiveFilter;
+      for (const c of chips) c.classList.toggle('is-active', c === chip);
+      for (const row of rows) {
+        row.hidden = mode !== 'all' && row.dataset.archiveState !== mode;
+      }
+    });
+  }
+})();

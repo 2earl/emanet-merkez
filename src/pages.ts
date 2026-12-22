@@ -970,6 +970,17 @@ export const KIND_LABEL: Record<PartnerRow['kind'], string> = {
   other: 'Other',
 };
 
+const KIND_LABEL_TR: Record<PartnerRow['kind'], string> = {
+  bank: 'Banka',
+  vys: 'Varlık yönetim şirketi',
+  law_firm: 'Hukuk bürosu',
+  leasing: 'Finansal kiralama şirketi',
+  other: 'Diğer',
+};
+
+const kindLabelLocalized = (kind: PartnerRow['kind']) =>
+  currentLocale() === 'tr' ? KIND_LABEL_TR[kind] : KIND_LABEL[kind];
+
 const PARTNER_STATUS: Record<PartnerRow['status'], string> = {
   invited: 'Invited',
   active: 'Active',
@@ -1277,7 +1288,7 @@ export function partnerDetail(
            <dl class="partner-kv">
              <div class="partner-kv-item">
                <dt>${esc(L('Kind', 'Kurum türü'))}</dt>
-               <dd><span class="kv-pill">${esc(KIND_LABEL[p.kind])}</span></dd>
+               <dd><span class="kv-pill">${esc(kindLabelLocalized(p.kind))}</span></dd>
              </div>
              <div class="partner-kv-item">
                <dt>${esc(L('Login organization', 'Giriş kuruluşu'))}</dt>
@@ -2113,18 +2124,92 @@ export function ledger(nav: Nav, rows: BalanceRow[]): string {
 
 // ---- Audit ----------------------------------------------------------------------------------------
 
+const AUDIT_DETAIL_KEYS: Record<string, [string, string]> = {
+  before: ['Before', 'Önceki'],
+  after: ['After', 'Sonraki'],
+  reason: ['Reason', 'Gerekçe'],
+  status: ['Status', 'Durum'],
+  document_no: ['Doc no', 'Belge no'],
+  subject: ['Subject', 'Hedef'],
+  actor: ['Actor', 'Yapan'],
+  from: ['From', 'Başlangıç'],
+  to: ['To', 'Bitiş'],
+  plate: ['Plate', 'Plaka'],
+  amount: ['Amount', 'Tutar'],
+  sent: ['Sent', 'Gönderildi'],
+  kind: ['Kind', 'Tür'],
+  company: ['Company', 'Kurum'],
+  email: ['Email', 'E-posta'],
+  vkn: ['VKN', 'VKN'],
+  key: ['Key', 'Anahtar'],
+  value: ['Value', 'Değer'],
+  version: ['Version', 'Sürüm'],
+  outcome: ['Outcome', 'Sonuç'],
+  method: ['Method', 'Yöntem'],
+  ref: ['Ref', 'Ref'],
+  count: ['Count', 'Adet'],
+};
+
+const AUDIT_ACTIONS: Record<string, [string, string]> = {
+  'staff.viewed': ['Viewed record', 'Kayıt görüntülendi'],
+  'onboarding.invited': ['Partner invited', 'Kurum davet edildi'],
+  'onboarding.claimed': ['Invitation claimed', 'Davet kabul edildi'],
+  'onboarding.signed': ['Agreement signed', 'Sözleşme onaylandı'],
+  'onboarding.approved': ['Partner approved', 'Kurum onaylandı'],
+  'onboarding.rejected': ['Onboarding rejected', 'Katılım reddedildi'],
+  'onboarding.reopened': ['Sent back for changes', 'Düzeltme istendi'],
+  'onboarding.cancelled': ['Invitation cancelled', 'Davet iptal edildi'],
+  'partner.updated': ['Partner updated', 'Kurum güncellendi'],
+  'partner.suspended': ['Partner suspended', 'Kurum askıya alındı'],
+  'partner.reactivated': ['Partner reactivated', 'Kurum yeniden etkinleştirildi'],
+  'partner.prices_updated': ['Price list updated', 'Fiyat tarifesi güncellendi'],
+  'agent.approved': ['Agent approved', 'Görevli onaylandı'],
+  'agent.returned': ['Application returned', 'Başvuru iade edildi'],
+  'agent.suspended': ['Agent suspended', 'Görevli askıya alındı'],
+  'agent.banned': ['Agent banned', 'Görevli kapatıldı'],
+  'agent.reinstated': ['Agent reinstated', 'Görevli yeniden etkinleştirildi'],
+  'agent.erased': ['Agent data erased', 'Görevli verisi silindi'],
+  'invoice.issued': ['Invoice issued', 'Fatura kesildi'],
+  'invoice.numbered': ['E-invoice numbered', 'E-fatura no girildi'],
+  'receipt.recorded': ['Payment recorded', 'Tahsilat işlendi'],
+  'payout.ordered': ['Payout ordered', 'Ödeme talimatı verildi'],
+  'payout.approved': ['Payout approved', 'Ödeme onaylandı'],
+  'payout.sent': ['Payout sent', 'Ödeme gönderildi'],
+  'payout.document_recorded': ['Tax document recorded', 'Vergi belgesi kaydedildi'],
+  'payout.document_read': ['Tax document opened', 'Vergi belgesi görüntülendi'],
+  'payout.gider_pusulasi_prepared': ['Gider pusulası prepared', 'Gider pusulası hazırlandı'],
+  'payout.gider_pusulasi_mailed': ['Gider pusulası emailed', 'Gider pusulası e-postalandı'],
+  'archive.opened': ['Sealed archive opened', 'Mühürlü arşiv açıldı'],
+  'archive.file_opened': ['Sealed file opened', 'Mühürlü dosya açıldı'],
+  'setting.changed': ['Setting changed', 'Ayar değiştirildi'],
+  'dev_mode.enabled': ['Dev mode enabled', 'Geliştirme modu açıldı'],
+  'dev_mode.disabled': ['Dev mode disabled', 'Geliştirme modu kapatıldı'],
+};
+
+function auditActionLabel(action: string): string {
+  const exact = AUDIT_ACTIONS[action];
+  if (exact) return L(exact[0], exact[1]);
+  const parts = action.split('.');
+  const last = parts.at(-1) ?? action;
+  return last.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
 /** Structured key-value chips for an audit event's detail object. */
 function auditDetailChips(detail: Record<string, unknown>): string {
   const chips: string[] = [];
   for (const [key, value] of Object.entries(detail)) {
     if (value === null || value === undefined || value === '') continue;
     const shown =
-      typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-        ? String(value)
-        : JSON.stringify(value);
-    const trimmed = shown.length > 96 ? `${shown.slice(0, 96)}…` : shown;
+      typeof value === 'boolean'
+        ? L(value ? 'Yes' : 'No', value ? 'Evet' : 'Hayır')
+        : typeof value === 'string' || typeof value === 'number'
+          ? String(value)
+          : JSON.stringify(value);
+    const trimmed = shown.length > 72 ? `${shown.slice(0, 72)}…` : shown;
+    const labelPair = AUDIT_DETAIL_KEYS[key];
+    const keyLabel = labelPair ? L(labelPair[0], labelPair[1]) : key;
     chips.push(
-      `<span class="audit-kv" translate="no"><span class="audit-k">${esc(key)}</span><span class="audit-v">${esc(trimmed)}</span></span>`,
+      `<span class="audit-kv" translate="no"><span class="audit-k">${esc(keyLabel)}</span><span class="audit-v" translate="no" title="${attr(shown)}">${esc(trimmed)}</span></span>`,
     );
   }
   return chips.length === 0
@@ -2132,23 +2217,57 @@ function auditDetailChips(detail: Record<string, unknown>): string {
     : `<div class="audit-kv-list">${chips.join('')}</div>`;
 }
 
-function auditRoleBadge(actor: string): { role: string; label: string; id: string } {
-  const idx = actor.indexOf(':');
-  const prefix = idx > 0 ? actor.slice(0, idx) : actor;
-  const id = idx > 0 ? actor.slice(idx + 1) : actor;
+function auditEntityBadge(raw: string): { role: string; label: string; shortId: string } {
+  const idx = raw.indexOf(':');
+  const prefix = idx > 0 ? raw.slice(0, idx) : raw;
+  const id = idx > 0 ? raw.slice(idx + 1) : '';
   const labels: Record<string, [string, string]> = {
     staff: ['Staff', 'Personel'],
     agent: ['Agent', 'Görevli'],
     partner: ['Partner', 'Kurum'],
+    onboarding: ['Onboarding', 'Katılım'],
+    payout: ['Payout', 'Ödeme'],
+    invoice: ['Invoice', 'Fatura'],
+    receipt: ['Receipt', 'Tahsilat'],
+    case: ['Case', 'Dosya'],
+    claim: ['Claim', 'Üstlenme'],
+    vehicle: ['Vehicle', 'Araç'],
+    review: ['Review', 'İnceleme'],
+    archive: ['Archive', 'Arşiv'],
+    privacy: ['Privacy', 'Gizlilik'],
+    breach: ['Breach', 'İhlal'],
+    ticket: ['Support', 'Destek'],
+    setting: ['Setting', 'Ayar'],
+    audit: ['Audit', 'Denetim'],
+    destruction: ['Destruction', 'İmha'],
     system: ['System', 'Sistem'],
     cron: ['Cron', 'Zamanlayıcı'],
   };
   const pair = labels[prefix];
+  const shortId = id.length > 14 ? `${id.slice(0, 12)}…` : id;
   return {
     role: pair ? prefix : 'other',
     label: pair ? L(pair[0], pair[1]) : prefix,
-    id,
+    shortId,
   };
+}
+
+function auditWhenCell(unix: number): string {
+  const locale = currentLocale() === 'tr' ? 'tr-TR' : 'en-GB';
+  const d = new Date(unix * 1000);
+  const datePart = d.toLocaleDateString(locale, {
+    timeZone: 'Europe/Istanbul',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString(locale, {
+    timeZone: 'Europe/Istanbul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `<time class="audit-time" translate="no" datetime="${isoTurkey(unix)}"><span>${esc(datePart)}</span><small>${esc(timePart)}</small></time>`;
 }
 
 function auditActionTone(action: string): string {
@@ -2183,8 +2302,14 @@ export function auditPage(
     const text = params.toString();
     return text ? `/audit?${esc(text)}` : '/audit';
   };
-  const by = (key: 'subject' | 'actor', value: string) =>
-    `<a class="audit-id-link" href="/audit?${key}=${encodeURIComponent(value)}" translate="no">${esc(value)}</a>`;
+  const entityCell = (key: 'subject' | 'actor', raw: string) => {
+    const info = auditEntityBadge(raw);
+    const badgeClass = key === 'actor' ? `role-badge role-${info.role}` : 'subj-badge';
+    const idHtml = info.shortId
+      ? `<span class="audit-id-row"><a class="audit-id-link" href="/audit?${key}=${encodeURIComponent(raw)}" title="${attr(raw)}" translate="no">${esc(info.shortId)}</a>${copyBtn(raw)}</span>`
+      : `<a class="audit-id-link" href="/audit?${key}=${encodeURIComponent(raw)}" title="${attr(raw)}" translate="no">${esc(raw)}</a>`;
+    return `<div class="audit-entity"><span class="${badgeClass}" translate="no">${esc(info.label)}</span>${idHtml}</div>`;
+  };
   const activeFilters =
     filter.subject || filter.actor
       ? `<div class="audit-active-bar" translate="no">
@@ -2206,25 +2331,24 @@ export function auditPage(
           </div>
           <label class="audit-quick-search">
             <span class="sr">${esc(L('Filter loaded events', 'Yüklü kayıtları filtrele'))}</span>
-            <input type="search" data-audit-search translate="no" placeholder="${attr(L('Filter loaded events by action, actor, subject, detail…', 'Yüklü kayıtlarda işlem, kişi, hedef veya detay ara…'))}" autocomplete="off">
+            <input type="search" data-audit-search translate="no" placeholder="${attr(L('Search action, person, target, detail…', 'İşlem, kişi, hedef veya detay ara…'))}" autocomplete="off">
           </label>
         </div>`
       : '';
   const table =
     events.length === 0
       ? `<div class="panel empty">${scene('documents')}<p>Nothing recorded here.</p></div>`
-      : `${liveFilterBar}<div class="table-wrap"><table data-audit-table><thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead><tbody>${events
+      : `${liveFilterBar}<div class="table-wrap"><table class="audit-table" data-audit-table><thead><tr><th class="col-when">When</th><th class="col-who">Who</th><th class="col-what">What</th><th class="col-on">On</th><th class="col-details">Details</th></tr></thead><tbody>${events
           .map((e) => {
-            const role = auditRoleBadge(e.actor);
             const tone = auditActionTone(e.action);
             const cat = auditCategory(e.action);
-            const subj = auditRoleBadge(e.subject);
-            return `<tr data-audit-cat="${cat}" data-audit-text="${attr(`${e.actor} ${e.action} ${e.subject} ${JSON.stringify(e.detail)}`.toLowerCase())}">
-              <td class="audit-when">${moment(e.at)}</td>
-              <td class="audit-actor"><span class="role-badge role-${role.role}" translate="no">${esc(role.label)}</span> ${by('actor', e.actor)}</td>
-              <td><span class="audit-action tone-${tone}" translate="no">${esc(e.action)}</span></td>
-              <td class="audit-subject"><span class="subj-badge" translate="no">${esc(subj.label)}</span> ${by('subject', e.subject)}</td>
-              <td>${auditDetailChips(e.detail)}</td>
+            const label = auditActionLabel(e.action);
+            return `<tr data-audit-cat="${cat}" data-audit-text="${attr(`${e.actor} ${e.action} ${label} ${e.subject} ${JSON.stringify(e.detail)}`.toLowerCase())}">
+              <td class="audit-when">${auditWhenCell(e.at)}</td>
+              <td class="audit-actor">${entityCell('actor', e.actor)}</td>
+              <td class="audit-what"><div class="audit-action-stack"><span class="audit-action tone-${tone}" translate="no">${esc(label)}</span><code class="audit-action-code" translate="no">${esc(e.action)}</code></div></td>
+              <td class="audit-subject">${entityCell('subject', e.subject)}</td>
+              <td class="audit-details">${auditDetailChips(e.detail)}</td>
             </tr>`;
           })
           .join('')}</tbody></table></div>`;

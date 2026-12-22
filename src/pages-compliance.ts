@@ -459,7 +459,7 @@ export function breachPage(
     `<div translate="no">
      ${pageHead({
        above: crumbs([
-         `<a href="/privacy">Privacy</a>`,
+         `<a href="/privacy">${esc(L('Privacy', 'Gizlilik'))}</a>`,
          `<a href="/privacy/breaches">${esc(L('Data breaches', 'Veri ihlalleri'))}</a>`,
          data(b.title),
        ]),
