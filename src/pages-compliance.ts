@@ -291,8 +291,8 @@ export function breachesPage(
     `${notice(noticeText)}${head(
       title,
       L(
-        'Any loss, leak or unlawful access to personal data. Record it as soon as you learn of it: the Board must be told without delay and at the latest 72 hours after 2earl learned of it (a later notice must say why), and the people concerned as soon as they are known. Everything here is recorded in the audit log.',
-        'Kişisel verinin her kaybı, sızması veya hukuka aykırı erişimi. Öğrenir öğrenmez kaydedin: Kurula gecikmeksizin ve 2earl’ün öğrenmesinden itibaren en geç 72 saat içinde bildirilmeli (sonraki bildirim gecikmenin nedenini söylemeli), ilgili kişilere de belirlenir belirlenmez. Buradaki her şey denetim kaydına yazılır.',
+        'Any loss, leak or unlawful access to personal data. Record it as soon as you learn of it: the Board must be told without delay and at the latest 72 hours after Emanet learned of it (a later notice must say why), and the people concerned as soon as they are known. Everything here is recorded in the audit log.',
+        'Kişisel verinin her kaybı, sızması veya hukuka aykırı erişimi. Öğrenir öğrenmez kaydedin: Kurula gecikmeksizin ve Emanet’in öğrenmesinden itibaren en geç 72 saat içinde bildirilmeli (sonraki bildirim gecikmenin nedenini söylemeli), ilgili kişilere de belirlenir belirlenmez. Buradaki her şey denetim kaydına yazılır.',
       ),
     )}
      <div translate="no">
@@ -302,7 +302,7 @@ export function breachesPage(
          : `<p class="panel">${esc(L('No breach recorded.', 'Kayıtlı ihlal yok.'))}</p>`
      }
      ${canChange ? `<h2>${esc(L('Record a breach', 'İhlal kaydet'))}</h2>${breachForm(null, now)}` : ''}
-     <p class="hint">${esc(L('The Board’s notification form is at kvkk.gov.tr (Veri İhlali Bildirimi). Write the notice to the people concerned in plain words: what happened, which data, what it may mean for them, what 2earl did, and whom to contact.', 'Kurulun bildirim formu kvkk.gov.tr adresindedir (Veri İhlali Bildirimi). İlgili kişilere bildirimi sade yazın: ne oldu, hangi veriler, onlar için ne anlama gelebilir, 2earl ne yaptı ve kime başvurabilirler.'))}</p>
+     <p class="hint">${esc(L('The Board’s notification form is at kvkk.gov.tr (Veri İhlali Bildirimi). Write the notice to the people concerned in plain words: what happened, which data, what it may mean for them, what Emanet did, and whom to contact.', 'Kurulun bildirim formu kvkk.gov.tr adresindedir (Veri İhlali Bildirimi). İlgili kişilere bildirimi sade yazın: ne oldu, hangi veriler, onlar için ne anlama gelebilir, Emanet ne yaptı ve kime başvurabilirler.'))}</p>
      </div>`,
   );
 }
@@ -324,7 +324,7 @@ function breachForm(b: Breach | null, now: number): string {
     `<label>${esc(L(...label))} <span class="hint">${esc(L('(Turkey time)', '(Türkiye saati)'))}</span><input type="datetime-local" name="${name}" value="${local(value)}"${required ? ' required' : ''}></label>`;
   return `<form method="post" action="${b ? `/privacy/breaches/${attr(b.id)}` : '/privacy/breaches'}" class="stack">
     <label>${esc(L('Short title', 'Kısa başlık'))}<input name="title" maxlength="200" required value="${attr(b?.title ?? '')}"></label>
-    ${when('learned_at', ['When 2earl learned of it', '2earl’ün öğrendiği an'], b?.learned_at ?? now, true)}
+    ${when('learned_at', ['When Emanet learned of it', 'Emanet’in öğrendiği an'], b?.learned_at ?? now, true)}
     ${when('occurred_from', ['It began', 'Başlangıç'], b?.occurred_from ?? null)}
     ${when('occurred_to', ['It ended', 'Bitiş'], b?.occurred_to ?? null)}
     ${text('what', ['What happened and how it was found', 'Ne oldu, nasıl fark edildi'], b?.what ?? null, 4, true)}

@@ -52,8 +52,8 @@ export const tr: Catalog = {
       'Emanet’te benzer adlı bir iş ortağı zaten var: <0><1/></0>. İkincisini oluşturmak yerine o iş ortağının yöneticisine sorun.',
     'An onboarding is open for a similar name or this address: <0><1/></0>.':
       'Benzer bir ad ya da bu adres için açık bir başvuru var: <0><1/></0>.',
-    'Anyone with a 2earl account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.':
-      '2earl hesabı olan herkes herhangi bir kurum adına isteyebilir. Davet yalnızca bu kişinin kendi adresine gider ve onay için şirketin belgeleri ve sözleşmesi gerekir; yine de davet etmeden önce kim olduğunu doğrulayın.',
+    'Anyone with an account can ask in any organization’s name. The invitation only goes to this person’s own address, and approval needs the company’s documents and agreement, but check who they are before you invite.':
+      'Hesabı olan herkes herhangi bir kurum adına isteyebilir. Davet yalnızca bu kişinin kendi adresine gider ve onay için şirketin belgeleri ve sözleşmesi gerekir; yine de davet etmeden önce kim olduğunu doğrulayın.',
     'Before inviting': 'Davet etmeden önce',
     'Keys: <0/> and <1/> move down and up the list, <2/> opens a review, <3/> on a review opens the next one, <4/> goes to search.':
       'Tuşlar: <0/> ve <1/> listede aşağı ve yukarı gider, <2/> incelemeyi açar, <3/> bir incelemedeyken sıradakini açar, <4/> aramaya gider.',
@@ -113,11 +113,11 @@ export const tr: Catalog = {
     Decline: 'Reddet',
     'Decline the request': 'İsteği reddet',
     Declined: 'Reddedildi',
-    'Declined. They are emailed that 2earl can’t go ahead now.':
-      'Reddedildi. Kendisine 2earl’ün şimdilik ilerleyemeyeceği e-postayla bildirildi.',
+    'Declined. They are emailed that Emanet can’t go ahead now.':
+      'Reddedildi. Kendisine Emanet’in şimdilik ilerleyemeyeceği e-postayla bildirildi.',
     'Declined. They were not emailed.': 'Reddedildi. Kendisine e-posta gönderilmedi.',
-    'Email them that 2earl can’t go ahead now':
-      '2earl’ün şimdilik ilerleyemeyeceğini e-postayla bildir',
+    'Email them that Emanet can’t go ahead now':
+      'Emanet’in şimdilik ilerleyemeyeceğini e-postayla bildir',
     'Filled in from the request for <0/>, sent by <1/>. Check the name and address, add the fees, then send.':
       '<0/> için <1/> tarafından gönderilen istekten dolduruldu. Adı ve adresi kontrol edin, ücretleri ekleyin, sonra gönderin.',
     Handled: 'Yanıtlandı',
@@ -137,8 +137,8 @@ export const tr: Catalog = {
       'Yalnızca personel görür. Kişiye gerekçe asla söylenmez.',
     'Opens the invitation form with this organization and contact filled in. Add the fees, then send it. The request is marked invited when the invitation goes out.':
       'Davet formunu bu kurum ve kişi doldurulmuş olarak açar. Ücretleri ekleyin, sonra gönderin. Davet gidince istek davet edildi olarak işaretlenir.',
-    'People who signed in to Emanet Kurumsal without an organization and asked 2earl to invite theirs. Invite the ones that fit; decline the rest.':
-      'Emanet Kurumsal’a kurumu olmadan giriş yapıp 2earl’den kurumunu davet etmesini isteyenler. Uygun olanları davet edin, diğerlerini reddedin.',
+    'People who signed in to Emanet Kurumsal without an organization and asked Emanet to invite theirs. Invite the ones that fit; decline the rest.':
+      'Emanet Kurumsal’a kurumu olmadan giriş yapıp Emanet’ten kurumunu davet etmesini isteyenler. Uygun olanları davet edin, diğerlerini reddedin.',
     Phone: 'Telefon',
     'Requests by status': 'Durumlarına göre istekler',
     'Saved. Emails go to the new address from now on.':
@@ -231,15 +231,14 @@ export const tr: Catalog = {
     Settings: 'Ayarlar',
     'Sign in': 'Giriş yap',
     'Sign out': 'Çıkış yap',
-    'Sign in with 2earl': '2earl ile giriş yap',
     Owner: 'Sahip',
     Admin: 'Yönetici',
     Support: 'Destek',
     Language: 'Dil',
-    '2earl staff only. Every change is recorded with your name.':
-      'Yalnızca 2earl personeli. Her değişiklik adınızla kaydedilir.',
-    'The 2earl staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your 2earl account and its second factor.':
-      'Emanet için 2earl personel konsolu: kurumlar, saha ajanları, incelemeler, faturalar ve ödemeler. 2earl hesabınız ve ikinci doğrulama adımınızla giriş yapın.',
+    'Emanet staff only. Every change is recorded with your name.':
+      'Yalnızca Emanet personeli. Her değişiklik adınızla kaydedilir.',
+    'The staff console for Emanet: partners, agents, reviews, invoices and payouts. Sign in with your account and its second factor.':
+      'Emanet personel konsolu: kurumlar, saha ajanları, incelemeler, faturalar ve ödemeler. Hesabınız ve ikinci doğrulama adımınızla giriş yapın.',
     'Back to the start': 'Başa dön',
     'Confirm it’s you': 'Kimliğinizi doğrulayın',
     'To change money or rules, confirm it’s you first. <0>Confirm it’s you</0>':
@@ -249,12 +248,12 @@ export const tr: Catalog = {
     'This page doesn’t exist.': 'Bu sayfa yok.',
     'This form must be sent from Emanet Merkez.': 'Bu form Emanet Merkez’den gönderilmelidir.',
     'Staff only': 'Yalnızca personel',
-    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations on login.2earl.com.':
-      'Onaylandı ve ilgili kişiye bildirildi. Emanet, login’de kuruluş için açılamadı: login.2earl.com’da Yönetim → Kurumlar bölümünden açın.',
+    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations in the sign-in service.':
+      'Onaylandı ve ilgili kişiye bildirildi. Emanet, login’de kuruluş için açılamadı: giriş hizmetinde Yönetim → Kurumlar bölümünden açın.',
     'Approved, and the contact is told. The organization’s use of Emanet is paused in login: resume it there under Admin → Organizations.':
       'Onaylandı ve ilgili kişiye bildirildi. Kuruluşun Emanet kullanımı login’de durdurulmuş: orada Yönetim → Kurumlar bölümünden devam ettirin.',
-    'Your 2earl account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.':
-      '2earl hesabınız Emanet ekibinde değil. Emanet Merkez yalnızca Emanet’i yürütenler içindir.',
+    'Your account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.':
+      'Hesabınız Emanet ekibinde değil. Emanet Merkez yalnızca Emanet’i yürütenler içindir.',
     'Emanet team': 'Emanet ekibi',
     'Your staff role doesn’t allow this.': 'Personel rolünüz buna izin vermiyor.',
     'Too many attempts': 'Çok fazla deneme',
@@ -263,8 +262,8 @@ export const tr: Catalog = {
     'Sign-in was cancelled or not allowed.': 'Giriş iptal edildi veya izin verilmedi.',
     'Sign-in didn’t complete. Start again.': 'Giriş tamamlanmadı. Yeniden başlayın.',
     'Second factor needed': 'İkinci doğrulama adımı gerekli',
-    'Emanet Merkez needs your second factor (passkey or authenticator app). Add one to your 2earl account and sign in again.':
-      'Emanet Merkez ikinci doğrulama adımınızı (geçiş anahtarı veya doğrulama uygulaması) ister. 2earl hesabınıza bir tane ekleyip yeniden giriş yapın.',
+    'Emanet Merkez needs your second factor (passkey or authenticator app). Add one to your account and sign in again.':
+      'Emanet Merkez ikinci doğrulama adımınızı (geçiş anahtarı veya doğrulama uygulaması) ister. Hesabınıza bir tane ekleyip yeniden giriş yapın.',
     'Deliveries to confirm': 'Onaylanacak teslimler',
     'Vehicles without a chassis number': 'Şasi numarası olmayan araçlar',
     'Plates on another vehicle': 'Başka araçta görünen plakalar',
@@ -355,8 +354,8 @@ export const tr: Catalog = {
     'Open cases': 'Açık dosyalar',
     Delivered: 'Teslim edildi',
     'Add a partner': 'Kurum ekle',
-    'First create the organization in 2earl login and invite its people. Then add it here with the organization’s ID. It starts as invited: set its price list, then activate it.':
-      'Önce kuruluşu 2earl girişte oluşturun ve çalışanlarını davet edin. Ardından kuruluş kimliğiyle buraya ekleyin. Davet edildi durumunda başlar: fiyat listesini belirleyin, sonra etkinleştirin.',
+    'First create the organization in the sign-in service and invite its people. Then add it here with the organization’s ID. It starts as invited: set its price list, then activate it.':
+      'Önce kuruluşu giriş hizmetinde oluşturun ve çalışanlarını davet edin. Ardından kuruluş kimliğiyle buraya ekleyin. Davet edildi durumunda başlar: fiyat listesini belirleyin, sonra etkinleştirin.',
     'Login organization ID': 'Giriş kuruluş kimliği',
     'Legal name': 'Ticari unvan',
     'Add partner': 'Kurumu ekle',
@@ -764,10 +763,10 @@ export const tr: Catalog = {
       'Bu şirketi siz davet ettiniz; başka bir yöneticinin onaylaması gerekir.',
 
     // 2earl’s company details
-    '2earl’s company details': '2earl’ün şirket bilgileri',
+    'Our company details': 'Şirket bilgilerimiz',
     'A company’s tax number has 10 digits.': 'Şirketlerin vergi kimlik numarası 10 hanelidir.',
-    'Companies can’t accept the agreement until 2earl’s company details are set. <0>Set them in Settings</0>':
-      '2earl’ün şirket bilgileri girilene kadar şirketler sözleşmeyi onaylayamaz. <0>Ayarlar’dan girin</0>',
+    'Companies can’t accept the agreement until our company details are set. <0>Set them in Settings</0>':
+      'Şirket bilgilerimiz girilene kadar şirketler sözleşmeyi onaylayamaz. <0>Ayarlar’dan girin</0>',
     'Set them in Settings': 'Ayarlar’dan girin',
     'Email for notices': 'Bildirim e-postası',
     'Last changed': 'Son değişiklik',
@@ -776,10 +775,10 @@ export const tr: Catalog = {
       'Henüz girilmedi: hiçbir şirket sözleşmeyi onaylayamaz.',
     'Registered address': 'Kayıtlı adres',
     'Save company details': 'Şirket bilgilerini kaydet',
-    'The agreement companies accept names 2earl with these details. Until they are set, companies can read the agreement but not accept it. A change applies to agreements accepted from now on; accepted ones keep their text.':
-      'Şirketlerin onayladığı sözleşme 2earl’ü bu bilgilerle anar. Bilgiler girilene kadar şirketler sözleşmeyi okuyabilir ama onaylayamaz. Değişiklik bundan sonra onaylanan sözleşmelere uygulanır; onaylanmış olanların metni değişmez.',
+    'The agreement companies accept names us with these details. Until they are set, companies can read the agreement but not accept it. A change applies to agreements accepted from now on; accepted ones keep their text.':
+      'Şirketlerin onayladığı sözleşmede bu bilgilerle anılırız. Bilgiler girilene kadar şirketler sözleşmeyi okuyabilir ama onaylayamaz. Değişiklik bundan sonra onaylanan sözleşmelere uygulanır; onaylanmış olanların metni değişmez.',
     'A company detail isn’t valid.': 'Şirket bilgilerinden biri geçersiz.',
-    'Enter 2earl’s legal name.': '2earl’ün ticaret unvanını girin.',
+    'Enter our legal name.': 'Ticaret unvanımızı girin.',
     'Enter the registered address.': 'Kayıtlı adresi girin.',
     'Enter the tax office.': 'Vergi dairesini girin.',
     'The MERSİS number has 16 digits.': 'MERSİS numarası 16 hanelidir.',
@@ -791,8 +790,8 @@ export const tr: Catalog = {
     By: 'Onaylayan',
     Version: 'Sürüm',
     IP: 'IP',
-    '2earl staff only. Every change is recorded with your name. Times are Turkey time.':
-      'Yalnızca 2earl personeli. Her değişiklik adınızla kaydedilir. Saatler Türkiye saatidir.',
+    'Emanet staff only. Every change is recorded with your name. Times are Turkey time.':
+      'Yalnızca Emanet personeli. Her değişiklik adınızla kaydedilir. Saatler Türkiye saatidir.',
     'Privacy notice': 'Gizlilik',
     'Skip to content': 'İçeriğe geç',
     'Terms of use': 'Kullanım şartları',
@@ -852,8 +851,8 @@ export const tr: Catalog = {
     'staff:… agent:…': 'staff:… agent:…',
     On: 'Konu',
     'Something went wrong': 'Bir sorun oluştu',
-    'That didn’t work, and 2earl has been told. Try again in a moment.':
-      'İşlem tamamlanamadı; 2earl’e bildirildi. Biraz sonra yeniden deneyin.',
+    'That didn’t work, and we’ve been told. Try again in a moment.':
+      'İşlem tamamlanamadı; ekibimize bildirildi. Biraz sonra yeniden deneyin.',
     'A company becomes a partner only through its onboarding: it accepts the agreement, and a second staff member approves it. <0>Invite a company</0>':
       'Bir şirket yalnızca katılım süreciyle kurum olur: sözleşmeyi onaylar ve ikinci bir personel başvuruyu onaylar. <0>Şirket davet et</0>',
     'No partners yet. A company becomes a partner when its onboarding is approved.':
@@ -863,8 +862,8 @@ export const tr: Catalog = {
     'A vehicle’s owner (through the partner)': 'Araç sahibi (kurum aracılığıyla)',
     About: 'Kim hakkında',
     'An agent': 'Saha ajanı',
-    'An agent deletes their account themselves in their 2earl account: profile, ID hash, email, phone and the photos of claims that delivered nothing go at once. Payouts and the books stay for the legal retention period.':
-      'Saha ajanı hesabını 2earl hesabından kendisi siler: profil, kimlik özeti, e-posta, telefon ve teslimle sonuçlanmayan üstlenmelerin fotoğrafları hemen silinir. Ödemeler ve defter kayıtları yasal saklama süresince kalır.',
+    'An agent deletes their account themselves in their sign-in account: profile, ID hash, email, phone and the photos of claims that delivered nothing go at once. Payouts and the books stay for the legal retention period.':
+      'Saha ajanı hesabını giriş hesabından kendisi siler: profil, kimlik özeti, e-posta, telefon ve teslimle sonuçlanmayan üstlenmelerin fotoğrafları hemen silinir. Ödemeler ve defter kayıtları yasal saklama süresince kalır.',
     'Answer by': 'Son yanıt tarihi',
     Answered: 'Yanıtlandı',
     'Bank name check or a test transfer, then mark it verified.':
@@ -1032,7 +1031,7 @@ export const tr: Catalog = {
     '{0} vehicles': '{0} araç',
     '{0} open': '{0} açık',
     '{0} shown': '{0} gösteriliyor',
-    '2earl staff': '2earl personeli',
+    'Emanet staff': 'Emanet personeli',
     'Agents by status': 'Duruma göre görevliler',
     'Companies by status': 'Duruma göre şirketler',
     'Companies join by invitation: they accept the agreement, and a second staff member approves them.':
@@ -1042,7 +1041,7 @@ export const tr: Catalog = {
     'Search plates, agents, companies': 'Plaka, görevli, şirket ara',
     Views: 'Görünümler',
     Copy: 'Kopyala',
-    '2earl staff · Internal console': '2earl ekibi · İç yönetim paneli',
+    'Emanet staff · Internal console': 'Emanet ekibi · İç yönetim paneli',
     'Console areas': 'Panel alanları',
     'Partners and onboarding': 'Kurumlar ve katılım',
     'Field agents and KYC': 'Saha görevlileri ve kimlik doğrulama',

@@ -91,8 +91,8 @@ const COMPANY_PHASE: Partial<Record<CompanyPhase, [string, string]>> = {
     'Şirket sözleşmeyi okuyup onaylayacak.',
   ],
   agreement_waits: [
-    'Your move: the company is at the agreement, but 2earl’s company details are missing. Set them in Settings.',
-    'Sıra sizde: şirket sözleşme adımında, ama 2earl’ün şirket bilgileri eksik. Ayarlar’dan girin.',
+    'Your move: the company is at the agreement, but our company details are missing. Set them in Settings.',
+    'Sıra sizde: şirket sözleşme adımında, ama şirket bilgilerimiz eksik. Ayarlar’dan girin.',
   ],
   approve: [
     'Your move: check and approve. Another admin than the inviter approves.',
@@ -121,8 +121,8 @@ function companyStepBody(
         ? data(o.org_id)
         : esc(
             L(
-              'The contact creates it at login.2earl.com.',
-              'İrtibat kişisi login.2earl.com’da oluşturur.',
+              'The contact creates it when they sign in.',
+              'İrtibat kişisi giriş yaparken oluşturur.',
             ),
           );
     case 'details':
@@ -243,7 +243,7 @@ export function onboardingList(
           }
         : {}),
     })}
-     ${providerMissing ? '<p class="error">Companies can’t accept the agreement until 2earl’s company details are set. <a href="/settings">Set them in Settings</a></p>' : ''}
+     ${providerMissing ? '<p class="error">Companies can’t accept the agreement until our company details are set. <a href="/settings">Set them in Settings</a></p>' : ''}
      ${waitingRequests(requests)}
      <section class="card flush">${filters}<div class="card-body"><div class="table-wrap">${table}</div></div></section>${form}`,
   );

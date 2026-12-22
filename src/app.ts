@@ -201,7 +201,7 @@ const ERROR_TEXT: Record<string, string> = {
 const WITH_DETAIL = new Set(['missing_evidence', 'invalid_price_list', 'invalid_payout_rule']);
 /** Which of 2earl's company details is wrong. */
 const PROVIDER_FIELD: Record<string, string> = {
-  name: 'Enter 2earl’s legal name.',
+  name: 'Enter our legal name.',
   address: 'Enter the registered address.',
   taxOffice: 'Enter the tax office.',
   vkn: 'A company’s tax number has 10 digits.',
@@ -271,12 +271,12 @@ const DONE: Record<string, string> = {
   returned: 'Sent back. The contact is told what to change.',
   onboarded: 'Approved. The partner is active and the contact is told.',
   onboarded_login:
-    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations on login.2earl.com.',
+    'Approved, and the contact is told. Emanet couldn’t be turned on for the organization in login: do it under Admin → Organizations in the sign-in service.',
   onboarded_paused:
     'Approved, and the contact is told. The organization’s use of Emanet is paused in login: resume it there under Admin → Organizations.',
   declined: 'Rejected. The contact is told why.',
   cancelled: 'Cancelled.',
-  request_declined: 'Declined. They are emailed that 2earl can’t go ahead now.',
+  request_declined: 'Declined. They are emailed that Emanet can’t go ahead now.',
   request_declined_quietly: 'Declined. They were not emailed.',
   route_saved: 'Saved. Emails go to the new address from now on.',
 };
@@ -335,7 +335,7 @@ export function createApp(now: () => number) {
       pages.problem(
         { signedIn: false },
         'Something went wrong',
-        'That didn’t work, and 2earl has been told. Try again in a moment.',
+        'That didn’t work, and we’ve been told. Try again in a moment.',
       ),
       500,
     );
@@ -487,7 +487,7 @@ export function createApp(now: () => number) {
         pages.problem(
           { signedIn: true },
           'Staff only',
-          'Your 2earl account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.',
+          'Your account isn’t on Emanet’s team. Emanet Merkez is only for the people who run Emanet.',
         ),
         403,
       );
@@ -784,7 +784,7 @@ export function createApp(now: () => number) {
           pages.problem(
             nav(c),
             'Second factor needed',
-            'Emanet Merkez needs your second factor (passkey or authenticator app). Add one to your 2earl account and sign in again.',
+            'Emanet Merkez needs your second factor (passkey or authenticator app). Add one to your account and sign in again.',
           ),
           403,
         );

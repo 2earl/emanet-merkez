@@ -23,7 +23,7 @@ describe('public pages', () => {
   it('serves the start page, robots.txt and the client metadata', async () => {
     const home = await request('/');
     expect(home.status).toBe(200);
-    expect(await home.text()).toContain('Sign in with 2earl');
+    expect(await home.text()).toContain('href="/signin"><span>Sign in</span>');
     expect(home.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     expect(home.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     expect(await (await request('/robots.txt')).text()).toContain('Disallow: /');
