@@ -1163,3 +1163,314 @@ const enableBackdropDismiss = (dialog) => {
     wrap.append(btn);
   }
 })();
+
+// Price list visual rule builder: syncs structured rows with the canonical semicolon textarea.
+(() => {
+  const tr = document.documentElement.lang === 'tr';
+  for (const root of document.querySelectorAll('[data-price-rules]')) {
+    const rowsEl = root.querySelector('[data-rules-rows]');
+    const textarea = root.querySelector('textarea[name="rules"]');
+    const addBtn = root.querySelector('.rules-add-btn');
+    const exampleBtn = root.querySelector('.rules-example-btn');
+    if (!rowsEl || !textarea) continue;
+
+    const parseRaw = () =>
+      textarea.value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(';').map((p) => p.trim());
+          return {
+            make: parts[0] === '*' ? '' : (parts[0] ?? ''),
+            model: parts[1] === '*' ? '' : (parts[1] ?? ''),
+            from: parts[2] ?? '',
+            to: parts[3] ?? '',
+            fee: parts[4] ?? '',
+          };
+        });
+
+    let items = parseRaw();
+
+    const describeRule = (r) => {
+      const make = r.make.trim() || (tr ? 'Tüm markalar' : 'Any make');
+      const model = r.model.trim() || (tr ? 'Tüm modeller' : 'Any model');
+      const years =
+        r.from.trim() && r.to.trim()
+          ? `${r.from.trim()}–${r.to.trim()}`
+          : r.from.trim()
+            ? tr
+              ? `${r.from.trim()} ve sonrası`
+              : `${r.from.trim()}+`
+            : r.to.trim()
+              ? tr
+                ? `${r.to.trim()} ve öncesi`
+                : `≤ ${r.to.trim()}`
+              : tr
+                ? 'Tüm yıllar'
+                : 'Any year';
+      const fee = r.fee.trim() ? `₺${r.fee.trim()}` : tr ? 'Ücret girin' : 'Enter fee';
+      return `${make} · ${model} · ${years} → ${fee}`;
+    };
+
+    const syncTextarea = () => {
+      textarea.value = items
+        .filter((r) => r.make || r.model || r.from || r.to || r.fee)
+        .map(
+          (r) =>
+            `${r.make.trim() || '*'};${r.model.trim() || '*'};${r.from.trim()};${r.to.trim()};${r.fee.trim()}`,
+        )
+        .join('\n');
+    };
+
+    const render = (focusLast = false) => {
+      rowsEl.innerHTML = '';
+      if (items.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'rules-empty hint';
+        empty.textContent = tr
+          ? 'Henüz özel kural yok — tüm araçlar varsayılan ücretle fiyatlandırılır. Özel fiyat eklemek için “Kural ekle” düğmesine tıklayın.'
+          : 'No custom rules yet — all vehicles use the default fee. Click “Add rule” to add a specific override.';
+        rowsEl.append(empty);
+        return;
+      }
+
+      items.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rule-row';
+
+        const grid = document.createElement('div');
+        grid.className = 'rule-grid';
+
+        const makeField = (labelText, key, opts = {}) => {
+          const lbl = document.createElement('label');
+          lbl.className = 'rule-field';
+          const span = document.createElement('span');
+          span.textContent = labelText;
+          const input = document.createElement('input');
+          input.type = opts.type || 'text';
+          input.value = item[key];
+          input.placeholder = opts.placeholder || '';
+          if (opts.inputmode) input.inputMode = opts.inputmode;
+          if (opts.maxlength) input.maxLength = opts.maxlength;
+          input.addEventListener('input', () => {
+            item[key] = input.value;
+            preview.textContent = describeRule(item);
+            validateRow();
+            syncTextarea();
+          });
+          lbl.append(span, input);
+          return { lbl, input };
+        };
+
+        const fMake = makeField(tr ? 'Marka' : 'Make', 'make', {
+          placeholder: tr ? 'Tümü (*)' : 'Any (*)',
+          maxlength: 60,
+        });
+        const fModel = makeField(tr ? 'Model' : 'Model', 'model', {
+          placeholder: tr ? 'Tümü (*)' : 'Any (*)',
+          maxlength: 60,
+        });
+        const fFrom = makeField(tr ? 'Başlangıç yılı' : 'From year', 'from', {
+          placeholder: tr ? 'Örn. 2020' : 'e.g. 2020',
+          inputmode: 'numeric',
+          maxlength: 4,
+        });
+        const fTo = makeField(tr ? 'Bitiş yılı' : 'To year', 'to', {
+          placeholder: tr ? 'Örn. 2026' : 'e.g. 2026',
+          inputmode: 'numeric',
+          maxlength: 4,
+        });
+        const fFee = makeField(tr ? 'Ücret (₺)' : 'Fee (₺)', 'fee', {
+          placeholder: tr ? 'Örn. 25000' : 'e.g. 25000',
+          inputmode: 'decimal',
+          maxlength: 20,
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'secondary rule-remove';
+        removeBtn.textContent = tr ? 'Kaldır' : 'Remove';
+        removeBtn.addEventListener('click', () => {
+          items.splice(idx, 1);
+          syncTextarea();
+          render();
+        });
+
+        grid.append(fMake.lbl, fModel.lbl, fFrom.lbl, fTo.lbl, fFee.lbl, removeBtn);
+
+        const foot = document.createElement('div');
+        foot.className = 'rule-foot';
+        const preview = document.createElement('span');
+        preview.className = 'rule-preview';
+        preview.textContent = describeRule(item);
+        const warn = document.createElement('span');
+        warn.className = 'rule-warn';
+        foot.append(preview, warn);
+
+        const validateRow = () => {
+          const fromN = item.from.trim() ? Number(item.from.trim()) : null;
+          const toN = item.to.trim() ? Number(item.to.trim()) : null;
+          let msg = '';
+          if (item.from.trim() && !/^\d{4}$/.test(item.from.trim())) {
+            msg = tr ? 'Başlangıç yılı 4 haneli olmalı' : 'From year must be 4 digits';
+          } else if (item.to.trim() && !/^\d{4}$/.test(item.to.trim())) {
+            msg = tr ? 'Bitiş yılı 4 haneli olmalı' : 'To year must be 4 digits';
+          } else if (fromN !== null && toN !== null && fromN > toN) {
+            msg = tr ? 'Başlangıç yılı bitişten büyük olamaz' : 'From year exceeds To year';
+          } else if (!item.fee.trim()) {
+            msg = tr ? 'Bu kural için ücret (₺) girin' : 'Enter a fee (₺) for this rule';
+          }
+          warn.textContent = msg;
+          card.classList.toggle('is-invalid', Boolean(msg));
+        };
+        validateRow();
+
+        card.append(grid, foot);
+        rowsEl.append(card);
+        if (focusLast && idx === items.length - 1) fMake.input.focus();
+      });
+    };
+
+    addBtn?.addEventListener('click', () => {
+      items.push({ make: '', model: '', from: '', to: '', fee: '' });
+      render(true);
+    });
+
+    exampleBtn?.addEventListener('click', () => {
+      items.push({ make: 'BMW', model: '', from: '2020', to: '', fee: '25000' });
+      syncTextarea();
+      render(false);
+    });
+
+    textarea.addEventListener('change', () => {
+      items = parseRaw();
+      render(false);
+    });
+
+    render(false);
+  }
+})();
+
+// Money page: invoice filter chips + quick "Record payment" auto-fill from open invoice rows.
+(() => {
+  const filterBar = document.querySelector('[data-invoice-filters]');
+  const invTable = document.querySelector('[data-invoice-table]');
+  if (filterBar && invTable) {
+    const chips = Array.from(filterBar.querySelectorAll('[data-inv-filter]'));
+    const rows = Array.from(invTable.querySelectorAll('tbody tr'));
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        for (const c of chips) c.classList.toggle('is-active', c === chip);
+        const mode = chip.dataset.invFilter;
+        for (const row of rows) {
+          const st = row.dataset.invStatus;
+          const missing = row.dataset.invMissingNo === '1';
+          const show = mode === 'all' || (mode === 'no-number' ? missing : st === mode);
+          row.hidden = !show;
+        }
+      });
+    }
+  }
+
+  const receiptForm = document.querySelector('[data-receipt-form]');
+  if (receiptForm) {
+    const select = receiptForm.querySelector('select[name="invoice_id"]');
+    const amount = receiptForm.querySelector('input[name="amount"]');
+    const bankRef = receiptForm.querySelector('input[name="bank_ref"]');
+    const fillBtn = receiptForm.querySelector('[data-fill-remaining]');
+    let autoFilled = false;
+
+    const selectedRemaining = () => select?.selectedOptions?.[0]?.dataset?.remaining || '';
+
+    fillBtn?.addEventListener('click', () => {
+      const rem = selectedRemaining();
+      if (amount && rem) {
+        amount.value = rem;
+        autoFilled = true;
+        amount.focus();
+      }
+    });
+
+    select?.addEventListener('change', () => {
+      const rem = selectedRemaining();
+      if (amount && rem) {
+        amount.placeholder = rem;
+        if (!amount.value || autoFilled) {
+          amount.value = rem;
+          autoFilled = true;
+        }
+      }
+    });
+
+    amount?.addEventListener('input', () => {
+      autoFilled = false;
+    });
+
+    for (const btn of document.querySelectorAll('[data-fill-invoice]')) {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.fillInvoice;
+        const rem = btn.dataset.fillAmount;
+        if (select && id) {
+          select.value = id;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (amount && rem) {
+          amount.value = rem;
+          autoFilled = true;
+        }
+        document
+          .getElementById('record-payment')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        bankRef?.focus();
+      });
+    }
+  }
+})();
+
+// Audit page: live category chips + instant search over loaded events.
+(() => {
+  const toolbar = document.querySelector('[data-audit-toolbar]');
+  const table = document.querySelector('[data-audit-table]');
+  if (!toolbar || !table) return;
+  const chips = Array.from(toolbar.querySelectorAll('[data-audit-cat]'));
+  const search = toolbar.querySelector('[data-audit-search]');
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  let cat = 'all';
+
+  const apply = () => {
+    const q = (search?.value || '').trim().toLowerCase();
+    for (const row of rows) {
+      const matchCat = cat === 'all' || row.dataset.auditCat === cat;
+      const matchText = !q || (row.dataset.auditText || '').includes(q);
+      row.hidden = !(matchCat && matchText);
+    }
+  };
+
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      cat = chip.dataset.auditCat || 'all';
+      for (const c of chips) c.classList.toggle('is-active', c === chip);
+      apply();
+    });
+  }
+  search?.addEventListener('input', apply);
+})();
+
+// System page: level filter chips for Errors and warnings.
+(() => {
+  const bar = document.querySelector('[data-ops-filters]');
+  const table = document.querySelector('[data-ops-table]');
+  if (!bar || !table) return;
+  const chips = Array.from(bar.querySelectorAll('[data-ops-level]'));
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      const level = chip.dataset.opsLevel;
+      for (const c of chips) c.classList.toggle('is-active', c === chip);
+      for (const row of rows) {
+        row.hidden = level !== 'all' && row.dataset.opsLevel !== level;
+      }
+    });
+  }
+})();

@@ -29,6 +29,7 @@ import {
   lira,
   moment,
   notice,
+  priceRulesEditor,
   L,
   type Nav,
 } from './pages';
@@ -224,8 +225,7 @@ export function onboardingList(
          </div>
          <fieldset><legend>Fees offered (Annex 2 of the agreement)</legend>
            <label>Default fee (₺) <input name="default" required inputmode="decimal" value="${v('default')}"></label>
-           <label>Rules, one per line <textarea name="rules" rows="4" spellcheck="false" translate="no">${esc(values.rules ?? '')}</textarea></label>
-           <p class="hint">Make;Model;From year;To year;Fee. Use * for any make or model and leave years empty for any year.</p>
+           ${priceRulesEditor(values.rules ?? '', 4)}
          </fieldset>
          <label>Note for staff <input name="note" maxlength="500" value="${v('note')}"></label>
          <div><button type="submit">Send the invitation</button></div>
