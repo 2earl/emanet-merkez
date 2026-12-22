@@ -2015,7 +2015,7 @@ export function money(
     `${notice(noticeText)}${pageHead({
       title: 'Money',
       lede: 'Partners are invoiced for delivered vehicles. An agent is paid after the partner’s payment is in the bank: order the payout here, send it from the bank, then record its reference.',
-      actions: `<a class="button secondary" href="/money/ledger">Trial balance</a><a class="button secondary" href="/money/accounting" translate="no">${icon('chart')}<span>${esc(L('Accounting: the month for the accountant', 'Muhasebe: mali müşavirin ayı'))}</span></a>`,
+      actions: `<a class="button secondary" href="/money/documents" translate="no">${icon('file')}<span>${esc(L('Tax documents', 'Vergi belgeleri'))}</span></a><a class="button secondary" href="/money/ledger">Trial balance</a><a class="button secondary" href="/money/accounting" translate="no">${icon('chart')}<span>${esc(L('Accounting: the month for the accountant', 'Muhasebe: mali müşavirin ayı'))}</span></a>`,
     })}
      ${error(errorText)}
      ${canChange && !fresh ? confirmFirst('/money') : ''}

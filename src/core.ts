@@ -1600,6 +1600,11 @@ export interface ControlApi {
   ): Promise<Result<{ document_no: string; document_at: number }>>;
   /** A payment's tax document; for a gider pusulası with the ID number (recorded). */
   payoutDocument(staffId: string, payoutId: string): Promise<Result<PayoutDocument>>;
+  /** Prepares (assigns GP number if needed) and emails the gider pusulası to the agent. */
+  sendGiderPusulasi(
+    staffId: string,
+    payoutId: string,
+  ): Promise<Result<{ document_no: string; sent: boolean }>>;
   reviewPack(reviewer: string): Promise<Result<ReviewPack>>;
   trialBalance(): Promise<Result<BalanceRow[]>>;
 }

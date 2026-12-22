@@ -11,12 +11,13 @@ import type {
   AgentRow,
   PartnerRow,
   PayoutDocument,
+  PayoutRow,
   Readiness,
   ReadinessCheck,
   ReviewPack,
   VehicleRow,
 } from './core';
-import { stat, stats } from './dash';
+import { card, pageHead, stat, stats } from './dash';
 import { icon, scene } from './icons';
 import { DOCUMENT_KIND, TAX_CLASS } from './tax-labels';
 import { DOCUMENT_NAME } from './pages-requests';
@@ -486,25 +487,173 @@ export function accountingPage(
 const tlText = (kurus: number) =>
   `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 
+function docKindLabel(
+  kind: string | null | undefined,
+  taxClass: string | null | undefined,
+): string {
+  if (kind === 'gider_pusulasi')
+    return L('Gider pusulası (Emanet issues)', 'Gider pusulası (Emanet düzenler)');
+  if (kind === 'e_smm') return 'e-SMM';
+  if (kind === 'e_fatura') {
+    return taxClass === 'company' ? 'e-Fatura' : L('e-Fatura / e-Arşiv', 'e-Fatura / e-Arşiv');
+  }
+  return '—';
+}
+
+/**
+ * Dedicated archive of all tax documents (gider pusulası, e-Fatura, e-Arşiv, e-SMM) so staff and
+ * accountants can find, print, or email any agent tax document from one place.
+ */
+export function taxDocumentsPage(
+  nav: Nav,
+  payouts: PayoutRow[],
+  filter: string,
+  canChange: boolean,
+  fresh: boolean,
+  noticeText: string | null = null,
+): string {
+  const act = canChange && fresh;
+  const activePayouts = payouts.filter((p) => p.status !== 'cancelled');
+  const gpList = activePayouts.filter((p) => p.document_kind === 'gider_pusulasi');
+  const efaturaList = activePayouts.filter((p) => p.document_kind === 'e_fatura');
+  const esmmList = activePayouts.filter((p) => p.document_kind === 'e_smm');
+  const missingList = activePayouts.filter(
+    (p) => (p.document_kind === 'e_fatura' || p.document_kind === 'e_smm') && !p.document_no,
+  );
+  const shown =
+    filter === 'gider_pusulasi'
+      ? gpList
+      : filter === 'e_fatura'
+        ? efaturaList
+        : filter === 'e_smm'
+          ? esmmList
+          : filter === 'missing'
+            ? missingList
+            : activePayouts;
+  const tab = (key: string, label: string, count: number) =>
+    `<a class="chip${filter === key ? ' is-active' : ''}" href="${key === 'all' ? '/money/documents' : `/money/documents?kind=${key}`}">${esc(label)} <span>${String(count)}</span></a>`;
+  const rows =
+    shown.length === 0
+      ? `<div class="panel empty">${scene('documents')}<p>${esc(L('No tax documents in this view.', 'Bu görünümde vergi belgesi yok.'))}</p></div>`
+      : `<div class="table-wrap"><table><thead><tr><th>${esc(L('Date', 'Tarih'))}</th><th>${esc(L('Agent', 'Görevli'))}</th><th>${esc(L('Tax status', 'Vergi durumu'))}</th><th>${esc(L('Document', 'Belge'))}</th><th>${esc(L('Number', 'Belge no'))}</th><th class="num">${esc(L('Gross', 'Brüt'))}</th><th class="num">${esc(L('VAT', 'KDV'))}</th><th class="num">${esc(L('Withholding', 'Stopaj'))}</th><th class="num">${esc(L('Net', 'Net'))}</th><th></th></tr></thead><tbody>${shown
+          .map((p) => {
+            const isGp = p.document_kind === 'gider_pusulasi';
+            return `<tr>
+              <td>${day(p.document_at ?? p.created_at)}</td>
+              <td><a href="/agents/${attr(p.agent_id)}">${esc(p.legal_name ?? p.agent_id)}</a></td>
+              <td>${esc(classLabel(p.tax_class ?? null, ''))}</td>
+              <td><span class="kv-pill">${esc(docKindLabel(p.document_kind, p.tax_class))}</span></td>
+              <td>${
+                p.document_no
+                  ? `<a href="/money/payouts/${attr(p.id)}/document"><code>${esc(p.document_no)}</code></a>${copyBtn(p.document_no)}`
+                  : isGp
+                    ? `<a href="/money/payouts/${attr(p.id)}/document">${esc(L('Draft (not numbered yet)', 'Taslak (numara verilmedi)'))}</a>`
+                    : `<span class="status due">${esc(L('Waiting for agent', 'Görevliden bekleniyor'))}</span>`
+              }</td>
+              <td class="num">${lira(p.gross_kurus)}</td>
+              <td class="num">${lira(p.kdv_kurus ?? 0)}</td>
+              <td class="num">${lira(p.withholding_kurus)}</td>
+              <td class="num"><strong>${lira(p.net_kurus)}</strong></td>
+              <td class="num">${
+                isGp && act
+                  ? `<form method="post" action="/money/payouts/${attr(p.id)}/gider-pusulasi/send" class="inline"><input type="hidden" name="back" value="archive"><button class="secondary" type="submit">${esc(p.document_no ? L('Email copy', 'E-postayla gönder') : L('Prepare & email', 'Hazırla ve gönder'))}</button></form>`
+                  : `<a class="button secondary" href="/money/payouts/${attr(p.id)}/document">${esc(L('Open', 'Aç'))}</a>`
+              }</td>
+            </tr>`;
+          })
+          .join('')}</tbody></table></div>`;
+  return layout(
+    'Tax documents',
+    { ...nav, current: 'money' },
+    `<div translate="no">
+       ${notice(noticeText)}
+       ${pageHead({
+         above: crumbs([
+           `<a href="/money">${esc(L('Money', 'Para'))}</a>`,
+           esc(L('Tax documents', 'Vergi belgeleri')),
+         ]),
+         title: esc(L('Tax documents archive', 'Vergi belgeleri arşivi')),
+         lede: esc(
+           L(
+             'Every gider pusulası Emanet prepares (for non-taxpayers and exempt tradespeople) and every e-Fatura, e-Arşiv or e-SMM submitted by agents is saved here.',
+             'Emanet’in düzenlediği tüm gider pusulaları (vergi mükellefi olmayanlar ve esnaf muafiyeti belgeliler) ile görevlilerin ilettiği tüm e-Fatura, e-Arşiv ve e-SMM belgeleri burada saklanır.',
+           ),
+         ),
+         actions: `<a class="button secondary" href="/money/accounting">${icon('chart')}<span>${esc(L('Accounting', 'Muhasebe'))}</span></a>`,
+       })}
+       ${canChange && !fresh ? confirmFirst('/money/documents') : ''}
+       ${stats([
+         stat({
+           label: esc(L('Gider pusulası', 'Gider pusulası')),
+           value: String(gpList.length),
+           tone: 'info',
+         }),
+         stat({
+           label: esc(L('e-Fatura / e-Arşiv', 'e-Fatura / e-Arşiv')),
+           value: String(efaturaList.length),
+           tone: 'good',
+         }),
+         stat({ label: esc('e-SMM'), value: String(esmmList.length), tone: 'good' }),
+         stat({
+           label: esc(L('Awaiting agent document', 'Görevli belgesi eksik')),
+           value: String(missingList.length),
+           tone: missingList.length > 0 ? 'wait' : 'quiet',
+         }),
+       ])}
+       ${card({
+         title: esc(L('Saved documents', 'Kayıtlı belgeler')),
+         count: String(shown.length),
+         flush: true,
+         body: `<div class="chip-bar">${tab('all', L('All', 'Tümü'), activePayouts.length)}${tab('gider_pusulasi', 'Gider pusulası', gpList.length)}${tab('e_fatura', 'e-Fatura / e-Arşiv', efaturaList.length)}${tab('e_smm', 'e-SMM', esmmList.length)}${tab('missing', L('Missing', 'Belge eksik'), missingList.length)}</div>${rows}`,
+       })}
+     </div>`,
+  );
+}
+
 /**
  * The gider pusulası we issue for a payment to someone not registered for tax (VUK 234), ready to
  * print and have the agent sign; or, for an agent registered for VAT, what their own document must
  * show. In Turkish only: it is a tax document.
  */
-export function payoutDocumentPage(nav: Nav, d: PayoutDocument): string {
+export function payoutDocumentPage(
+  nav: Nav,
+  d: PayoutDocument,
+  canChange = false,
+  fresh = false,
+  noticeText: string | null = null,
+): string {
+  const act = canChange && fresh;
   const ours = d.document_kind === 'gider_pusulasi';
   const issuer = d.issuer;
   const rate = `%${(d.withholding_bp / 100).toLocaleString('tr-TR')}`;
+  const agentDocTitle =
+    d.document_kind === 'e_smm'
+      ? 'Görevlinin e-Serbest Meslek Makbuzu (e-SMM)'
+      : d.tax_class === 'company'
+        ? 'Görevlinin e-Faturası'
+        : 'Görevlinin e-Fatura / e-Arşiv Faturası';
   const rows = `<table class="doc-lines"><thead><tr><th>İşin mahiyeti</th><th class="num">Tutar</th></tr></thead><tbody>
       <tr><td>Araç yeri tespiti ve bildirim hizmeti${d.plate ? ` (plaka ${esc(d.plate)})` : ''}, teslim ${day(d.delivered_at)}</td><td class="num">${tlText(d.gross_kurus)}</td></tr>
       ${d.kdv_kurus > 0 ? `<tr><td>KDV</td><td class="num">${tlText(d.kdv_kurus)}</td></tr>` : ''}
       ${d.withholding_kurus > 0 ? `<tr><td>Gelir vergisi stopajı (${esc(rate)}${d.withholding_basis ? `, ${esc(d.withholding_basis)}` : ''})</td><td class="num">− ${tlText(d.withholding_kurus)}</td></tr>` : ''}
     </tbody><tfoot><tr><th>Ödenecek net tutar</th><th class="num">${tlText(d.net_kurus)}</th></tr></tfoot></table>`;
+  const gpActions = `<div class="actions no-print">
+    <button type="button" data-print>Yazdır / PDF kaydet</button>
+    ${
+      act
+        ? `<form method="post" action="/money/payouts/${attr(d.id)}/gider-pusulasi/send" class="inline">
+             <button class="secondary" type="submit">${esc(d.document_no ? 'Gider pusulasını görevliye e-postayla gönder' : 'Gider pusulasını hazırla ve görevliye e-postayla gönder')}</button>
+           </form>`
+        : canChange
+          ? confirmFirst(`/money/payouts/${d.id}/document`)
+          : ''
+    }
+  </div>`;
   const body = ours
     ? `<article class="print-doc" lang="tr">
         <header><h1>GİDER PUSULASI</h1>
-          <p><strong>No:</strong> ${esc(d.document_no ?? 'Ödeme günü verilir')} · <strong>Tarih:</strong> ${d.document_at ? day(d.document_at) : '—'}</p></header>
-        ${d.document_no ? '' : `<p class="error no-print">Taslak: ödeme henüz gönderilmedi. Numara ve tarih, ödeme gönderildi olarak işaretlendiğinde verilir; imzaya o zaman yazdırın.</p>`}
+          <p><strong>No:</strong> ${esc(d.document_no ?? 'Hazırlandığında veya ödeme günü verilir')} · <strong>Tarih:</strong> ${d.document_at ? day(d.document_at) : '—'}</p></header>
+        ${d.document_no ? '' : `<p class="hint no-print">Taslak: numara ve tarih, “Hazırla ve e-postayla gönder” düğmesine basıldığında veya ödeme gönderildi olarak işaretlendiğinde otomatik atanır ve görevliye e-postayla iletilir.</p>`}
         <div class="doc-parties">
           <section><h2>Düzenleyen (hizmeti alan)</h2>
             ${issuer ? `<p>${esc(issuer.name)}<br>${esc(issuer.address)}<br>${esc(issuer.taxOffice)} V.D. · VKN ${esc(issuer.vkn)}</p>` : '<p class="error">2earl’in şirket bilgileri Ayarlar’da girilmemiş.</p>'}</section>
@@ -512,12 +661,12 @@ export function payoutDocumentPage(nav: Nav, d: PayoutDocument): string {
             <p>${esc(d.agent.name ?? '—')}<br>T.C. kimlik no: ${esc(d.agent.tckn ?? '— (eksik)')}<br>${esc(d.agent.address ?? 'Adres eksik')}</p></section>
         </div>
         ${rows}
-        <p class="hint">Vergi Usul Kanunu’nun 234. maddesi uyarınca, vergi mükellefi olmayan kişiden alınan hizmet için düzenlenmiştir. Kesilen stopaj, ${esc(d.delivered_at ? new Date((d.delivered_at + 3 * 3600) * 1000).toISOString().slice(0, 7) : '')} dönemi muhtasar beyannamesiyle beyan edilir.</p>
+        <p class="hint">Vergi Usul Kanunu’nun 234. maddesi uyarınca, ${d.tax_class === 'esnaf_exempt' ? 'esnaf muafiyeti belgesi bulunan kişiden' : 'vergi mükellefi olmayan kişiden'} alınan hizmet için düzenlenmiştir. Kesilen stopaj, ${esc(d.delivered_at ? new Date((d.delivered_at + 3 * 3600) * 1000).toISOString().slice(0, 7) : '')} dönemi muhtasar beyannamesiyle beyan edilir.</p>
         <div class="doc-signatures"><div><span>Düzenleyen</span><span>Ad soyad, imza</span></div><div><span>İşi yapan</span><span>${esc(d.agent.name ?? '')}, imza</span></div></div>
       </article>
-      <p class="no-print"><button type="button" data-print>Yazdır</button></p>`
+      ${gpActions}`
     : `<article class="print-doc" lang="tr">
-        <header><h1>${esc(d.document_kind === 'e_smm' ? 'Görevlinin e-Serbest Meslek Makbuzu' : 'Görevlinin e-Faturası')}</h1>
+        <header><h1>${esc(agentDocTitle)}</h1>
           <p><strong>No:</strong> ${esc(d.document_no ?? 'Henüz girilmedi')}${d.document_at ? ` · <strong>Tarih:</strong> ${day(d.document_at)}` : ''}</p></header>
         <p>Görevli belgeyi 2earl adına düzenler; belgede aşağıdaki tutarlar görünmelidir. Belge numarası girilmeden ödeme talimatı verilemez.</p>
         <div class="doc-parties">
@@ -529,7 +678,7 @@ export function payoutDocumentPage(nav: Nav, d: PayoutDocument): string {
   return layout(
     'Payout document',
     { ...nav, current: 'money' },
-    `<div translate="no">${crumbs([`<a href="/money#payouts">${esc(L('Money', 'Para'))}</a>`, esc(L('Payout document', 'Ödeme belgesi'))])}${body}</div>`,
+    `<div translate="no">${notice(noticeText)}${crumbs([`<a href="/money">${esc(L('Money', 'Para'))}</a>`, `<a href="/money/documents">${esc(L('Tax documents', 'Vergi belgeleri'))}</a>`, esc(L('Payout document', 'Ödeme belgesi'))])}${body}</div>`,
   );
 }
 

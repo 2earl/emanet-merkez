@@ -35,6 +35,9 @@ export const tr: Catalog = {
       'Bu ödeme gönderildi ya da iptal edildi: belgesi değiştirilemez.',
     'The agent’s document is recorded; its VAT is booked.':
       'Görevlinin belgesi kaydedildi; KDV’si deftere işlendi.',
+    'The gider pusulası is prepared, archived and emailed to the agent.':
+      'Gider pusulası hazırlandı, arşivlendi ve görevliye e-postayla gönderildi.',
+    'Tax documents': 'Vergi belgeleri',
     'VAT withheld (tevkifat)': 'Tevkif edilen KDV',
     'Send to IBAN': 'Gönderilecek IBAN',
     'The agent changed their IBAN: it isn’t the one that was checked or approved. Don’t send money; verify the new IBAN with the agent first.':
