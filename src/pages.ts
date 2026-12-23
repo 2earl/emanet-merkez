@@ -209,7 +209,7 @@ export function layout(title: string, nav: Nav, body: string): string {
       ? ''
       : `<div class="account"><a class="button" href="/signin">Sign in</a></div>`;
   const where = nav.current
-    ? `<p class="where">${SECTION_GROUP[nav.current]} / <strong>${SECTION_LABEL[nav.current]}</strong></p>`
+    ? `<p class="where"><span>${SECTION_GROUP[nav.current]}</span> / <strong>${SECTION_LABEL[nav.current]}</strong></p>`
     : '';
   const topbar = nav.role
     ? `<div class="topbar">${where}<div class="tools"><form class="search" method="get" action="/search" role="search"><label><span class="visually-hidden">Search</span>${icon('search')}<input name="q" type="search" minlength="2" placeholder="Search plates, agents, companies" autocomplete="off"></label></form></div></div>`

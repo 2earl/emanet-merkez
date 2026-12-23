@@ -58,6 +58,7 @@ import {
 import { registerOnboarding } from './onboarding';
 import * as pages from './pages';
 import * as more from './pages-more';
+import * as documents from './pages-documents';
 import * as ops from './pages-ops';
 import * as journeyPages from './pages-journey';
 import * as asks from './pages-requests';
@@ -1714,33 +1715,54 @@ export function createApp(now: () => number) {
     return c.redirect(`/money?done=${outcome}#payouts`, 303);
   });
 
-  // The agent's own e-Fatura or e-SMM: the payout can't be ordered without it.
-  app.post('/money/payouts/:id/document', async (c) => {
-    const denied = sensitive(c, '/money', 'emanet:control.money');
-    if (denied) return denied;
-    const v = await formValues(c);
-    const result = await core(c.env).recordPayoutDocument(uid(c), c.req.param('id'), {
-      number: v.number ?? '',
-      date: v.date ?? '',
-    });
-    if (!result.ok) return showMoney(c, errorText(result.error), 422);
-    return c.redirect('/money?done=document#payouts', 303);
-  });
-
-  // Dedicated archive of all tax documents (gider pusulası, e-Fatura, e-Arşiv, e-SMM).
-  app.get('/money/documents', async (c) => {
-    if (!may(c, 'emanet:control.money')) return forbidden(c);
-    const payouts = unwrap(await core(c.env).payouts(null));
-    const filter = c.req.query('kind') ?? 'all';
-    return c.html(
-      ops.taxDocumentsPage(
+  // Every payment's tax document (gider pusulası, e-Fatura, e-Arşiv, e-SMM), to find and act on.
+  const showDocuments = async (
+    c: AppContext,
+    filter: documents.DocumentsFilter,
+    error: string | null = null,
+    retry: documents.DocumentRetry | null = null,
+  ) =>
+    c.html(
+      documents.taxDocumentsPage(
         nav(c),
-        payouts,
+        unwrap(await core(c.env).payouts(null)),
         filter,
         may(c, 'emanet:control.money'),
         fresh(c),
         done(c),
+        retry,
+        error,
       ),
+      error === null ? 200 : 422,
+    );
+
+  app.get('/money/documents', (c) =>
+    may(c, 'emanet:control.money')
+      ? showDocuments(c, documents.documentsFilter(c.req.query()))
+      : forbidden(c),
+  );
+
+  // The agent's own e-Fatura or e-SMM: the payout can't be ordered without it.
+  app.post('/money/payouts/:id/document', async (c) => {
+    const v = await formValues(c);
+    // Sent from the documents page: go back to the same list there.
+    const filter = v.back === 'archive' ? documents.documentsFilter(v) : null;
+    const denied = sensitive(
+      c,
+      filter ? documents.documentsPath(filter) : '/money',
+      'emanet:control.money',
+    );
+    if (denied) return denied;
+    const id = c.req.param('id');
+    const typed = { number: v.number ?? '', date: v.date ?? '' };
+    const result = await core(c.env).recordPayoutDocument(uid(c), id, typed);
+    if (!result.ok) {
+      const text = errorText(result.error);
+      return filter ? showDocuments(c, filter, text, { id, ...typed }) : showMoney(c, text, 422);
+    }
+    return c.redirect(
+      filter ? documents.documentsPath(filter, 'document') : '/money?done=document#payouts',
+      303,
     );
   });
 
@@ -1757,15 +1779,24 @@ export function createApp(now: () => number) {
   // Prepare (assign GP number if needed) and email the gider pusulası to the field agent.
   app.post('/money/payouts/:id/gider-pusulasi/send', async (c) => {
     const id = c.req.param('id');
-    const denied = sensitive(c, `/money/payouts/${id}/document`, 'emanet:control.money');
+    const v = await formValues(c);
+    const filter = v.back === 'archive' ? documents.documentsFilter(v) : null;
+    const denied = sensitive(
+      c,
+      filter ? documents.documentsPath(filter) : `/money/payouts/${id}/document`,
+      'emanet:control.money',
+    );
     if (denied) return denied;
     const result = await core(c.env).sendGiderPusulasi(uid(c), id);
-    if (!result.ok) return showMoney(c, errorText(result.error), 422);
-    const back =
-      (await formValues(c)).back === 'archive'
-        ? '/money/documents'
-        : `/money/payouts/${id}/document`;
-    return c.redirect(`${back}?done=${result.value.sent ? 'gp_mailed' : 'gp_unsent'}`, 303);
+    if (!result.ok) {
+      const text = errorText(result.error);
+      return filter ? showDocuments(c, filter, text) : showMoney(c, text, 422);
+    }
+    const key = result.value.sent ? 'gp_mailed' : 'gp_unsent';
+    return c.redirect(
+      filter ? documents.documentsPath(filter, key) : `/money/payouts/${id}/document?done=${key}`,
+      303,
+    );
   });
 
   app.post('/money/payouts/:id/sent', async (c) => {
