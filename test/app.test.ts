@@ -527,6 +527,30 @@ describe('money', () => {
     ).toBe('/money?done=sent#payouts');
   });
 
+  it('needs no second admin while development mode is on', async () => {
+    const owner = await signIn('owner-1!aal2');
+    const read = async () =>
+      (await request('/money', { headers: { Cookie: owner, 'Accept-Language': 'tr' } })).text();
+    await post('/money/payouts/po-big/order', owner);
+    expect(await read()).toContain('Başka bir yönetici bekleniyor');
+
+    await post('/settings/dev-mode', owner, { on: '1' });
+    const during = await read();
+    expect(during).not.toContain('Başka bir yönetici bekleniyor');
+    expect(during).toContain('Onayla: talimatı siz verdiniz');
+    expect(during).toContain('ikinci yönetici gerekmez');
+
+    await post('/settings/dev-mode', owner, { on: '0' });
+    expect(await read()).toContain('Başka bir yönetici bekleniyor');
+
+    await post('/settings/dev-mode', owner, { on: '1' });
+    expect((await post('/money/payouts/po-big/order', owner)).headers.get('Location')).toBe(
+      '/money?done=approved#payouts',
+    );
+    // The app remembers the switch for some seconds: leave it off for the tests after this one.
+    await post('/settings/dev-mode', owner, { on: '0' });
+  });
+
   it('says whether the gider pusulası reached the agent’s inbox', async () => {
     const cookie = await signIn('owner-1!aal2');
     const mail = (id: string) =>
