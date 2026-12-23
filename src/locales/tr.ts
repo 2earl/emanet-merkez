@@ -37,6 +37,8 @@ export const tr: Catalog = {
       'Görevlinin belgesi kaydedildi; KDV’si deftere işlendi.',
     'The gider pusulası is prepared, archived and emailed to the agent.':
       'Gider pusulası hazırlandı, arşivlendi ve görevliye e-postayla gönderildi.',
+    'The gider pusulası is prepared and archived, but the email didn’t go out. Check the agent’s email address, then send it again.':
+      'Gider pusulası hazırlandı ve arşivlendi, ama e-posta gönderilemedi. Görevlinin e-posta adresini kontrol edip yeniden gönderin.',
     'Tax documents': 'Vergi belgeleri',
     'VAT withheld (tevkifat)': 'Tevkif edilen KDV',
     'Send to IBAN': 'Gönderilecek IBAN',

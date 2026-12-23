@@ -91,6 +91,8 @@ describe('Turkish', () => {
       await get(`/reviews?done=${done}`, admin);
     for (const done of ['invoiced', 'received', 'approved', 'waiting', 'sent', 'numbered'])
       await get(`/money?done=${done}`, admin);
+    for (const done of ['gp_mailed', 'gp_unsent'])
+      await get(`/money/documents?done=${done}`, admin);
     await get('/settings?done=saved', admin);
     await get('/settings?done=reset', admin);
     for (const done of ['signed', 'unsigned']) await get(`/readiness?done=${done}`, admin);
