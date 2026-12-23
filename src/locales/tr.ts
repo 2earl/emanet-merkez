@@ -40,6 +40,7 @@ export const tr: Catalog = {
     'The gider pusulası is prepared and archived, but the email didn’t go out. Check the agent’s email address, then send it again.':
       'Gider pusulası hazırlandı ve arşivlendi, ama e-posta gönderilemedi. Görevlinin e-posta adresini kontrol edip yeniden gönderin.',
     'Tax documents': 'Vergi belgeleri',
+    'Documents by kind': 'Türüne göre belgeler',
     'VAT withheld (tevkifat)': 'Tevkif edilen KDV',
     'Send to IBAN': 'Gönderilecek IBAN',
     'The agent changed their IBAN: it isn’t the one that was checked or approved. Don’t send money; verify the new IBAN with the agent first.':

@@ -564,6 +564,59 @@ describe('money', () => {
     expect(page).toContain('the email didn’t go out');
   });
 
+  it('finds tax documents by agent, plate and kind', async () => {
+    const cookie = await signIn('owner-1!aal2');
+    const read = async (query: string) =>
+      (await request(`/money/documents${query}`, { headers: { Cookie: cookie } })).text();
+    const links = (html: string) =>
+      [...html.matchAll(/href="\/money\/payouts\/([\w-]+)\/document"/g)].map((m) => m[1]);
+    expect(links(await read('?kind=missing'))).toEqual(['po-esmm']);
+    expect(links(await read('?kind=draft'))).toEqual(['po-gpl']);
+    // Case and Turkish marks don't matter, nor do the spaces in a plate.
+    expect(links(await read('?kind=missing&q=AYSE%20yilmaz'))).toEqual(['po-esmm']);
+    expect(links(await read('?q=35%20kl%20789'))).toEqual(['po-small']);
+    expect(links(await read('?month=2020-01'))).toEqual([]);
+    // An unknown kind or month is left out, not an empty list.
+    expect(links(await read('?kind=nope&month=x'))).toEqual(links(await read('')));
+    // What was typed is shown as text.
+    expect(await read('?q=%22%3E%3Cb%3E')).not.toContain('"><b>');
+  });
+
+  it('records an agent’s document from the documents page and comes back to the same list', async () => {
+    const cookie = await signIn('owner-1!aal2');
+    const back = { back: 'archive', kind: 'missing', q: 'ay', month: '' };
+    const wrong = await post('/money/payouts/po-esmm/document', cookie, {
+      ...back,
+      number: 'ABC1',
+      date: '2026-12-01',
+    });
+    expect(wrong.status).toBe(422);
+    const page = await wrong.text();
+    expect(page).toContain('role="alert"');
+    expect(page).toContain('value="ABC1"');
+    expect(page).toContain('value="2026-12-01"');
+    const stale = await post('/money/payouts/po-esmm/document', await signIn('owner-1!old'), back);
+    expect(stale.headers.get('Location')).toBe(
+      `/signin?second_factor=1&return=${encodeURIComponent('/money/documents?kind=missing&q=ay')}`,
+    );
+    const right = await post('/money/payouts/po-esmm/document', cookie, {
+      ...back,
+      number: 'ABC2026000000001',
+      date: '2026-12-01',
+    });
+    expect(right.headers.get('Location')).toBe('/money/documents?kind=missing&q=ay&done=document');
+  });
+
+  it('shows notices on the documents pages in Turkish', async () => {
+    const cookie = await signIn('owner-1!old');
+    const headers = { Cookie: cookie, 'Accept-Language': 'tr' };
+    for (const path of ['/money/documents', '/money/payouts/po-gp/document']) {
+      const html = await (await request(`${path}?done=gp_mailed`, { headers })).text();
+      expect(html, path).not.toContain('confirm it’s you');
+      expect(html, path).not.toContain('is prepared, archived');
+    }
+  });
+
   it('records a partner’s payment once', async () => {
     const cookie = await signIn('owner-1!aal2');
     // The open invoices are a searchable list (the combobox in app.js); the select still submits.

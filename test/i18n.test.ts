@@ -93,6 +93,13 @@ describe('Turkish', () => {
       await get(`/money?done=${done}`, admin);
     for (const done of ['gp_mailed', 'gp_unsent'])
       await get(`/money/documents?done=${done}`, admin);
+    for (const kind of ['missing', 'draft', 'e_fatura'])
+      await get(`/money/documents?kind=${kind}&q=ay&month=2026-01`, admin);
+    await get('/money/documents?done=document', admin);
+    await get('/money/documents', old);
+    await get('/money/payouts/po-gp/document', old);
+    await get('/money/payouts/po-gp/document?done=gp_unsent', admin);
+    await send('/money/payouts/po-esmm/document', admin, { back: 'archive', number: 'x' });
     await get('/settings?done=saved', admin);
     await get('/settings?done=reset', admin);
     for (const done of ['signed', 'unsigned']) await get(`/readiness?done=${done}`, admin);

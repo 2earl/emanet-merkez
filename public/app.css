@@ -7824,3 +7824,199 @@ progress.meter-bar::-moz-progress-bar {
     text-align: left;
   }
 }
+
+/* ---- Tax documents (src/pages-documents.ts) -------------------------------------------------------- */
+
+section.card.flush > .card-body > .tabs {
+  padding: 0 0.625rem;
+}
+
+.doc-table :is(td, th:not(.is-sortable), th > button.sort-btn) {
+  padding-inline: 0.6rem;
+}
+
+.doc-table td {
+  vertical-align: middle;
+}
+
+.doc-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.doc-table .doc-what > a {
+  display: block;
+  width: fit-content;
+  margin-bottom: 0.2rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc-table .doc-who {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.doc-plate {
+  white-space: nowrap;
+}
+
+.doc-table .doc-when {
+  white-space: nowrap;
+}
+
+.doc-no {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+}
+
+.doc-no .copy-btn {
+  margin: 0;
+}
+
+.doc-none {
+  color: var(--muted);
+}
+
+.doc-net {
+  font-weight: 650;
+}
+
+.doc-do > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.doc-do form {
+  margin: 0;
+}
+
+.doc-do button,
+.doc-do .button {
+  padding-inline: 0.8rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* A small window for one row's form, centred by the browser. */
+.doc-pop {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  white-space: normal;
+}
+
+.doc-pop::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.doc-pop h3 {
+  margin: 0 0 0.5rem;
+}
+
+.doc-pop button {
+  width: 100%;
+}
+
+.doc-pop form {
+  display: block;
+  margin: 1rem 0 0.5rem;
+}
+
+.doc-retry form {
+  max-width: 24rem;
+}
+
+/*
+ * Without room for the whole table, each document is a card, so its action never hides past the
+ * edge: what, who, when and what to do, then the amounts. On a phone, two to a line.
+ */
+@media (max-width: 89.99rem) {
+  .table-wrap > table.doc-table,
+  .doc-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .doc-table thead {
+    display: none;
+  }
+
+  .doc-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .doc-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .doc-table tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .doc-table .doc-who {
+    min-width: 0;
+  }
+
+  .doc-table .doc-do {
+    grid-area: 1 / 4;
+  }
+
+  .doc-no {
+    flex-wrap: wrap;
+  }
+
+  .doc-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .doc-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doc-table .doc-what {
+    grid-column: 1 / -1;
+  }
+
+  .doc-table .doc-do {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .doc-table .doc-do:not(:has(button)) {
+    display: none;
+  }
+
+  .doc-do > div {
+    justify-content: stretch;
+  }
+
+  .doc-do > div > *:not(.doc-pop) {
+    flex: 1;
+  }
+
+  .doc-do form button {
+    width: 100%;
+  }
+}
