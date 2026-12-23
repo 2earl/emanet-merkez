@@ -7282,6 +7282,26 @@ progress.meter-bar::-moz-progress-bar {
   color: var(--muted);
 }
 
+.origin-pill.is-partner {
+  border-color: color-mix(in srgb, var(--action, #b8321a) 35%, var(--rule));
+  color: var(--action, #b8321a);
+  background: color-mix(in srgb, var(--action, #b8321a) 7%, transparent);
+}
+
+.notice-empty-strip {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--sunken, var(--ground));
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.notice-empty-strip strong {
+  color: var(--fg, var(--ink));
+}
+
 .inv-notice-sub {
   display: flex;
   flex-wrap: wrap;

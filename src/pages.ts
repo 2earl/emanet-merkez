@@ -1969,14 +1969,23 @@ export function money(
             })
             .join('')}</div>`,
         })
-      : '';
+      : open.length > 0
+        ? `<div class="notice-empty-strip" id="payment-notices" translate="no">
+             <span><strong>${esc(L('Partner payment notices:', 'Kurum ödeme bildirimleri:'))}</strong> ${esc(
+               L(
+                 '0 awaiting verification. When a partner reports a transfer from Kurumsal or the API, it appears here for 1-click bank verification. Only Merkez marks invoices Paid.',
+                 'Doğrulama bekleyen bildirim yok. Kurumlar Kurumsal’dan veya API üzerinden ödeme bildirdiğinde burada tek tıkla banka doğrulaması için görünür. Faturayı yalnızca Merkez Ödendi işaretler.',
+               ),
+             )}</span>
+           </div>`
+        : '';
 
   const invoiceFilters =
     m.invoices.length > 0
       ? `<div class="chip-bar" data-invoice-filters translate="no">
           <button type="button" class="chip is-active" data-inv-filter="all">${esc(L('All', 'Tümü'))} <span>${String(m.invoices.length)}</span></button>
           <button type="button" class="chip" data-inv-filter="issued">${esc(L('Open', 'Açık'))} <span>${String(open.length)}</span></button>
-          ${notified.length > 0 ? `<button type="button" class="chip is-highlight" data-inv-filter="notified">${esc(L('Payment notified', 'Ödeme bildirildi'))} <span>${String(notified.length)}</span></button>` : ''}
+          <button type="button" class="chip${notified.length > 0 ? ' is-highlight' : ''}" data-inv-filter="notified">${esc(L('Payment notified', 'Ödeme bildirildi'))} <span>${String(notified.length)}</span></button>
           <button type="button" class="chip" data-inv-filter="paid">${esc(L('Paid', 'Ödendi'))} <span>${String(paidCount)}</span></button>
           ${missingNumberCount > 0 ? `<button type="button" class="chip" data-inv-filter="no-number">${esc(L('Missing e-invoice no.', 'E-fatura no eksik'))} <span>${String(missingNumberCount)}</span></button>` : ''}
         </div>`
@@ -1989,9 +1998,7 @@ export function money(
             const remaining = Math.max(0, i.total_kurus - i.paid_kurus);
             const hasNotice = i.status === 'issued' && i.payment_notice_at != null;
             const fromPartner = i.created_by?.startsWith('partner:') ?? false;
-            const originBadge = fromPartner
-              ? ` <span class="origin-pill" translate="no">${esc(L('Kurumsal', 'Kurumsal'))}</span>`
-              : '';
+            const originBadge = ` <span class="origin-pill${fromPartner ? ' is-partner' : ''}" translate="no">${esc(fromPartner ? 'Kurumsal' : 'Merkez')}</span>`;
             const noticeHint = hasNotice
               ? `<div class="inv-notice-sub" translate="no"><span class="status active">${esc(L('Payment notified', 'Ödeme bildirildi'))}</span> <code>${esc(i.payment_notice_ref ?? '')}</code></div>`
               : '';
@@ -2156,16 +2163,17 @@ export function money(
        }),
      ])}
      ${paymentNoticesCard}
-     ${card({
-       id: 'to-invoice',
-       title: 'To invoice',
-       count: String(m.uninvoiced.length),
-       flush: true,
-       body:
-         m.uninvoiced.length === 0
-           ? '<p class="panel">Every delivered case is invoiced.</p>'
-           : `<div class="table-wrap">${uninvoicedTable(m.uninvoiced, now, act)}</div>`,
-     })}
+     ${
+       m.uninvoiced.length > 0 && m.doneKey !== 'invoiced'
+         ? card({
+             id: 'to-invoice',
+             title: 'To invoice',
+             count: String(m.uninvoiced.length),
+             flush: true,
+             body: `<div class="table-wrap">${uninvoicedTable(m.uninvoiced, now, act)}</div>`,
+           })
+         : ''
+     }
      ${card({
        id: 'invoices',
        title: `Invoices${filter ? ` · ${data(filter.legal_name)}` : ''}`,
@@ -2174,6 +2182,20 @@ export function money(
        flush: true,
        body: invoices,
      })}
+     ${
+       m.uninvoiced.length === 0 || m.doneKey === 'invoiced'
+         ? card({
+             id: 'to-invoice',
+             title: 'To invoice',
+             count: String(m.uninvoiced.length),
+             flush: true,
+             body:
+               m.uninvoiced.length === 0
+                 ? '<p class="panel">Every delivered case is invoiced.</p>'
+                 : `<div class="table-wrap">${uninvoicedTable(m.uninvoiced, now, act)}</div>`,
+           })
+         : ''
+     }
      ${receipt ? card({ id: 'record-payment', title: 'Record a payment from a partner', body: receipt }) : ''}
      ${payouts}`,
   );

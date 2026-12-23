@@ -298,6 +298,7 @@ const PUBLIC_PATHS = new Set([
   '/oauth/backchannel-logout',
   '/robots.txt',
   '/app.css',
+  '/app.js',
   '/icon.svg',
 ]);
 export const isPublicPath = (path: string): boolean =>
@@ -1544,7 +1545,7 @@ export function createApp(now: () => number) {
           doneKey: c.req.query('done') ?? null,
         },
         uid(c),
-        may(c, 'emanet:control.agents'),
+        may(c, 'emanet:control.money'),
         fresh(c),
         c.get('now'),
         done(c),
