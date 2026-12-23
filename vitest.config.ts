@@ -165,6 +165,8 @@ const SPECS = {
   withholding_non_taxpayer_bp: ['money', 'bp', 2000, 0, 5000], withholding_esnaf_exempt_bp: ['money', 'bp', 1000, 0, 5000],
   withholding_professional_bp: ['money', 'bp', 2000, 0, 5000], withholding_commercial_bp: ['money', 'bp', 0, 0, 5000],
   withholding_company_bp: ['money', 'bp', 0, 0, 5000], agent_kdv_bp: ['money', 'bp', 2000, 0, 5000],
+  corporate_tax_bp: ['money', 'bp', 2500, 0, 5000], return_stamp_vat_kurus: ['money', 'kurus', 79100, 0, 100000000],
+  return_stamp_withholding_kurus: ['money', 'kurus', 94970, 0, 100000000],
   unregistered_yearly_limit_kurus: ['money', 'kurus', 0, 0, 100000000000],
   evidence_retention_days: ['privacy', 'days', 3650, 365, 7300], failed_claim_evidence_days: ['privacy', 'days', 30, 7, 365],
   place_retention_days: ['privacy', 'days', 30, 1, 365], erasure_archive_days: ['privacy', 'days', 3650, 180, 3650], abandoned_onboarding_days: ['privacy', 'days', 90, 7, 365], support_retention_days: ['privacy', 'days', 730, 90, 3650], invitation_request_days: ['privacy', 'days', 365, 30, 3650],
@@ -513,6 +515,34 @@ export class ControlApi extends WorkerEntrypoint {
       documents_missing: [{ id: 'po-esmm', agent_id: 'agent-2', name: 'Ayşe Yılmaz', document_kind: 'e_smm', net_kurus: 500000, delivered_at: t - 1000 }] });
   }
   async closeMonth(staffId, month) { log('closeMonth', [staffId, month]); return month >= '2026-11' ? fail('month_not_over') : ok(null); }
+  async dues() {
+    if (s.duesMissing) throw new TypeError('The RPC receiver does not implement "dues".');
+    const row = (tax, period, code, due, status, amount, stamp, carried = 0) => ({ tax, period, code, due, status, tax_kurus: amount, stamp_kurus: stamp, total_kurus: amount + stamp, carried_in_kurus: carried, paid: null });
+    const taxes = [row('withholding', '2026-10', '0003', '2026-11-26', 'overdue', 50000, 94970), row('withholding', '2026-11', '0003', '2026-12-28', 'due', 200000, 94970),
+      row('vat', '2026-11', '0015', '2026-12-28', 'due', 400000, 79100, 30000), row('vat', '2026-12', '0015', '2027-01-28', 'accruing', 100000, 79100), row('provisional', '2026-Q4', '0033', '2027-02-17', 'accruing', 250000, 0),
+      { ...row('vat', '2026-10', '0015', '2026-11-30', 'paid', 100000, 79100), paid: { amount_kurus: 170000, paid_on: '2026-11-27', reference: 'TAH-9' } }];
+    for (const t of taxes) if (s.taxPaid?.[t.tax + t.period]) { t.status = 'paid'; t.paid = s.taxPaid[t.tax + t.period]; }
+    const open = taxes.filter((t) => t.status !== 'paid');
+    const sum = (rows) => rows.reduce((n, t) => n + t.total_kurus, 0);
+    return ok({ taxes, totals: { tax_office_kurus: sum(open.filter((t) => t.tax !== 'provisional')), provisional_kurus: 250000, agents_kurus: 1350000 },
+      agents: [{ status: 'awaiting_receipt', payouts: 2, net_kurus: 900000, documents_missing: 1 }, { status: 'ready', payouts: 1, net_kurus: 450000, documents_missing: 0 }],
+      corporate_tax_bp: 2500, payer: s.provider ? { name: s.provider.details.name, tax_office: s.provider.details.taxOffice, vkn: s.provider.details.vkn } : null });
+  }
+  async recordTaxPayment(staffId, input) {
+    log('recordTaxPayment', [staffId, input]);
+    if (input.period === '2026-12') return fail('month_not_over');
+    if (s.taxPaid?.[input.tax + input.period]) return fail('tax_already_paid');
+    if (input.paid_on > '2027') return fail('invalid_paid_on');
+    (s.taxPaid ??= {})[input.tax + input.period] = { amount_kurus: input.amount_kurus, paid_on: input.paid_on, reference: input.reference ?? null };
+    return ok(null);
+  }
+  async removeTaxPayment(staffId, tax, period) {
+    log('removeTaxPayment', [staffId, tax, period]);
+    if (!s.taxPaid?.[tax + period]) return fail('not_found');
+    delete s.taxPaid[tax + period];
+    return ok(null);
+  }
+  async testDuesMissing() { s.duesMissing = true; }
   async returnApplication(staffId, id, reason) {
     log('returnApplication', [staffId, id, reason]);
     const a = s.agents.find((x) => x.user_id === id);

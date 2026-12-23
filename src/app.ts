@@ -63,6 +63,7 @@ import * as journeyPages from './pages-journey';
 import * as asks from './pages-requests';
 import * as records from './pages-compliance';
 import * as vehicles from './pages-vehicles';
+import { duesPanel } from './pages-dues';
 import { SETTING_KEYS, SETTING_TEXT, type SettingKey } from './settings-text';
 
 /** Emanet Merkez: the 2earl staff console (emanet-core docs/DESIGN.md §7). */
@@ -131,6 +132,8 @@ const ERROR_TEXT: Record<string, string> = {
   invalid_outcome: 'Choose what e-Devlet showed.',
   already_decided: 'This document was decided already.',
   month_not_over: 'That month isn’t over yet.',
+  tax_already_paid: 'This tax is already marked as paid.',
+  invalid_paid_on: 'Enter the day it was paid, today at the latest.',
   invalid_payout_rule: 'The payout rule isn’t valid.',
   case_not_pending: 'This case isn’t waiting for a review any more.',
   invalid_vin: 'The chassis number must be 17 letters and digits, without I, O or Q.',
@@ -256,6 +259,8 @@ const DONE: Record<string, string> = {
   erasure_refused: 'Refused. The agent is emailed your reason.',
   signed: 'Sign-off recorded.',
   unsigned: 'Sign-off withdrawn.',
+  tax_paid: 'Marked as paid.',
+  tax_unpaid: 'The payment mark was removed.',
   month_closed: 'Marked as handed to the accountant.',
   agent_returned: 'Sent back. The applicant is told what to correct.',
   activated: 'Activated. Its people can use Emanet Kurumsal now.',
@@ -678,7 +683,13 @@ export function createApp(now: () => number) {
     if (!may(c, 'emanet:control.money')) return forbidden(c);
     const months = unwrap(await core(c.env).accountingMonths());
     const month = c.req.query('month') ?? months[0]?.month ?? null;
-    const data = month ? await core(c.env).accountingMonth(uid(c), month) : null;
+    const [data, owed] = await Promise.all([
+      month ? core(c.env).accountingMonth(uid(c), month) : null,
+      // A core from before this method: the page shows without what is owed.
+      core(c.env)
+        .dues()
+        .catch(() => null),
+    ]);
     return c.html(
       ops.accountingPage(
         nav(c),
@@ -686,8 +697,46 @@ export function createApp(now: () => number) {
         data?.ok ? data.value : null,
         may(c, 'emanet:control.money'),
         done(c),
+        duesPanel(
+          owed?.ok ? owed.value : null,
+          may(c, 'emanet:control.money'),
+          fresh(c),
+          c.get('now'),
+        ),
       ),
     );
+  });
+
+  app.post('/money/taxes/paid', async (c) => {
+    const denied = sensitive(c, '/money/accounting', 'emanet:control.money');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const amount = parseLira(v.amount ?? '');
+    const result =
+      amount === null
+        ? ({ ok: false, error: 'invalid_amount' } as const)
+        : await core(c.env).recordTaxPayment(uid(c), {
+            tax: v.tax ?? '',
+            period: v.period ?? '',
+            amount_kurus: amount,
+            paid_on: v.paid_on ?? '',
+            ...(v.reference ? { reference: v.reference } : {}),
+          });
+    if (!result.ok) {
+      return c.html(pages.problem(nav(c), 'Accounting', errorText(result.error)), 422);
+    }
+    return c.redirect('/money/accounting?done=tax_paid', 303);
+  });
+
+  app.post('/money/taxes/unpaid', async (c) => {
+    const denied = sensitive(c, '/money/accounting', 'emanet:control.money');
+    if (denied) return denied;
+    const v = await formValues(c);
+    const result = await core(c.env).removeTaxPayment(uid(c), v.tax ?? '', v.period ?? '');
+    if (!result.ok) {
+      return c.html(pages.problem(nav(c), 'Accounting', errorText(result.error)), 422);
+    }
+    return c.redirect('/money/accounting?done=tax_unpaid', 303);
   });
 
   app.get('/money/accounting/:month/:file', async (c) => {

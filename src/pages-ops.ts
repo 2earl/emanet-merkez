@@ -332,6 +332,8 @@ export function accountingPage(
   m: AccountingMonth | null,
   canChange: boolean,
   noticeText: string | null,
+  /** What is owed now, for all months (src/pages-dues.ts); empty when it isn't known. */
+  owed = '',
 ): string {
   const picker =
     months.length === 0
@@ -347,6 +349,7 @@ export function accountingPage(
       'Accounting',
       { ...nav, current: 'money' },
       `<div translate="no"><h1>${esc(L('Accounting', 'Muhasebe'))}</h1>
+        ${owed}
         <div class="panel empty">${scene('documents')}<p>${esc(L('Nothing has been booked yet. The first month appears here with its first invoice.', 'Henüz kayıt yok. İlk ay, ilk faturayla birlikte burada görünür.'))}</p></div>
         <p><a href="/guide/accounting">${esc(L('What the accountant gets each month', 'Mali müşavir her ay ne alır'))}</a></p></div>`,
     );
@@ -413,6 +416,8 @@ export function accountingPage(
        <header class="page-head"><div><h1>${esc(L('Accounting', 'Muhasebe'))} · ${esc(m.month)}</h1>
          <p class="lede">${esc(L('Everything booked in this month, Turkey time, as the accountant enters it. Opening this page is recorded, because it reads ID numbers.', 'Bu ayda (Türkiye saati) kayda geçen her şey, mali müşavirin gireceği biçimde. Bu sayfanın açılması, kimlik numaralarını okuduğu için kaydedilir.'))}</p></div>
          <a class="button secondary" href="/guide/accounting">${icon('guide')}<span>${esc(L('How to use this', 'Nasıl kullanılır'))}</span></a></header>
+       ${owed}
+       ${owed ? `<h2>${esc(L('Month by month', 'Ay ay kayıtlar'))}</h2>` : ''}
        ${picker}
        ${m.closed ? `<p class="notice">${esc(L('Handed to the accountant on', 'Mali müşavire teslim edildi:'))} ${day(m.closed.at)}</p>` : ''}
        ${incomplete}

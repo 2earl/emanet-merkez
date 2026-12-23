@@ -1346,6 +1346,8 @@ ${note('KDV mükellefi görevliye, belgesinin numarası girilmeden (görevli Sah
 <p>Ücret, teslim onaylandığında görevlinin hesabına (320) alacak yazılır. GVK 94’e göre bu “hesaben ödeme”dir; stopaj, ödeme ayı değil teslim ayı için beyan edilir. Muhtasar dosyası bu yüzden ayda alacaklandırılan ücretleri gösterir. Mali müşavir 381’de tahakkuk ettirmeyi tercih ederse Hazırlık’taki soruya yazsın.</p>
 <h2>KDV tevkifatı</h2>
 <p>Bankalar “belirlenmiş alıcı”dır ve hizmet alımlarında KDV’nin 5/10’unu kendileri öder. Faturada KDV’nin tamamı görünür; kurum bize matrah + KDV − tevkifatı öder, tevkif edilen kısım 391’e yazılmaz. Her kurumun oranı kurum sayfasındadır (bankalarda varsayılan 5/10). e-Faturada tevkifat kodu 616’dır (diğer hizmetler, KDV GUT I/C-2.1.3.2.13). KDV dahil toplamı {{kdv_withholding_min_kurus}} tutarını aşmayan faturada tevkifat uygulanmaz (I/C-2.1.3.4.1; VUK 232’deki yıllık fatura sınırı, her ocak Ayarlar’da güncellenir).</p>
+<h2>Şu an ödenecekler</h2>
+<p>Sayfanın başında tüm ayların toplamı durur: vergi dairesine yaklaşık borç (stopaj, KDV ve beyannamelerin damga vergisi), geçici vergi tahmini ve görevlilere henüz gönderilmeyen ücretler; her verginin son günü, kodu ve nereye ödeneceği. Tutarlar tahmindir: Emanet dışındaki giderler ve KDV’leri bilinmediğinden KDV ve geçici vergi en fazla bu kadardır; kesin tutar beyannamededir. Vergi ödenince <strong>Ödendi olarak işaretle</strong> ile gerçek tutarı girin. Bu işaret yevmiyeye kayıt düşmez; kaydı mali müşavir yapar.</p>
 <h2>Aylık sıra</h2>
 <ol>
 <li>Ay bitince <strong>Para → Muhasebe</strong>’de ayı seçin.</li>
@@ -1442,6 +1444,8 @@ ${note('A payout to an agent registered for VAT can’t be ordered until their d
 <p>The fee is credited to the agent’s account (320) when the delivery is confirmed. Under GVK 94 that is “hesaben ödeme”: the withholding is declared for the month of delivery, not of payment. So the withholding file shows fees credited in the month. If the accountant prefers accruing to 381, they answer the question in the pack.</p>
 <h2>KDV tevkifatı</h2>
 <p>Banks are “belirlenmiş alıcılar” and pay 5/10 of the VAT on services themselves. The invoice shows all the VAT; the partner pays us net + VAT − the withheld share, and that share isn’t booked to 391. Each partner’s share is on its page (banks start at 5/10). On the e-invoice the tevkifat code is 616 (other services, KDV GUT I/C-2.1.3.2.13). An invoice whose total with VAT does not exceed {{kdv_withholding_min_kurus}} has no tevkifat (I/C-2.1.3.4.1; the year’s VUK 232 invoice limit, updated in Settings each January).</p>
+<h2>What is owed now</h2>
+<p>The top of the page adds up all months: about how much is owed to the tax office (withholding, VAT and stamp duty on the returns), an estimate of provisional tax, and agents’ fees not sent yet; with each tax’s last day, its code and where to pay it. These are estimates: costs outside Emanet and their VAT aren’t known, so VAT and provisional tax are at most this; the return has the exact amount. When a tax is paid, enter the real amount with <strong>Mark as paid</strong>. That books nothing in the journal; the accountant does.</p>
 <h2>Each month</h2>
 <ol>
 <li>When the month is over, choose it under <strong>Money → Accounting</strong>.</li>

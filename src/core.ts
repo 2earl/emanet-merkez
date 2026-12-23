@@ -943,6 +943,32 @@ export interface Readiness {
   agents_ready: boolean;
   enforced: boolean;
 }
+/** One tax for one period, as owed or paid (emanet-core src/dues.ts). */
+export interface TaxDue {
+  tax: 'withholding' | 'vat' | 'provisional';
+  period: string;
+  code: string;
+  due: string;
+  status: 'accruing' | 'due' | 'overdue' | 'paid';
+  tax_kurus: number;
+  stamp_kurus: number;
+  total_kurus: number;
+  carried_in_kurus: number;
+  paid: { amount_kurus: number; paid_on: string; reference: string | null } | null;
+}
+/** What is owed now: taxes, and agents' fees not sent yet. */
+export interface Dues {
+  taxes: TaxDue[];
+  totals: { tax_office_kurus: number; provisional_kurus: number; agents_kurus: number };
+  agents: {
+    status: 'awaiting_receipt' | 'ready' | 'approved';
+    payouts: number;
+    net_kurus: number;
+    documents_missing: number;
+  }[];
+  corporate_tax_bp: number;
+  payer: { name: string; tax_office: string; vkn: string } | null;
+}
 export interface AccountingMonth {
   month: string;
   closed: { by: string; at: number } | null;
@@ -1589,6 +1615,18 @@ export interface ControlApi {
   accountingMonths(): Promise<Result<{ month: string; entries: number; closed: boolean }[]>>;
   accountingMonth(staffId: string, month: string): Promise<Result<AccountingMonth>>;
   closeMonth(staffId: string, month: string): Promise<Result<null>>;
+  dues(): Promise<Result<Dues>>;
+  recordTaxPayment(
+    staffId: string,
+    input: {
+      tax: string;
+      period: string;
+      amount_kurus: number;
+      paid_on: string;
+      reference?: string;
+    },
+  ): Promise<Result<null>>;
+  removeTaxPayment(staffId: string, tax: string, period: string): Promise<Result<null>>;
   /** Every setting with its value, default, range, unit, group and last change. */
   settingsInfo(): Promise<Result<SettingInfo[]>>;
   devMode(): Promise<Result<{ active: boolean; until: number | null }>>;
