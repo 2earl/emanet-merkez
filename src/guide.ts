@@ -59,7 +59,7 @@ ${table(
     ],
     [
       'Merkez ekibi',
-      '2earl çalışanları',
+      'Emanet çalışanları',
       'Kurumları ve görevlileri kabul eder, teslimleri inceler, fatura keser, ödeme yapar.',
     ],
     [
@@ -87,7 +87,7 @@ ${table(
     ['emanet.dev', 'emanet.dev', 'Herkese açık site ve hukuki metinler.'],
   ],
 )}
-<p>Hepsi aynı çekirdeğe (emanet-core) bağlıdır; çekirdeğin internete açık bir adresi yoktur. Giriş 2earl hesabıyla yapılır; Merkez’e giriş ikinci doğrulama adımı ister.</p>
+<p>Hepsi aynı çekirdeğe (emanet-core) bağlıdır; çekirdeğin internete açık bir adresi yoktur. Giriş kişisel hesapla yapılır; Merkez’e giriş ikinci doğrulama adımı ister.</p>
 <h2>Bir aracın yolculuğu</h2>
 ${flow(['Kurum dosyayı ekler', 'Kimlik kontrolü', 'Görevli üstlenir', 'Görür, 112’yi arar', 'Kolluk yakalar', 'Yediemin teslim alır', 'Merkez inceler', 'Fatura ve ödeme'])}`
         : `<p>Emanet helps find vehicles that carry a <strong>seizure order</strong> (yakalama şerhi). The creditor adds its vehicle; a field agent whose identity has been verified looks for it on the street; on seeing it, the agent photographs it and calls <strong>112</strong>; the police seize it and deliver it to a custodian car park (yediemin). The creditor pays only for a vehicle that reaches custody.</p>
@@ -108,7 +108,7 @@ ${table(
     ],
     [
       'Merkez staff',
-      '2earl employees',
+      'Emanet employees',
       'Admit partners and agents, review deliveries, invoice and pay.',
     ],
     [
@@ -136,7 +136,7 @@ ${table(
     ['emanet.dev', 'emanet.dev', 'The public site and the legal texts.'],
   ],
 )}
-<p>All of them talk to one core (emanet-core), which has no public address. Everyone signs in with a 2earl account; Merkez also needs a second factor.</p>
+<p>All of them talk to one core (emanet-core), which has no public address. Everyone signs in with their own account; Merkez also needs a second factor.</p>
 <h2>A vehicle’s journey</h2>
 ${flow(['Partner adds the case', 'Identity check', 'Agent claims', 'Sees it, calls 112', 'Police seize', 'Custodian receives', 'Merkez reviews', 'Invoice and payout'])}`,
   },
@@ -314,7 +314,7 @@ ${flow(['Claims', 'Looks', 'Sees it: photo + location', 'Calls 112', 'Police sei
         ? `${flow(['Davet', 'Kurum hesabı bağlar', 'Bilgiler ve belgeler', 'Sözleşme onayı', 'Merkez onayı', 'Etkin'])}
 <ol>
 <li><strong>Davet.</strong> Ekip, Kurum kabul sayfasından kurumu davet eder: unvan, yetkili, e-posta, dil, fiyat listesi ve teyit aralığı. Davet {{invitation_days}} geçerlidir; yolda hatırlatmalar gider.</li>
-<li><strong>Hesap.</strong> Yetkili, davet edilen adresle 2earl hesabına girer ve kurumun 2earl organizasyonunu bağlar.</li>
+<li><strong>Hesap.</strong> Yetkili, davet edilen adresle hesabına girer ve kurumun organizasyonunu bağlar.</li>
 <li><strong>Bilgiler ve belgeler.</strong> Unvan, vergi dairesi ve numarası, MERSİS, KEP, adres, iletişim adresleri; imza sirküleri ve yetki belgeleri.</li>
 <li><strong>Sözleşme.</strong> Yetkili Emanet Hizmet Sözleşmesi’ni okur ve onaylar. Onaylanan metnin özeti (SHA-256) saklanır; metin sonradan değişmez.</li>
 <li><strong>Merkez onayı.</strong> Daveti gönderen kişiden <em>farklı</em> bir yönetici bilgileri ve belgeleri kontrol eder: onaylar, düzeltme ister ya da reddeder. İmza sirküleri ve vergi levhası yüklenmeden onay verilemez. Katılım sayfası altı adımı ve sıranın kimde olduğunu gösterir. Hedef süre {{onboarding_sla_hours}}.</li>
@@ -332,7 +332,7 @@ ${note('Sözleşme olmadan kurum etkinleştirilemez. “Kurum ekle” gibi bir k
         : `${flow(['Invitation', 'Company links its account', 'Details and documents', 'Agreement accepted', 'Merkez approves', 'Active'])}
 <ol>
 <li><strong>Invitation.</strong> Staff invite the company from Onboarding: legal name, contact, email, language, price list and how often cases must be confirmed. The invitation works for {{invitation_days}}; reminders go out on the way.</li>
-<li><strong>Account.</strong> The contact signs in to a 2earl account with the invited address and links the company’s 2earl organization.</li>
+<li><strong>Account.</strong> The contact signs in with the invited address and links the company’s organization.</li>
 <li><strong>Details and documents.</strong> Legal name, tax office and number, MERSİS, KEP, address, contact addresses; the signature circular and proof of authority.</li>
 <li><strong>Agreement.</strong> The contact reads and accepts the Emanet service agreement. A digest (SHA-256) of the accepted text is kept; the text can’t change afterwards.</li>
 <li><strong>Merkez approval.</strong> An admin <em>other than</em> the one who sent the invitation checks the details and documents: approves, asks for a correction, or rejects. Approval needs the signature circular and the tax certificate. The onboarding page shows the six steps and whose move it is. The target is {{onboarding_sla_hours}}.</li>
@@ -446,7 +446,7 @@ ${table(
 <ul>
 <li>Ödeme tutarı, teslim onaylandığı anda geçerli olan <strong>ödeme kuralından</strong> hesaplanır (ücretin bir yüzdesi veya sabit tutar; alt ve üst sınırla). Bir araçta birden fazla dosya varsa görevliye en yüksek ücret üzerinden bir kez ödenir. Ödeme, o dosyanın faturası ödenince ya da aynı teslimin ödenen faturaları ödemeyi karşılayınca hazır olur: görevli en yavaş kurumu beklemez.</li>
 <li>Görevlinin vergi sınıfına göre belge, KDV ve stopaj belirlenir: mükellef olmayana gider pusulası ve {{withholding_non_taxpayer_bp}} stopaj, serbest meslek erbabına e-SMM ve {{withholding_professional_bp}}; KDV mükellefi görevli ücrete {{agent_kdv_bp}} KDV ekler ve belgesi girilmeden ödenmez. Ayrıntı: Mali müşavirin ayı.</li>
-<li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Görevli IBAN’ını değiştirirse doğrulama düşer.</li>
+<li>Ödeme yalnızca ekipçe doğrulanmış IBAN’a yapılır. Etkin bir görevli IBAN’ını ya da ödeme şeklini kendi başına değiştiremez: talebi <strong>Bugün</strong> sayfasına düşer. Görevliyi kayıtlı numarasından arayın, IBAN’ın onun adına olduğunu kontrol edin, sonra görevli sayfasında onaylayın ya da gerekçesiyle reddedin. Karara kadar ödemeler eski bilgilerle sürer.</li>
 <li>{{dual_approval_kurus}} ve üzeri ödemelerde talimatı veren ile onaylayan farklı iki yönetici olmalıdır.</li>
 <li>Banka havalesi yapıldıktan sonra dekont numarasıyla “gönderildi” işaretlenir; görevliye e-posta gider.</li>
 </ul>
@@ -462,7 +462,7 @@ ${note('Kayıtlar çift taraflıdır: her fatura, tahsilat ve ödeme büyük def
 <ul>
 <li>The amount comes from the <strong>payout rule</strong> in force when the delivery is confirmed (a share of the fee or a fixed amount, with a floor and a ceiling). When a vehicle has several cases, the agent is paid once, on the highest fee. The payout is ready when the invoice of that case is paid, or as soon as the paid invoices of the same delivery cover it: the agent doesn’t wait for the slowest partner.</li>
 <li>The agent’s tax class decides the document, the VAT and the withholding: a gider pusulası and {{withholding_non_taxpayer_bp}} for someone not registered, an e-SMM and {{withholding_professional_bp}} for a profession; an agent registered for VAT adds {{agent_kdv_bp}} VAT and isn’t paid before their document is entered. More in The accountant’s month.</li>
-<li>Money goes only to an IBAN staff have verified. If the agent changes the IBAN, the verification lapses.</li>
+<li>Money goes only to an IBAN staff have verified. An active agent can’t change their IBAN or way of being paid alone: the request comes up on <strong>Today</strong>. Call the agent on the number on file, check the IBAN is in their name, then approve it on the agent’s page or refuse it with a reason. Until then payments go on under the old details.</li>
 <li>For payouts of {{dual_approval_kurus}} or more, the admin who orders and the admin who approves must be two different people.</li>
 <li>After the bank transfer, the payout is marked sent with the bank’s reference, and the agent is mailed.</li>
 </ul>
@@ -989,7 +989,7 @@ ${table(
 <li><strong>Mühürlenir:</strong> kaldırılanların şifreli bir kopyası ve depoda duran belgeler, mühürlü arşive alınır.</li>
 <li><strong>Yok edilir:</strong> adli sicil kaydı dosyası. Arşive alınmaz; özel nitelikli veridir ve açık rızaya dayanır, silme talebi bu rızayı geri alır.</li>
 </ul>
-<p>Görevli hesabını login.2earl.com üzerinden silerse aynı işlem sorulmadan yapılır.</p>
+<p>Görevli giriş hesabını silerse aynı işlem sorulmadan yapılır.</p>
 <h2>Mühürlü arşiv nedir, ne değildir</h2>
 <p>Arşiv, silinen verilerin <strong>şifreli</strong> bir kopyasıdır. Tek amacı; mahkeme, savcılık, bir kurum ya da bir uyuşmazlık sorduğunda yanıt verebilmektir. Ürünün hiçbir yeri arşivi okumaz; listede kimsenin adı görünmez. {{erasure_archive_days}} sonra içerik ve dosyalar kendiliğinden yok edilir; yalnızca “şu tarihte silindi, şu tarihte yok edildi” satırı kalır.</p>
 ${note('Bu, KVKK m.7 anlamında silme değil, erişimi kısıtlı saklamadır. Görevlilere verilen aydınlatma metni bunu açıkça söyler. Hukuki dayanağı ve süresi avukatın onayına bağlıdır (Hazırlık sayfası).')}
@@ -1045,7 +1045,7 @@ ${table(
 <li><strong>Sealed:</strong> one encrypted copy of what was removed, and the documents still in storage, go into the sealed archive.</li>
 <li><strong>Destroyed:</strong> the file of a criminal record. It is never archived: it is special-category data held on explicit consent, and a request to erase withdraws that consent.</li>
 </ul>
-<p>If the agent deletes their account at login.2earl.com, the same happens without asking.</p>
+<p>If the agent deletes their sign-in account, the same happens without asking.</p>
 <h2>What the sealed archive is, and isn’t</h2>
 <p>The archive is an <strong>encrypted</strong> copy of what was erased. Its only purpose is to answer a court, a prosecutor, an authority or a claim. Nothing in the product reads it, and its list names nobody. After {{erasure_archive_days}} the content and files are destroyed by themselves; only the line “erased on, destroyed on” remains.</p>
 ${note('This is restricted storage, not deletion in the sense of KVKK art. 7. The privacy notice given to agents says so plainly. Its legal basis and its period depend on the lawyer’s sign-off (the Readiness page).')}
@@ -1493,7 +1493,7 @@ ${table(
 <li><strong>Kurum onayı:</strong> daveti gönderen ile onaylayan farklı olmalıdır.</li>
 <li><strong>Büyük ödemeler:</strong> {{dual_approval_kurus}} ve üzeri ödemede talimatı veren ile onaylayan farklı olmalıdır.</li>
 </ul>
-<p>Roller 2earl’de, Emanet ekibi organizasyonundaki üyelikten gelir; Merkez’de ayrıca tanımlanmaz. Bir kişinin erişimini kaldırmak için organizasyon üyeliğini kaldırın.</p>`
+<p>Roller giriş hizmetinde, Emanet ekibi organizasyonundaki üyelikten gelir; Merkez’de ayrıca tanımlanmaz. Bir kişinin erişimini kaldırmak için organizasyon üyeliğini kaldırın.</p>`
         : `${table(
             ['Task', 'Support', 'Admin', 'Owner'],
             [
@@ -1514,7 +1514,7 @@ ${table(
 <li><strong>Approving a company:</strong> the person who invited and the person who approves must differ.</li>
 <li><strong>Large payouts:</strong> for {{dual_approval_kurus}} or more, the person who orders and the person who approves must differ.</li>
 </ul>
-<p>Roles come from membership of the Emanet staff organization in 2earl; they aren’t set in Merkez. To remove someone’s access, remove their membership there.</p>`,
+<p>Roles come from membership of the Emanet staff organization in the sign-in service; they aren’t set in Merkez. To remove someone’s access, remove their membership there.</p>`,
   },
   {
     slug: 'glossary',

@@ -8,6 +8,7 @@ import type {
   AnswerTimes,
   AgentRow,
   AnsweredRequest,
+  PayoutChangeRow,
   ArchiveEntry,
   ArchivePayload,
   ArchiveView,
@@ -22,6 +23,7 @@ import type {
 import { fileSize, MAX_FILE_BYTES, MAX_FILES } from './attachments';
 import { card, facts, pageHead, split, stat, stats, tabs } from './dash';
 import { icon } from './icons';
+import { TAX_CLASS } from './tax-labels';
 import {
   L,
   attr,
@@ -218,6 +220,79 @@ export function asksFrom(
     asks.push({ kind, subject, note });
   }
   return asks;
+}
+
+/** Today: new IBANs and tax details that agents asked for. */
+export function payoutChangesPanel(list: PayoutChangeRow[]): string {
+  if (list.length === 0) return '';
+  return `<section class="panel" id="payout-changes" translate="no">
+      <h2>${icon('wallet')}<span>${esc(L('Payment changes to approve', 'Onay bekleyen ödeme değişiklikleri'))}</span></h2>
+      <p class="hint">${esc(L('An agent asked for a new IBAN or another way of being paid. Nothing changes until you decide.', 'Bir görevli yeni bir IBAN ya da başka bir ödeme şekli istedi. Siz karar verene kadar hiçbir şey değişmez.'))}</p>
+      <ul class="plain-list">${list
+        .map(
+          (r) =>
+            `<li><a href="/agents/${attr(r.agent_id)}#payout-change">${esc(r.legal_name ?? '—')}</a> · ${esc([...(r.iban ? ['IBAN'] : []), ...(r.tax_class ? [L('Way of being paid', 'Ödeme şekli')] : [])].join(' + '))} · <span class="hint">${moment(r.created_at)}</span></li>`,
+        )
+        .join('')}</ul>
+    </section>`;
+}
+
+/** The agent's page: what they asked for beside what is in force, and the decision. */
+export function payoutChangePanel(
+  r: PayoutChangeRow | null,
+  canChange: boolean,
+  fresh: boolean,
+): string {
+  if (r === null) return '';
+  const path = `/agents/${r.agent_id}`;
+  const way = (tax: string) => esc(L(...(TAX_CLASS[tax] ?? [tax, tax])));
+  const row = (label: string, now: string, next: string) =>
+    `<tr><th scope="row">${label}</th><td>${now}</td><td>${next}</td></tr>`;
+  const blocked = r.iban !== null && r.payouts_in_flight > 0;
+  const approve = blocked
+    ? `<p class="error">${esc(L('A payout is already ordered to the present IBAN. Send it first, then approve this.', 'Mevcut IBAN’a verilmiş bir ödeme talimatı var. Önce onu gönderin, sonra bunu onaylayın.'))} <a href="/money#payouts">${esc(L('Open Money', 'Para sayfasını aç'))}</a></p>`
+    : `<form method="post" action="${path}/payout-change" class="stack">
+         <input type="hidden" name="change" value="${attr(r.id)}">
+         <label class="check"><input type="checkbox" name="checked" value="1" required> ${esc(
+           r.iban !== null
+             ? L(
+                 'I called the agent on the number above, they confirmed this request, and the new IBAN is in their name.',
+                 'Görevliyi yukarıdaki numaradan aradım, bu talebi doğruladı ve yeni IBAN onun adına.',
+               )
+             : L(
+                 'I checked that these tax details are the agent’s own.',
+                 'Bu vergi bilgilerinin görevliye ait olduğunu kontrol ettim.',
+               ),
+         )}</label>
+         <div><button type="submit" name="decision" value="approve">${esc(L('Approve the change', 'Değişikliği onayla'))}</button></div>
+       </form>`;
+  const refuse = `<form method="post" action="${path}/payout-change" class="stack">
+         <input type="hidden" name="change" value="${attr(r.id)}">
+         <label>${esc(L('Reason for refusing (the agent reads it)', 'Ret gerekçesi (görevli okur)'))} <input name="note" required minlength="5" maxlength="300"></label>
+         <div><button class="secondary" type="submit" name="decision" value="refuse">${esc(L('Refuse', 'Reddet'))}</button></div>
+       </form>`;
+  return `<section class="panel" id="payout-change" translate="no">
+      <h2>${icon('wallet')}<span>${esc(L('Payment change to approve', 'Onay bekleyen ödeme değişikliği'))}</span></h2>
+      <p class="hint">${esc(L('Asked for on', 'Talep tarihi:'))} ${moment(r.created_at)}. ${esc(L('Payments go on under the present details until you decide.', 'Siz karar verene kadar ödemeler mevcut bilgilerle sürer.'))}</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>${esc(L('Now', 'Şu an'))}</th><th>${esc(L('Asked for', 'İstenen'))}</th></tr></thead>
+        <tbody>${r.iban !== null ? row('IBAN', r.current_iban ? esc(r.current_iban) : '—', `<strong>${esc(r.iban)}</strong>${copyBtn(r.iban)}`) : ''}${
+          r.tax_class !== null
+            ? row(
+                esc(L('Way of being paid', 'Ödeme şekli')),
+                way(r.current_tax_class),
+                `<strong>${way(r.tax_class)}</strong>`,
+              ) +
+              row(
+                'VKN',
+                r.current_vkn ? esc(r.current_vkn) : '—',
+                r.vkn ? `<strong>${esc(r.vkn)}</strong>${copyBtn(r.vkn)}` : '—',
+              )
+            : ''
+        }</tbody></table></div>
+      ${!canChange ? `<p class="hint">${esc(L('An owner or admin decides.', 'Kararı sahip ya da yönetici verir.'))}</p>` : fresh ? approve + refuse : ''}
+    </section>
+    ${canChange && !fresh ? confirmFirst(path) : ''}`;
 }
 
 /** Today: answers from agents that wait for staff. */
@@ -989,42 +1064,42 @@ const BUILT_IN: {
   {
     key: 'looking',
     label: ['We are looking into it', 'İnceliyoruz'],
-    text: 'Merhaba,\n\nMesajınızı aldık ve inceliyoruz. Sonucu buradan bildireceğiz.\n\n2earl Destek',
+    text: 'Merhaba,\n\nMesajınızı aldık ve inceliyoruz. Sonucu buradan bildireceğiz.\n\nEmanet Destek',
   },
   {
     key: 'payment-when',
     label: ['When a payment arrives', 'Ödeme ne zaman gelir'],
     for: 'agent',
-    text: 'Merhaba,\n\nÖdemeniz, araç yediemine teslim edildikten ve alacaklı ödemesini yaptıktan sonra adınıza kayıtlı IBAN’a gönderilir. Güncel durumu Emanet Saha’da Kazançlar bölümünde görebilirsiniz; her ödemenin özeti oradan indirilebilir.\n\n2earl Destek',
+    text: 'Merhaba,\n\nÖdemeniz, araç yediemine teslim edildikten ve alacaklı ödemesini yaptıktan sonra adınıza kayıtlı IBAN’a gönderilir. Güncel durumu Emanet Saha’da Kazançlar bölümünde görebilirsiniz; her ödemenin özeti oradan indirilebilir.\n\nEmanet Destek',
   },
   {
     key: 'documents',
     label: ['A document is missing or unreadable', 'Belge eksik ya da okunmuyor'],
     for: 'agent',
-    text: 'Merhaba,\n\nTeslimi onaylayabilmemiz için çekici tutanağı ve yediemin makbuzunun, plaka ve şasi numarası okunacak şekilde çekilmiş fotoğraflarına ihtiyacımız var. Lütfen İşlerim bölümünden aracı açıp belgeleri yeniden yükleyin.\n\n2earl Destek',
+    text: 'Merhaba,\n\nTeslimi onaylayabilmemiz için çekici tutanağı ve yediemin makbuzunun, plaka ve şasi numarası okunacak şekilde çekilmiş fotoğraflarına ihtiyacımız var. Lütfen İşlerim bölümünden aracı açıp belgeleri yeniden yükleyin.\n\nEmanet Destek',
   },
   {
     key: 'application',
     label: ['Where an application stands', 'Başvuru ne durumda'],
     for: 'agent',
-    text: 'Merhaba,\n\nBaşvurunuz bize ulaştı. Sıradaki adım kısa bir görüntülü görüşme: sizi kayıtlı cep telefonunuzdan arayacağız. Görüşmede T.C. kimlik kartınızı ve IBAN’ın adınıza olduğunu gösteren banka uygulamanızı hazır bulundurun.\n\n2earl Destek',
+    text: 'Merhaba,\n\nBaşvurunuz bize ulaştı. Sıradaki adım kısa bir görüntülü görüşme: sizi kayıtlı cep telefonunuzdan arayacağız. Görüşmede T.C. kimlik kartınızı ve IBAN’ın adınıza olduğunu gösteren banka uygulamanızı hazır bulundurun.\n\nEmanet Destek',
   },
   {
     key: 'e-invoice',
     label: ['The e-invoice', 'e-Fatura'],
     for: 'partner',
-    text: 'Merhaba,\n\nResmî fatura e-Fatura sistemi üzerinden muhasebenize iletilir. Emanet Kurumsal’daki Faturalar sayfası faturalanan araçları listeler; aynı listeyi CSV olarak indirebilirsiniz. e-Fatura size ulaşmadıysa fatura numarasını yazın, kontrol edelim.\n\n2earl Destek',
+    text: 'Merhaba,\n\nResmî fatura e-Fatura sistemi üzerinden muhasebenize iletilir. Emanet Kurumsal’daki Faturalar sayfası faturalanan araçları listeler; aynı listeyi CSV olarak indirebilirsiniz. e-Fatura size ulaşmadıysa fatura numarasını yazın, kontrol edelim.\n\nEmanet Destek',
   },
   {
     key: 'case-status',
     label: ['Where a case stands', 'Dosya ne durumda'],
     for: 'partner',
-    text: 'Merhaba,\n\nDosyanın güncel aşamasını ve olanların zaman çizelgesini Emanet Kurumsal’da dosya sayfasında görebilirsiniz. Araç yediemine teslim edildiğinde tutanaklar aynı sayfaya eklenir ve sisteminize bildirim gider.\n\n2earl Destek',
+    text: 'Merhaba,\n\nDosyanın güncel aşamasını ve olanların zaman çizelgesini Emanet Kurumsal’da dosya sayfasında görebilirsiniz. Araç yediemine teslim edildiğinde tutanaklar aynı sayfaya eklenir ve sisteminize bildirim gider.\n\nEmanet Destek',
   },
   {
     key: 'solved',
     label: ['Solved, closing', 'Çözüldü, kapatıyoruz'],
-    text: 'Merhaba,\n\nKonu çözüldüğü için bu mesajı kapatıyoruz. Başka bir sorunuz olursa 30 gün içinde buradan yanıt yazarak yeniden açabilirsiniz.\n\n2earl Destek',
+    text: 'Merhaba,\n\nKonu çözüldüğü için bu mesajı kapatıyoruz. Başka bir sorunuz olursa 30 gün içinde buradan yanıt yazarak yeniden açabilirsiniz.\n\nEmanet Destek',
   },
 ];
 
@@ -1143,7 +1218,7 @@ export function supportThread(
     .map((m) => {
       const label =
         m.author_kind === 'staff'
-          ? L('2earl', '2earl')
+          ? L('Emanet', 'Emanet')
           : m.author_kind === 'note'
             ? L('Internal note', 'İç not')
             : who(t.ticket.requester_kind);

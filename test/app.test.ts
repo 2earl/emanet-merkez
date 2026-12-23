@@ -23,7 +23,7 @@ describe('public pages', () => {
   it('serves the start page, robots.txt and the client metadata', async () => {
     const home = await request('/');
     expect(home.status).toBe(200);
-    expect(await home.text()).toContain('Sign in with 2earl');
+    expect(await home.text()).toContain('href="/signin"><span>Sign in</span>');
     expect(home.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     expect(home.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     expect(await (await request('/robots.txt')).text()).toContain('Disallow: /');
@@ -414,6 +414,41 @@ describe('agents', () => {
       ['admin-1', 'agent-1', 'active', 'KYC passed'],
     ]);
     expect((await request('/agents/nobody', { headers: { Cookie: cookie } })).status).toBe(404);
+  });
+
+  it('decides a change of IBAN or tax details the agent asked for', async () => {
+    const path = '/agents/agent-1/payout-change';
+    const change = { change: 'pc-1', decision: 'approve', checked: '1' };
+    const old = await signIn('admin-1!old');
+    expect((await post(path, old, change)).headers.get('Location')).toBe(
+      '/signin?second_factor=1&return=%2Fagents%2Fagent-1',
+    );
+    const support = await signIn('support-1!aal2');
+    expect((await post(path, support, change)).status).toBe(403);
+    const cookie = await signIn('admin-1!aal2');
+    const read = async (at: string) => (await request(at, { headers: { Cookie: cookie } })).text();
+    expect(await read('/')).toContain('href="/agents/agent-1#payout-change"');
+    const page = await read('/agents/agent-1');
+    expect(page).toContain('Payment change to approve');
+    expect(page).toContain('TR320010009999901234567890');
+    // Not without saying it was checked, nor refused without a reason the agent can read.
+    expect((await post(path, cookie, { change: 'pc-1', decision: 'approve' })).status).toBe(422);
+    const bare = await post(path, cookie, { change: 'pc-1', decision: 'refuse', note: 'no' });
+    expect(bare.status).toBe(422);
+    expect(await bare.text()).toContain('5 to 300 characters');
+    expect((await post(path, cookie, { change: 'pc-1' })).status).toBe(422);
+    expect((await post(path, cookie, change)).headers.get('Location')).toBe(
+      '/agents/agent-1?done=payout_change_approved',
+    );
+    const again = await post(path, cookie, change);
+    expect(again.status).toBe(409);
+    expect(await again.text()).toContain('already decided');
+    expect(await callsOf('decidePayoutChange')).toEqual([
+      ['admin-1', 'pc-1', { approve: false, note: 'no' }],
+      ['admin-1', 'pc-1', { approve: true }],
+      ['admin-1', 'pc-1', { approve: true }],
+    ]);
+    expect(await read('/')).not.toContain('payout-change"');
   });
 
   it('verifies the IBAN that was checked, with a fresh second factor', async () => {

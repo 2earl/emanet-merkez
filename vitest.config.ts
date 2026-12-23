@@ -249,7 +249,11 @@ function seed() {
           model: 'Corolla', vin: 'NMTBB0JE10R123456', claimed_at: t - 7200 },
         sightings: [{ lat: 38.42, lng: 27.14, accuracy_m: 8, taken_at: t - 5000, received_at: t - 4990 }],
         evidence: [{ id: 'e-1', kind: 'yediemin_receipt', file_ref: 'claims/cl-1/e-1', sha256: 'x', exif_time: t - 900,
-          exif_lat: null, exif_lng: null, status: 'submitted', created_at: t - 800 }],
+          exif_lat: null, exif_lng: null, status: 'submitted', created_at: t - 800 },
+          { id: 'e-early', kind: 'scene', file_ref: 'claims/cl-1/e-early', sha256: 'y', exif_time: t - 9000,
+          exif_lat: null, exif_lng: null, status: 'submitted', created_at: t - 800 },
+          { id: 'e-gone', kind: 'tow_report', file_ref: 'claims/cl-1/e-gone', sha256: 'z', exif_time: null,
+          exif_lat: null, exif_lng: null, status: 'submitted', created_at: t - 800, erased: 1 }],
         cases: [{ id: 'c-3', legal_name: 'Test Bankası A.Ş.', external_ref: 'K-3', fee_kurus: 1200000,
           icra_office: 'İzmir 3. İcra Dairesi', icra_file_no: '2026/77' }],
         signals: { seconds_to_sighting: 300, nearest_place_m: 7400, agent_deliveries: 2, agent_strikes: 1 } }],
@@ -540,6 +544,21 @@ export class ControlApi extends WorkerEntrypoint {
     const a = s.agents.find((x) => x.user_id === id);
     if (!a || a.iban !== iban) return fail('iban_changed');
     a.iban_verified = 1;
+    return ok(null);
+  }
+  async payoutChanges(id) {
+    return ok((s.payoutChanges ??= [{ id: 'pc-1', agent_id: 'agent-1', iban: 'TR320010009999901234567890', tax_class: 'professional',
+      vkn: '1234567890', created_at: now() - 3600, legal_name: 'Ali Veli', current_iban: 'TR330006100519786457841326',
+      current_tax_class: 'non_taxpayer', current_vkn: null, payouts_in_flight: 0 }])
+      .filter((r) => (id === null || r.agent_id === id) && s.agents.some((a) => a.user_id === r.agent_id)));
+  }
+  async decidePayoutChange(staffId, id, decision) {
+    log('decidePayoutChange', [staffId, id, decision]);
+    const r = (s.payoutChanges ?? []).find((x) => x.id === id);
+    if (!r) return fail('payout_change_not_pending');
+    if (!decision.approve && (decision.note ?? '').trim().length < 5) return fail('invalid_reason');
+    if (decision.approve && r.payouts_in_flight > 0) return fail('payouts_in_flight');
+    s.payoutChanges = s.payoutChanges.filter((x) => x !== r);
     return ok(null);
   }
   async reviewQueue() { return ok([...s.reviews.values()].map((r) => ({ ...r.item, detail: JSON.stringify(r.item.detail), plate: r.claim?.plate ?? r.case?.vehicle_snapshot.plate ?? null }))); }

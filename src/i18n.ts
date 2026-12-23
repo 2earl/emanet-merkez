@@ -443,8 +443,56 @@ function topLevel(run: Token[], force = false): (Token | Token[])[] | null {
   return null;
 }
 
+/**
+ * The positions of tags whose other half is outside the run: a picture or a block inside a link
+ * ends the run there, which leaves the link's `<a>` in one run and its `</a>` in the next.
+ */
+function unpaired(run: Token[]): Set<number> {
+  const open: number[] = [];
+  const alone = new Set<number>();
+  // What is inside an element kept whole isn't looked at (an <option> there needs no </option>).
+  let kept = { name: '', depth: 0 };
+  run.forEach((t, i) => {
+    if (t.kind !== 'tag' || t.selfClose) return;
+    if (kept.depth > 0) {
+      if (t.name === kept.name) kept.depth += t.close ? -1 : 1;
+      return;
+    }
+    if (!t.close && isOpaque(t)) {
+      kept = { name: t.name, depth: 1 };
+      return;
+    }
+    if (!t.close) {
+      open.push(i);
+      return;
+    }
+    const last = open.at(-1);
+    const start = last === undefined ? undefined : run[last];
+    if (start?.kind === 'tag' && start.name === t.name) open.pop();
+    else alone.add(i);
+  });
+  for (const i of open) alone.add(i);
+  return alone;
+}
+
 /** A run of text and inline elements, as one sentence. */
 function translateRun(run: Token[], c: Compiled, locale: Locale): string {
+  // Half an element can't be part of a sentence: what is on each side of it is its own.
+  const alone = unpaired(run);
+  if (alone.size > 0) {
+    let out = '';
+    let part: Token[] = [];
+    run.forEach((t, i) => {
+      if (!alone.has(i)) {
+        part.push(t);
+        return;
+      }
+      if (part.length > 0) out += translateRun(part, c, locale);
+      part = [];
+      out += translateTag(t.text, locale);
+    });
+    return part.length > 0 ? out + translateRun(part, c, locale) : out;
+  }
   const original = run.map((t) => t.text).join('');
   // Elements side by side (a list of links, a name and a tag): each is its own sentence.
   const parts = topLevel(run);
