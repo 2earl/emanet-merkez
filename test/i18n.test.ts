@@ -102,6 +102,14 @@ describe('Turkish', () => {
     await get('/agents/agent-1?done=document_decided', admin);
     await send('/money/accounting/2026-11/close', admin);
     await get('/money/accounting?month=2026-10&done=month_closed', admin);
+    const tax = { tax: 'vat', period: '2026-11', amount: '4791', paid_on: '2026-12-20' };
+    await send('/money/taxes/paid', admin, { ...tax, amount: 'x' });
+    await send('/money/taxes/paid', admin, { ...tax, period: '2026-12' });
+    await send('/money/taxes/paid', admin, { ...tax, paid_on: '2027-02-01' });
+    await send('/money/taxes/paid', admin, tax);
+    await send('/money/taxes/paid', admin, tax);
+    for (const done of ['tax_paid', 'tax_unpaid'])
+      await get(`/money/accounting?done=${done}`, admin);
     await send('/settings', admin, { strike_limit: '99' });
     await send('/settings/reset', admin, { key: 'nope' });
     await send('/reviews/r-del/deliver', admin, { check_plate_matches: '1' });

@@ -204,6 +204,11 @@ export const tr: Catalog = {
     'Result recorded. The file is being deleted.': 'Sonuç kaydedildi. Dosya siliniyor.',
     'Sign-off recorded.': 'Onay kaydedildi.',
     'Sign-off withdrawn.': 'Onay geri alındı.',
+    'Marked as paid.': 'Ödendi olarak işaretlendi.',
+    'The payment mark was removed.': 'Ödeme işareti kaldırıldı.',
+    'This tax is already marked as paid.': 'Bu vergi zaten ödendi olarak işaretli.',
+    'Enter the day it was paid, today at the latest.':
+      'Ödendiği günü girin; bugünden sonra olamaz.',
     'Marked as handed to the accountant.': 'Mali müşavire teslim edildi olarak işaretlendi.',
     Work: 'İş',
     Records: 'Kayıtlar',

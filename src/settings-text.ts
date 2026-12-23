@@ -35,6 +35,9 @@ export const SETTING_KEYS = [
   'withholding_commercial_bp',
   'withholding_company_bp',
   'agent_kdv_bp',
+  'corporate_tax_bp',
+  'return_stamp_vat_kurus',
+  'return_stamp_withholding_kurus',
   'evidence_retention_days',
   'failed_claim_evidence_days',
   'place_retention_days',
@@ -96,6 +99,9 @@ export const SETTING_UNITS: Record<SettingKey, SettingUnit> = {
   withholding_commercial_bp: 'bp',
   withholding_company_bp: 'bp',
   agent_kdv_bp: 'bp',
+  corporate_tax_bp: 'bp',
+  return_stamp_vat_kurus: 'kurus',
+  return_stamp_withholding_kurus: 'kurus',
   evidence_retention_days: 'days',
   failed_claim_evidence_days: 'days',
   place_retention_days: 'days',
@@ -427,6 +433,36 @@ export const SETTING_TEXT: Record<SettingKey, Both<Words>> = {
     tr: {
       label: 'KDV tevkifatı uygulanacak alt sınır',
       help: 'Banka, KDV’nin bir kısmını yalnızca faturanın KDV dahil toplamı bu tutarı aşarsa tevkif eder (KDV GUT I/C-2.1.3.4.1: VUK 232’deki yıllık fatura düzenleme sınırı; 2026’da 12.000 TL). Her ocak ayında güncelleyin. 0: tevkifat yapan kuruma kesilen her faturada tevkifat.',
+    },
+  },
+  corporate_tax_bp: {
+    en: {
+      label: 'Corporate tax rate',
+      help: 'Used only for the estimate of provisional tax on the Accounting page (KVK 32: 25%). Nothing is booked from it.',
+    },
+    tr: {
+      label: 'Kurumlar vergisi oranı',
+      help: 'Yalnızca Muhasebe sayfasındaki geçici vergi tahmininde kullanılır (KVK 32: %25). Bundan kayıt oluşmaz.',
+    },
+  },
+  return_stamp_vat_kurus: {
+    en: {
+      label: 'Stamp duty on a VAT return',
+      help: 'Added to each month’s VAT in the estimate of what is owed (791.00 TL in 2026). Update it every January.',
+    },
+    tr: {
+      label: 'KDV beyannamesi damga vergisi',
+      help: 'Ödenecekler tahmininde her ayın KDV’sine eklenir (2026’da 791,00 TL). Her ocak ayında güncelleyin.',
+    },
+  },
+  return_stamp_withholding_kurus: {
+    en: {
+      label: 'Stamp duty on a muhtasar return',
+      help: 'Added to each month’s withholding in the estimate of what is owed (muhtasar ve prim hizmet beyannamesi, 949.70 TL in 2026). Update it every January.',
+    },
+    tr: {
+      label: 'Muhtasar beyannamesi damga vergisi',
+      help: 'Ödenecekler tahmininde her ayın stopajına eklenir (muhtasar ve prim hizmet beyannamesi, 2026’da 949,70 TL). Her ocak ayında güncelleyin.',
     },
   },
   unregistered_yearly_limit_kurus: {

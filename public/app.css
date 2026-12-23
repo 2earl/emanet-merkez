@@ -7727,3 +7727,100 @@ progress.meter-bar::-moz-progress-bar {
 .archive-search-hint {
   margin: 0.6rem 0 0;
 }
+
+/* ---- What is owed (src/pages-dues.ts) ------------------------------------------------------------ */
+
+.dues {
+  margin-bottom: 2.5rem;
+}
+
+.due-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.due-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 0.35rem 1.25rem;
+  align-items: start;
+  padding: 0.9rem 1.1rem;
+}
+
+.due-row + .due-row {
+  border-top: 1px solid var(--rule);
+}
+
+.due-what,
+.due-when,
+.due-sum {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+
+.due-what span,
+.due-when > span:not(.status),
+.due-sum small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.due-sum {
+  grid-column: 3;
+  justify-items: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.due-pay,
+.due-undo {
+  grid-column: 1 / -1;
+}
+
+.due-row > .due-pay {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.due-pay > summary {
+  width: fit-content;
+  color: var(--link, var(--action));
+  font-size: 0.95rem;
+}
+
+.dues > .stats {
+  margin-bottom: 1rem;
+}
+
+.due-pay form {
+  margin-top: 0.8rem;
+  max-width: 24rem;
+}
+
+.due-where {
+  margin-bottom: 1.5rem;
+}
+
+.due-where h3 {
+  margin-top: 0;
+}
+
+@media (max-width: 40rem) {
+  .due-row {
+    grid-template-columns: 1fr;
+  }
+
+  .due-sum {
+    grid-column: 1;
+    justify-items: start;
+    text-align: left;
+  }
+}

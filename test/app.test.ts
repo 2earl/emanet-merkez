@@ -1340,6 +1340,69 @@ describe('the accountant’s month', () => {
   });
 });
 
+describe('what is owed', () => {
+  it('shows the taxes, where to pay them and the agents’ fees, over all months', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const page = await (await request('/money/accounting', { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('What is owed now');
+    expect(page).toContain('Last day passed');
+    expect(page).toContain('Still adding up');
+    expect(page).toContain('dijital.gib.gov.tr');
+    expect(page).toContain('Waiting for the partner’s payment');
+    expect(page).toContain('₺2,949.70');
+    // Only a period that is over can be marked: two withholding returns and one of VAT.
+    expect(page.match(/action="\/money\/taxes\/paid"/g)).toHaveLength(3);
+    const old = await signIn('admin-1!old');
+    const stale = await (await request('/money/accounting', { headers: { Cookie: old } })).text();
+    expect(stale).not.toContain('action="/money/taxes/paid"');
+    expect(stale).toContain('Confirm it’s you');
+  });
+
+  it('marks a tax as paid with the real amount, and takes the mark back', async () => {
+    const cookie = await signIn('admin-1!aal2');
+    const form = { tax: 'vat', period: '2026-11', amount: '4.700,50', paid_on: '2026-12-20' };
+    expect((await post('/money/taxes/paid', cookie, { ...form, amount: 'x' })).status).toBe(422);
+    expect((await post('/money/taxes/paid', cookie, { ...form, period: '2026-12' })).status).toBe(
+      422,
+    );
+    const done = await post('/money/taxes/paid', cookie, { ...form, reference: 'TAH-1' });
+    expect(done.headers.get('Location')).toBe('/money/accounting?done=tax_paid');
+    expect((await callsOf('recordTaxPayment')).at(-1)).toEqual([
+      'admin-1',
+      {
+        tax: 'vat',
+        period: '2026-11',
+        amount_kurus: 470050,
+        paid_on: '2026-12-20',
+        reference: 'TAH-1',
+      },
+    ]);
+    const page = await (
+      await request('/money/accounting?done=tax_paid', { headers: { Cookie: cookie } })
+    ).text();
+    expect(page).toContain('Marked as paid.');
+    expect(page).toContain('₺4,700.50');
+    const back = await post('/money/taxes/unpaid', cookie, { tax: 'vat', period: '2026-11' });
+    expect(back.headers.get('Location')).toBe('/money/accounting?done=tax_unpaid');
+    expect(
+      (await post('/money/taxes/unpaid', cookie, { tax: 'vat', period: '2026-11' })).status,
+    ).toBe(422);
+    const support = await signIn('support-1!aal2');
+    expect((await post('/money/taxes/paid', support, form)).status).toBe(403);
+    expect((await post('/money/taxes/unpaid', support, form)).status).toBe(403);
+  });
+
+  it('shows the months without it while the live core doesn’t know it', async () => {
+    await coreHooks().testDuesMissing();
+    const cookie = await signIn('admin-1!aal2');
+    const response = await request('/money/accounting', { headers: { Cookie: cookie } });
+    expect(response.status).toBe(200);
+    const page = await response.text();
+    expect(page).not.toContain('What is owed now');
+    expect(page).toContain('Files for the accountant');
+  });
+});
+
 describe('search', () => {
   it('finds agents and partners by what staff know of them', async () => {
     const cookie = await signIn('support-1!aal2');
