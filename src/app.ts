@@ -1539,6 +1539,7 @@ export function createApp(now: () => number) {
           partnerFilter,
           dualApprovalKurus: unwrap(settings).dual_approval_kurus,
           unregisteredLimitKurus: unwrap(settings).unregistered_yearly_limit_kurus,
+          doneKey: c.req.query('done') ?? null,
         },
         uid(c),
         may(c, 'emanet:control.agents'),
@@ -1561,8 +1562,19 @@ export function createApp(now: () => number) {
     const denied = sensitive(c, '/money', 'emanet:control.money');
     if (denied) return denied;
     const v = await formValues(c);
-    const result = await core(c.env).issueInvoice(uid(c), v.partner_id ?? '');
-    if (!result.ok) return showMoney(c, errorText(result.error), 422);
+    const number = (v.number ?? '').trim();
+    const result = await core(c.env).issueInvoice(
+      uid(c),
+      v.partner_id ?? '',
+      number ? { number } : undefined,
+    );
+    if (!result.ok) {
+      return showMoney(
+        c,
+        errorText(result.error),
+        result.error === 'duplicate_invoice_number' ? 409 : 422,
+      );
+    }
     return c.redirect('/money?done=invoiced', 303);
   });
 

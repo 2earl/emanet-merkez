@@ -7174,6 +7174,169 @@ progress.meter-bar::-moz-progress-bar {
   white-space: nowrap;
 }
 
+.chip.is-highlight {
+  border-color: var(--action, #b8321a);
+  color: var(--action, #b8321a);
+}
+
+.chip.is-highlight.is-active {
+  background: var(--action, #b8321a);
+  color: #ffffff;
+}
+
+.money-next-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--good, #1f7a4d) 35%, var(--rule));
+  background: color-mix(in srgb, var(--good, #1f7a4d) 6%, var(--surface, var(--paper)));
+  font-size: 0.92rem;
+}
+
+.money-next-bar .actions {
+  margin: 0;
+}
+
+.date-with-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vuk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--sunken, var(--ground));
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.vuk-badge.is-soon {
+  border-color: var(--wait, #9a6412);
+  color: var(--wait, #9a6412);
+  background: color-mix(in srgb, var(--wait, #9a6412) 10%, transparent);
+}
+
+.vuk-badge.is-overdue {
+  border-color: var(--action, #b8321a);
+  color: var(--action, #b8321a);
+  background: color-mix(in srgb, var(--action, #b8321a) 10%, transparent);
+}
+
+.uninvoiced-form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.uninvoiced-form input {
+  width: 12.5rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+.inv-num-form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.inv-num-form input {
+  width: 11.5rem;
+  min-height: 2.15rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.84rem;
+}
+
+.inv-num-form button {
+  min-height: 2.15rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.origin-pill {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--rule);
+  background: var(--sunken, var(--ground));
+  color: var(--muted);
+}
+
+.inv-notice-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.notice-verify-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.notice-verify-card {
+  padding: 0.95rem 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--action, #b8321a) 30%, var(--rule));
+  border-left: 3px solid var(--action, #b8321a);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--action, #b8321a) 4%, var(--surface, var(--paper)));
+  display: grid;
+  gap: 0.6rem;
+}
+
+.notice-verify-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notice-verify-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.notice-verify-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.notice-verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+}
+
 /* ---- Audit Log UI/UX --------------------------------------------------------------------------- */
 .audit-active-bar {
   display: flex;

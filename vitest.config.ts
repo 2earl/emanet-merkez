@@ -269,7 +269,9 @@ function seed() {
     ],
     uninvoiced: [{ partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', cases: 1, net_kurus: 1000000, oldest_delivery: t - 86400 * 6 }],
     invoices: [{ id: 'i-1', partner_id: 'p-1', legal_name: 'Test Bankası A.Ş.', number: null, issued_at: t - 86400,
-      net_kurus: 1000000, kdv_kurus: 200000, total_kurus: 1200000, paid_kurus: 0, status: 'issued', cases: 1 }],
+      net_kurus: 1000000, kdv_kurus: 200000, total_kurus: 1200000, paid_kurus: 0, status: 'issued', cases: 1,
+      created_by: 'partner:user:u1', payment_notice_at: t - 1800, payment_notice_ref: 'EFT-2026-555111',
+      payment_notice_amount_kurus: 1200000, payment_notice_value_date: '2026-12-23', payment_notice_note: 'Havale gönderildi' }],
     payouts: [
       { id: 'po-small', agent_id: 'agent-2', legal_name: 'Ayşe Yılmaz', case_id: 'c-9', gross_kurus: 500000,
         withholding_kurus: 0, net_kurus: 500000, status: 'ready', ordered_by: null, approved_by: null, bank_ref: null, created_at: t - 3600,
@@ -1006,12 +1008,20 @@ export class ControlApi extends WorkerEntrypoint {
   }
   async uninvoiced() { return ok(s.uninvoiced); }
   async invoices(partnerId) { return ok(s.invoices.filter((i) => partnerId === null || i.partner_id === partnerId)); }
-  async issueInvoice(staffId, partnerId) {
-    log('issueInvoice', [staffId, partnerId]);
+  async issueInvoice(staffId, partnerId, input) {
+    log('issueInvoice', input ? [staffId, partnerId, input] : [staffId, partnerId]);
     const u = s.uninvoiced.find((x) => x.partner_id === partnerId);
     if (!u) return fail('nothing_to_invoice');
+    const num = input?.number ? String(input.number).trim().toUpperCase() : null;
+    if (num !== null && !/^[A-Z0-9][A-Z0-9/-]{2,31}$/.test(num)) return fail('invalid_invoice_number');
+    if (num !== null && s.invoices.some((x) => x.number === num)) return fail('duplicate_invoice_number');
     s.uninvoiced = s.uninvoiced.filter((x) => x !== u);
-    return ok({ id: 'i-2', total_kurus: Math.round(u.net_kurus * 1.2) });
+    const total = Math.round(u.net_kurus * 1.2);
+    s.invoices.unshift({ id: 'i-2', partner_id: partnerId, legal_name: u.legal_name, number: num, issued_at: now(),
+      net_kurus: u.net_kurus, kdv_kurus: total - u.net_kurus, total_kurus: total, paid_kurus: 0, status: 'issued', cases: u.cases,
+      created_by: staffId, payment_notice_at: null, payment_notice_ref: null, payment_notice_amount_kurus: null,
+      payment_notice_value_date: null, payment_notice_note: null });
+    return ok({ id: 'i-2', number: num, total_kurus: total });
   }
   async recordReceipt(staffId, receipt) {
     log('recordReceipt', [staffId, receipt]);

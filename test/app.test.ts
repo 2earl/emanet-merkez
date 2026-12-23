@@ -563,8 +563,18 @@ describe('money', () => {
   it('issues an invoice', async () => {
     const cookie = await signIn('owner-1!aal2');
     expect(
-      (await post('/money/invoices', cookie, { partner_id: 'p-1' })).headers.get('Location'),
+      (
+        await post('/money/invoices', cookie, { partner_id: 'p-1', number: 'GIB2026000000123' })
+      ).headers.get('Location'),
     ).toBe('/money?done=invoiced');
+    const page = await (
+      await request('/money?done=invoiced', { headers: { Cookie: cookie } })
+    ).text();
+    expect(page).toContain('Next steps:');
+    expect(page).toContain('GIB2026000000123');
+    expect(page).toContain('Partner payment notices — verify in bank');
+    expect(page).toContain('EFT-2026-555111');
+    expect(page).toContain('Verify bank receipt &amp; mark Paid');
     const nothing = await post('/money/invoices', cookie, { partner_id: 'p-1' });
     expect(nothing.status).toBe(422);
     expect(await nothing.text()).toContain('Nothing to invoice');

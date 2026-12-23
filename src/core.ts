@@ -468,6 +468,12 @@ export interface InvoiceRow {
   paid_kurus: number;
   status: 'issued' | 'paid' | 'cancelled';
   cases: number;
+  created_by?: string;
+  payment_notice_at?: number | null;
+  payment_notice_ref?: string | null;
+  payment_notice_amount_kurus?: number | null;
+  payment_notice_value_date?: string | null;
+  payment_notice_note?: string | null;
 }
 
 export interface UninvoicedRow {
@@ -1601,7 +1607,8 @@ export interface ControlApi {
   issueInvoice(
     staffId: string,
     partnerId: string,
-  ): Promise<Result<{ id: string; total_kurus: number }>>;
+    input?: { number?: string | null; uuid?: string | null },
+  ): Promise<Result<{ id: string; number?: string | null; total_kurus: number }>>;
   recordReceipt(
     staffId: string,
     receipt: {
