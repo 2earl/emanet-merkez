@@ -133,7 +133,7 @@ function devBanner(until: number): string {
     minute: '2-digit',
     timeZone: 'Europe/Istanbul',
   }).format(new Date(until * 1000));
-  return `<p class="dev-banner" role="status" translate="no">${icon('alert')}<span><strong>${esc(L('Development mode is on.', 'Geliştirme modu açık.'))}</strong> ${esc(L(`Sign-off and document checks are lifted, and an inviter can approve their own company. It ends by itself at ${time} (Istanbul). Use test data only.`, `Onay ve belge kontrolleri kalktı; daveti gönderen kendi şirketini de onaylayabilir. Saat ${time} (İstanbul) olunca kendiliğinden kapanır. Yalnızca deneme verisi kullanın.`))} <a href="/settings#g-dev">${esc(L('Switch off', 'Kapat'))}</a></span></p>`;
+  return `<p class="dev-banner" role="status" translate="no">${icon('alert')}<span><strong>${esc(L('Development mode is on.', 'Geliştirme modu açık.'))}</strong> ${esc(L(`Sign-off and document checks are lifted, an inviter can approve their own company, and payouts need no second admin. It ends by itself at ${time} (Istanbul). Use test data only.`, `Onay ve belge kontrolleri kalktı; daveti gönderen kendi şirketini onaylayabilir, ödemelerde ikinci yönetici gerekmez. Saat ${time} (İstanbul) olunca kendiliğinden kapanır. Yalnızca deneme verisi kullanın.`))} <a href="/settings#g-dev">${esc(L('Switch off', 'Kapat'))}</a></span></p>`;
 }
 
 const SECTION_LABEL: Record<Section, string> = {
@@ -1669,12 +1669,14 @@ type PayoutTurn = 'order' | 'send' | 'other' | 'blocked' | 'payment' | 'document
 const needsDocument = (p: PayoutRow) =>
   (p.document_kind === 'e_fatura' || p.document_kind === 'e_smm') && !p.document_no;
 
-function payoutTurn(p: PayoutRow, staffId: string): PayoutTurn {
+function payoutTurn(p: PayoutRow, staffId: string, alone: boolean): PayoutTurn {
   if (p.status === 'awaiting_receipt') return 'payment';
   if (p.status === 'sent' || p.status === 'cancelled') return 'done';
   if (p.status === 'ready' && needsDocument(p)) return 'document';
   if (p.status === 'approved') return p.iban_changed ? 'blocked' : 'send';
-  // Ready: ordered by this admin (a second must approve), or the delivery they confirmed.
+  // Ready: ordered by this admin (a second must approve), or the delivery they confirmed. In
+  // development mode one admin does both, so it stays theirs.
+  if (alone) return 'order';
   if (p.ordered_by === staffId || p.confirmed_by === staffId) return 'other';
   return 'order';
 }
@@ -1690,8 +1692,10 @@ function payoutBoard(
   act: boolean,
   dualApprovalKurus: number,
   unregisteredLimitKurus = 0,
+  /** Development mode: one admin orders and approves alone. */
+  alone = false,
 ): string {
-  const by = (turn: PayoutTurn) => payouts.filter((p) => payoutTurn(p, staffId) === turn);
+  const by = (turn: PayoutTurn) => payouts.filter((p) => payoutTurn(p, staffId, alone) === turn);
   // Over the accountant's yearly limit for payments on a gider pusulası: a warning, not a stop.
   const overLimit = (p: PayoutRow) =>
     unregisteredLimitKurus > 0 &&
@@ -1724,7 +1728,7 @@ function payoutBoard(
     .map((p) => {
       const second = p.ordered_by !== null;
       const tag = second
-        ? `<span class="status approved" translate="no">${esc(L('Approve: another admin ordered it', 'Onayla: başka bir yönetici talimat verdi'))}</span>`
+        ? `<span class="status approved" translate="no">${esc(p.ordered_by === staffId ? L('Approve: you ordered it', 'Onayla: talimatı siz verdiniz') : L('Approve: another admin ordered it', 'Onayla: başka bir yönetici talimat verdi'))}</span>`
         : `<span class="status ready" translate="no">${esc(L('Order', 'Talimat ver'))}</span>`;
       const body = `${who(p)}<span class="payout-money">${money(p)}</span>${tag}${creditors(p)}`;
       return act
@@ -1841,10 +1845,15 @@ function payoutBoard(
       ? '<p class="panel">No payouts yet.</p>'
       : `${stageSummary}${group(
           `${yours}${L('order or approve', 'talimat ver ya da onayla')}`,
-          L(
-            'Click the rows to pick them, then order them together. Each needs its own admin: not the one who confirmed the delivery.',
-            'Satırlara tıklayarak seçin, ardından birlikte talimat verin. Teslimi onaylayan kişi o ödemeye talimat veremez.',
-          ),
+          alone
+            ? L(
+                'Click the rows to pick them, then order them together. Development mode is on: no second admin is needed.',
+                'Satırlara tıklayarak seçin, ardından birlikte talimat verin. Geliştirme modu açık: ikinci yönetici gerekmez.',
+              )
+            : L(
+                'Click the rows to pick them, then order them together. Each needs its own admin: not the one who confirmed the delivery.',
+                'Satırlara tıklayarak seçin, ardından birlikte talimat verin. Teslimi onaylayan kişi o ödemeye talimat veremez.',
+              ),
           toOrder.length,
           orderBlock,
           'is-yours',
@@ -1886,7 +1895,9 @@ function payoutBoard(
     id: 'payouts',
     title: 'Payouts',
     body,
-    foot: `<span>Payouts of ${lira(dualApprovalKurus)} or more need a second admin to approve them.</span>`,
+    foot: alone
+      ? `<span translate="no">${esc(L('Development mode is on: one admin can order and approve every payout.', 'Geliştirme modu açık: bütün ödemelerde talimatı ve onayı tek yönetici verebilir.'))}</span>`
+      : `<span>Payouts of ${lira(dualApprovalKurus)} or more need a second admin to approve them.</span>`,
   });
 }
 
@@ -2056,6 +2067,7 @@ export function money(
     act,
     m.dualApprovalKurus,
     m.unregisteredLimitKurus ?? 0,
+    nav.dev != null,
   );
   const partnerFilter = `<form method="get" action="/money" class="inline">
       <label>Partner <select name="partner"><option value="">All partners</option>${m.partners
