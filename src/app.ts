@@ -215,6 +215,8 @@ const errorText = (error: string, detail?: string) =>
 const DONE: Record<string, string> = {
   document: 'The agent’s document is recorded; its VAT is booked.',
   gp_mailed: 'The gider pusulası is prepared, archived and emailed to the agent.',
+  gp_unsent:
+    'The gider pusulası is prepared and archived, but the email didn’t go out. Check the agent’s email address, then send it again.',
   breach_recorded: 'Recorded. Now fill in what you know, and tell the Board within 72 hours.',
   breach_closed: 'Closed.',
   accepted: 'Accepted. Agents can look for the vehicle now.',
@@ -1713,7 +1715,7 @@ export function createApp(now: () => number) {
       (await formValues(c)).back === 'archive'
         ? '/money/documents'
         : `/money/payouts/${id}/document`;
-    return c.redirect(`${back}?done=gp_mailed`, 303);
+    return c.redirect(`${back}?done=${result.value.sent ? 'gp_mailed' : 'gp_unsent'}`, 303);
   });
 
   app.post('/money/payouts/:id/sent', async (c) => {

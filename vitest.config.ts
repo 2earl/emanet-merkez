@@ -1085,6 +1085,13 @@ export class ControlApi extends WorkerEntrypoint {
       questions: [{ en: 'A question?', tr: 'Bir soru mu?' }],
       signoffs: mine, provider: null });
   }
+  async sendGiderPusulasi(staffId, id) {
+    log('sendGiderPusulasi', [staffId, id]);
+    const p = s.payouts.find((x) => x.id === id);
+    if (!p) return fail('not_found');
+    // One agent's address takes no mail: the document is prepared all the same.
+    return ok({ document_no: 'GP-2026-000001', sent: id !== 'po-big' });
+  }
   async markPayoutSent(staffId, id, bankRef) {
     log('markPayoutSent', [staffId, id, bankRef]);
     const p = s.payouts.find((x) => x.id === id);

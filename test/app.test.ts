@@ -527,6 +527,19 @@ describe('money', () => {
     ).toBe('/money?done=sent#payouts');
   });
 
+  it('says whether the gider pusulası reached the agent’s inbox', async () => {
+    const cookie = await signIn('owner-1!aal2');
+    const mail = (id: string) =>
+      post(`/money/payouts/${id}/gider-pusulasi/send`, cookie, { back: 'archive' });
+    expect((await mail('po-small')).headers.get('Location')).toBe(
+      '/money/documents?done=gp_mailed',
+    );
+    const unsent = (await mail('po-big')).headers.get('Location') ?? '';
+    expect(unsent).toBe('/money/documents?done=gp_unsent');
+    const page = await (await request(unsent, { headers: { Cookie: cookie } })).text();
+    expect(page).toContain('the email didn’t go out');
+  });
+
   it('records a partner’s payment once', async () => {
     const cookie = await signIn('owner-1!aal2');
     // The open invoices are a searchable list (the combobox in app.js); the select still submits.
